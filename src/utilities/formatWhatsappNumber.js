@@ -1,3 +1,5 @@
+import { isPreview, previewNotice } from "./preview/previewMode";
+
 /**
  * Format a WhatsApp number with the restaurant's country code.
  * If the number already starts with the country code, return as-is.
@@ -45,6 +47,10 @@ export const buildWhatsappUrl = (phone, message) => {
  * @param {string} message - The raw message text
  */
 export const openWhatsApp = (phone, message) => {
+  if (isPreview()) {
+    previewNotice("Preview mode: the order was not sent.");
+    return;
+  }
   const encoded = encodeURIComponent(message);
   const ua = navigator.userAgent || "";
   const isMobile = /iPhone|iPad|iPod|Android/i.test(ua);

@@ -19,11 +19,14 @@ import Zones from "./zones";
 import Pipeline from "./pipeline";
 import SalesTeam from "./salesTeam";
 import Messages from "./messages";
+import Studio from "./studio";
 
 export default function SuperAdmin() {
   const [activeTab, setActiveTab] = useState("Restaurants");
   // Hand-off from Pipeline's "send to prospects" arrow.
   const [prospectPrefill, setProspectPrefill] = useState(null);
+  // Hand-off from Studio's "Apply…" to the restaurant edit form.
+  const [studioHandoff, setStudioHandoff] = useState(null);
 
   return (
     <Container>
@@ -41,6 +44,13 @@ export default function SuperAdmin() {
           tab="Restaurants"
         >
           Restaurants
+        </Tab>
+        <Tab
+          onClick={() => setActiveTab("Studio")}
+          activeTab={activeTab}
+          tab="Studio"
+        >
+          Studio
         </Tab>
         <Tab
           onClick={() => setActiveTab("Analytics")}
@@ -115,7 +125,17 @@ export default function SuperAdmin() {
       </TabsContainer>
 
       <ContentArea>
-        {activeTab === "Restaurants" && <Restaurants />}
+        {activeTab === "Restaurants" && (
+          <Restaurants studioHandoff={studioHandoff} onStudioHandoffConsumed={() => setStudioHandoff(null)} />
+        )}
+        {activeTab === "Studio" && (
+          <Studio
+            onApply={(payload) => {
+              setStudioHandoff(payload);
+              setActiveTab("Restaurants");
+            }}
+          />
+        )}
         {activeTab === "Analytics" && <Analytics />}
         {activeTab === "Error Logs" && <ErrorLogs />}
         {activeTab === "Templates" && <TemplateManager />}

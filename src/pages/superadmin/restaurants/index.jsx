@@ -74,6 +74,7 @@ import { useAddStatItem } from "../../../apis/statsSection/addStatItem";
 import { useEditStatItem } from "../../../apis/statsSection/editStatItem";
 import { useDeleteStatItem } from "../../../apis/statsSection/deleteStatItem";
 import BillingPanel from "./BillingPanel";
+import { applyOverrides } from "../../../utilities/preview/previewMode";
 import { useGetAboutUs } from "../../../apis/aboutUs/getAboutUs";
 import { useUpdateAboutUsSectionQuery } from "../../../apis/aboutUs/updateAboutUsSection";
 import { WHATSAPP_TEMPLATES, buildTemplatePreview, TEMPLATE_VARIABLES, ITEM_FORMATS } from "../../../utilities/whatsappTemplates";
@@ -81,7 +82,7 @@ import { useAddAboutUsValueQuery } from "../../../apis/aboutUs/addAboutUsValue";
 import { useEditAboutUsValueQuery } from "../../../apis/aboutUs/editAboutUsValue";
 import { useDeleteAboutUsValueQuery } from "../../../apis/aboutUs/deleteAboutUsValue";
 
-export default function Restaurants({ readOnly = false, salesUserId = null, basePath = "/restaurants" }) {
+export default function Restaurants({ readOnly = false, salesUserId = null, basePath = "/restaurants", studioHandoff = null, onStudioHandoffConsumed }) {
   // salesUserId: when set, the user can only edit restaurants they created (created_by === salesUserId)
   const isSalesMode = !!salesUserId;
   const [isEditMode, setIsEditMode] = useState(false);
@@ -773,6 +774,22 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
     setSearchParams({ id: restaurant_id });
   };
 
+  // Studio "Apply…": open this restaurant's edit form with the Studio changes filled in.
+  // Nothing is saved here; the admin reviews the form and presses Save as usual.
+  const [studioNotice, setStudioNotice] = useState(null);
+  useEffect(() => {
+    if (!studioHandoff?.row) return;
+    const { row, overrides } = studioHandoff;
+    const count =
+      Object.keys(overrides).filter((k) => k !== "theme" && k !== "features").length +
+      Object.keys(overrides.theme || {}).length +
+      Object.keys(overrides.features || {}).length;
+    setIsViewOnly(false);
+    handleEdit(applyOverrides(row, overrides));
+    setStudioNotice({ name: row.restaurantName || row.username, count });
+    onStudioHandoffConsumed?.();
+  }, [studioHandoff]);
+
   const handleView = (restaurant) => {
     handleEdit(restaurant);
     setIsViewOnly(true);
@@ -1418,10 +1435,30 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 handleOnDeleteImage();
                 setIsEditMode(false);
                 setIsViewOnly(false);
+                setStudioNotice(null);
                 // Remove restaurant ID from URL when closing
                 setSearchParams({});
               }}
             />
+            {studioNotice && (
+              <div role="status" style={{
+                background: "#fff4e0",
+                color: "#7a4a00",
+                padding: "10px 16px",
+                borderRadius: "8px",
+                fontWeight: 600,
+                fontSize: "13px",
+                marginBottom: "8px",
+                display: "flex",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}>
+                <span>
+                  {studioNotice.count} Studio change{studioNotice.count === 1 ? "" : "s"} filled in for {studioNotice.name}. Nothing is saved yet: check the form, then press Save.
+                </span>
+                <button type="button" onClick={() => setStudioNotice(null)} style={{ border: 0, background: "none", fontWeight: 700, cursor: "pointer", color: "inherit" }}>Dismiss</button>
+              </div>
+            )}
             {isViewOnly && (
               <div style={{
                 background: "rgba(99,102,241,0.08)",

@@ -9,6 +9,8 @@ import {
 import { ThemeProvider } from "styled-components";
 import Loading from "./loading";
 import { initRestaurantPixel } from "../../utilities/analytics/metaPixel";
+import usePreviewData from "../../utilities/preview/usePreviewData";
+import { isPreview } from "../../utilities/preview/previewMode";
 
 // Lazy load themes — only the one needed for this restaurant will be downloaded
 const Theme1 = lazy(() => import("../../pages/theme1"));
@@ -37,6 +39,8 @@ export default function Template() {
   const { isLoading, response, error } = useGetRestaurant({
     restaurantName: restaurantName,
   });
+  // Same object as response.data on normal visits; edited settings in Studio / preview links
+  const data = usePreviewData(response?.data);
 
   useEffect(() => {
     if (error) {
@@ -77,7 +81,7 @@ export default function Template() {
 
   useEffect(() => {
     if (!isLoading && response?.data) {
-      dispatch(addmenu(response?.data));
+      dispatch(addmenu(data));
       document.title = response.data.name;
       // document.body.style.fontFamily = `"${response.data.font}", "Noto Kufi Arabic"`;
         let link = document.querySelector("link[rel~='icon']");
@@ -91,16 +95,27 @@ export default function Template() {
       dispatch(
         changelanuage({
           name: restaurantName,
-          activeLanguage: response?.data.default_language || response?.data.languages.replace("&ar", "") || "en",
+          activeLanguage: data.default_language || data.languages.replace("&ar", "") || "en",
         })
       );
 
       // Initialize restaurant-specific Meta Pixel if configured
-      if (response.data.meta_pixel_id) {
+      if (response.data.meta_pixel_id && !isPreview()) {
         initRestaurantPixel(response.data.meta_pixel_id);
       }
     }
   }, [isLoading]);
+  // Studio / preview link: push edited settings into the menu whenever they change
+  const previewDefaultLang = useRef(null);
+  useEffect(() => {
+    if (!isPreview() || isLoading || !data) return;
+    const defaultLang = data.default_language || data.languages?.replace("&ar", "") || "en";
+    const keepLang = previewDefaultLang.current === defaultLang ? restaurant?.activeLanguage : null;
+    previewDefaultLang.current = defaultLang;
+    dispatch(addmenu(data));
+    dispatch(changelanuage({ name: restaurantName, activeLanguage: keepLang || defaultLang }));
+  }, [data, isLoading]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsTrue(false);
@@ -126,12 +141,12 @@ export default function Template() {
       return (
         <ThemeProvider
           theme={{
-            ...JSON.parse(response.data.theme || '{}'),
-            font: response.data.font,
+            ...JSON.parse(data.theme || '{}'),
+            font: data.font,
           }}
         >
           <Suspense fallback={null}>
-            <Theme3NotSubscribed restaurant={response.data} />
+            <Theme3NotSubscribed restaurant={data} />
           </Suspense>
         </ThemeProvider>
       );
@@ -145,8 +160,8 @@ export default function Template() {
      <>
        {dataReady && <ThemeProvider
          theme={{
-           ...JSON.parse(response.data.theme),
-           font: response.data.font,
+           ...JSON.parse(data.theme),
+           font: data.font,
          }}
        >
         <Suspense fallback={null}>
