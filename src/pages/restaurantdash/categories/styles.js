@@ -185,6 +185,15 @@ export const DiscountBadge = styled.span`
   border-radius: 6px;
 `;
 
+export const ComingSoonBadge = styled.span`
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: rgba(59, 130, 246, 0.14);
+  padding: 3px 8px;
+  border-radius: 6px;
+`;
+
 export const AddCategory = styled.button`
   display: inline-flex;
   align-items: center;

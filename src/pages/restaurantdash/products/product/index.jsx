@@ -67,13 +67,16 @@ export default function Product({
               ? category.ar_category
               : category.en_category}
           </Category>
-          {(product?.hide || product?.out_of_stock) && (
+          {(product?.hide || product?.out_of_stock || product?.coming_soon) && (
             <StatusBadges>
               {product?.hide && (
                 <StatusBadge $variant="hidden">Hidden</StatusBadge>
               )}
               {product?.out_of_stock && (
                 <StatusBadge $variant="out">Out of stock</StatusBadge>
+              )}
+              {product?.coming_soon && (
+                <StatusBadge $variant="soon">Coming soon</StatusBadge>
               )}
             </StatusBadges>
           )}

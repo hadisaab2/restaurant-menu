@@ -42,7 +42,22 @@ export function computeUnitPrice(basePrice, options, selection) {
     }
   });
 
-  const total = unitPrice + addOnsPrice;
+  // Option groups: each picked item × its quantity (capped at maxQty).
+  let groupsPrice = 0;
+  if (sel.groups && Array.isArray(options?.groups)) {
+    Object.entries(sel.groups).forEach(([groupId, picks]) => {
+      const group = options.groups.find((g) => g.id === groupId);
+      if (!group || !picks) return;
+      Object.entries(picks).forEach(([itemId, qty]) => {
+        const item = (group.items || []).find((i) => i.id === itemId);
+        if (!item) return;
+        const q = Math.max(0, Math.min(Number(item.maxQty) || 1, Math.floor(Number(qty) || 0)));
+        groupsPrice += (Number(item.priceModifier) || 0) * q;
+      });
+    });
+  }
+
+  const total = unitPrice + addOnsPrice + groupsPrice;
   const formatted = total % 1 !== 0 ? total.toFixed(2) : total.toFixed(0);
   return formatted;
 }

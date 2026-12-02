@@ -28,6 +28,7 @@ import { trackAddToCart } from "../../../../utilities/analyticsTracking";
 import { IoHeartOutline } from "react-icons/io5";
 import { FaCartPlus } from "react-icons/fa";
 import { getCurrencySymbol } from "../../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 const _ = require('lodash');
 
 const Product = React.forwardRef(
@@ -60,7 +61,9 @@ const Product = React.forwardRef(
     let features = {};
     try { features = JSON.parse(restaurant?.features || "{}"); } catch (_) {}
 
-    const isOutOfStock = Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+    // Coming soon (own flag or category flag) wins over out of stock.
+    const isComingSoon = isProductComingSoon(plate, restaurant?.categories || categories);
+    const isOutOfStock = isComingSoon || Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
     const activeCategory = categories?.find((category) => category.id == activeCategoryId);
 
     const hasForm = (() => {
@@ -262,10 +265,10 @@ const imageSrc = hasValidImage
                 <IoHeartOutline size={16} />
               </WishlistHeartBtn>
             )}
-            {features?.cart !== false && (
+            {(features?.cart !== false || isComingSoon) && (
               isOutOfStock ? (
                 <OutOfStockBadge activeLanuguage={activeLanguage}>
-                  {activeLanguage === "en" ? "Out of stock" : "غير متوفر"}
+                  {isComingSoon ? comingSoonText(activeLanguage) : activeLanguage === "en" ? "Out of stock" : "غير متوفر"}
                 </OutOfStockBadge>
               ) : (
                 <QuickAddButton

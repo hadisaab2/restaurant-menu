@@ -16,6 +16,8 @@ import { toast } from "react-toastify";
 import { convertPrice } from "../../../utilities/convertPrice";
 import { getImageUrl } from "../../../utilities/imageUrl";
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, isCategoryComingSoon, comingSoonText } from "../../../utilities/comingSoon";
+import { ComingSoonEmptyState } from "../../../components/ComingSoon";
 const _ = require('lodash');
 
 export default function Products({
@@ -325,7 +327,9 @@ console.log(filteredProducts)
                     const coverIndex = plate.images?.findIndex(img => img.id == plate.new_cover_id) ?? 0;
                     const imageUrl = plate.images?.[coverIndex]?.url;
                     const features = JSON.parse(restaurant?.features || "{}");
-                    const isOutOfStock = Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+                    // Coming soon (own flag or category flag) wins over out of stock.
+                    const isComingSoon = isProductComingSoon(plate, categories);
+                    const isOutOfStock = isComingSoon || Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
                     const hasProductForm = !_.isEmpty(plate?.form_json) && !_.isEmpty(JSON.parse(plate?.form_json || "{}"));
                     const hasCategoryForm = !_.isEmpty(productCategory?.form_json) && !_.isEmpty(JSON.parse(productCategory?.form_json || "{}"));
                     const hasForm = hasProductForm || hasCategoryForm;
@@ -393,10 +397,10 @@ console.log(filteredProducts)
                             )}
                           </AllStyles.AllItemsListDetails>
                         </AllStyles.AllItemsListItem>
-                        {features?.cart &&
+                        {(features?.cart || isComingSoon) &&
                           (isOutOfStock ? (
                             <AllStyles.AllItemsListOutOfStockBadge activeLanguage={activeLanguage}>
-                              {activeLanguage === "en"
+                              {isComingSoon ? comingSoonText(activeLanguage) : activeLanguage === "en"
                                 ? "Out of stock"
                                 : "غير متوفر حالياً"}
                             </AllStyles.AllItemsListOutOfStockBadge>
@@ -480,6 +484,9 @@ console.log(filteredProducts)
                         />
                       );
                     })}
+                    {data && !searchText && filteredProducts?.length === 0 && isCategoryComingSoon(singlemenu) && (
+                      <ComingSoonEmptyState lang={activeLanguage} />
+                    )}
                   </>
                 );
               }

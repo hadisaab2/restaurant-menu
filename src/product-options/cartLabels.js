@@ -79,6 +79,29 @@ export function v2SelectionToCartBlocks(options, selection, lang) {
     blocks.push(...removalLines);
   }
 
+  // Option groups, in the product's step order: "2× Smash beef".
+  (options.groups || []).forEach((group) => {
+    const picks = selection.groups?.[group.id];
+    if (!picks) return;
+    const lines = [];
+    (group.items || []).forEach((it) => {
+      const qty = Math.floor(Number(picks[it.id]) || 0);
+      if (qty <= 0) return;
+      const label = L === "ar" ? it.labelAr || it.labelEn : it.labelEn || it.labelAr;
+      const half = selection.extra?.halves?.[it.id];
+      const halfText =
+        half === "left" ? (L === "ar" ? " (النصف الأيسر)" : " (left half)")
+        : half === "right" ? (L === "ar" ? " (النصف الأيمن)" : " (right half)")
+        : "";
+      lines.push({ type: "line", key: `group_${group.id}_${it.id}`, text: `${qty > 1 ? `${qty}× ` : ""}${label}${halfText}` });
+    });
+    if (lines.length) {
+      const title = L === "ar" ? group.labelAr || group.labelEn : group.labelEn || group.labelAr;
+      blocks.push({ type: "heading", text: `${title}:` });
+      blocks.push(...lines);
+    }
+  });
+
   return blocks;
 }
 
@@ -110,6 +133,8 @@ export function cartItemFormDataToLines(item, lang) {
       sizeId: item.formData.sizeId ?? null,
       addonIds: item.formData.addonIds || [],
       removalIds: item.formData.removalIds || [],
+      groups: item.formData.groups,
+      extra: item.formData.extra,
     };
     const options = productOptionsFromCartItemFormJson(item.form_json);
     if (!options) return [];

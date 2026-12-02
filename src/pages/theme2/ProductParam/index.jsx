@@ -32,6 +32,7 @@ import 'swiper/css';
 import 'swiper/css/effect-cards';
 import 'swiper/css/pagination';
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, comingSoonText } from "../../../utilities/comingSoon";
 
 export default function ProductParam({ productId, setSearchParams, searchParams }) {
     const { restaurantName: paramRestaurantName } = useParams();
@@ -124,6 +125,8 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
     const isOutOfStock =
         Boolean(fetchedProduct?.out_of_stock) ||
         Number(fetchedProduct?.out_of_stock) === 1;
+    // Coming soon (own flag or category flag) wins over out of stock.
+    const isComingSoon = isProductComingSoon(fetchedProduct, restaurant?.categories);
 
 
     const handlePriceChange = (newPrice) => {
@@ -618,7 +621,7 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                                 <ItemDescription activeLanguage={restaurant.activeLanguage}
                                     dangerouslySetInnerHTML={{ __html: description }}
                                 />
-                                {isOutOfStock && (
+                                {isOutOfStock && !isComingSoon && (
                                     <OutOfStockNotice>
                                         {restaurant.activeLanguage === "en"
                                             ? "Out of stock"
@@ -654,7 +657,13 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                             </ItemInfo>
                         </InfoContainer>
                     </ItemInfoWrapper>
-                    {!isOutOfStock && (
+                    {isComingSoon ? (
+                    <ButtonWrapper CloseAnimation={CloseAnimation}>
+                        <AddToCart type="button" disabled aria-disabled="true" style={{ opacity: 0.6, cursor: "not-allowed" }}>
+                            {comingSoonText(restaurant?.activeLanguage)}
+                        </AddToCart>
+                    </ButtonWrapper>
+                    ) : !isOutOfStock && (
                     <ButtonWrapper CloseAnimation={CloseAnimation}>
                         <QuantityWrapper CloseAnimation={CloseAnimation}>
                             <Plus onClick={handleIncrement}>+</Plus>

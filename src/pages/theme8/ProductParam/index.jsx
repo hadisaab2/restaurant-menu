@@ -32,6 +32,7 @@ import 'swiper/css';
 import 'swiper/css/effect-cards';
 import 'swiper/css/pagination';
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
+import { useProductComingSoon, comingSoonText } from "../../../utilities/comingSoon";
 
 export default function ProductParam({ productId, setSearchParams, searchParams }) {
     const { restaurantName: paramRestaurantName } = useParams();
@@ -121,9 +122,10 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
     const [totalPrice, setTotalPrice] = useState(parseFloat(fetchedProduct?.en_price) || 0);
     const [instruction, setInstruction] = useState(""); // Example base price
     const [finalDiscount, setfinalDiscount] = useState(0); // Example base price
+    const isComingSoon = useProductComingSoon(fetchedProduct);
     const isOutOfStock =
-        Boolean(fetchedProduct?.out_of_stock) ||
-        Number(fetchedProduct?.out_of_stock) === 1;
+        !isComingSoon && (Boolean(fetchedProduct?.out_of_stock) ||
+        Number(fetchedProduct?.out_of_stock) === 1);
 
 
     const handlePriceChange = (newPrice) => {
@@ -289,6 +291,7 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
     }
 
     const handleAddToCart = () => {
+        if (isComingSoon) return;
         if (isV2Options) {
             const errors = {};
             if (formSchema.sizes?.length > 0 && !formData?.sizeId) {
@@ -618,6 +621,11 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                                 <ItemDescription activeLanguage={restaurant.activeLanguage}
                                     dangerouslySetInnerHTML={{ __html: description }}
                                 />
+                                {isComingSoon && (
+                                    <OutOfStockNotice>
+                                        {comingSoonText(restaurant.activeLanguage)}
+                                    </OutOfStockNotice>
+                                )}
                                 {isOutOfStock && (
                                     <OutOfStockNotice>
                                         {restaurant.activeLanguage === "en"
@@ -654,7 +662,14 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                             </ItemInfo>
                         </InfoContainer>
                     </ItemInfoWrapper>
-                    {!isOutOfStock && (
+                    {isComingSoon && (
+                    <ButtonWrapper CloseAnimation={CloseAnimation}>
+                        <AddToCart disabled aria-disabled="true" style={{ opacity: 0.55, cursor: "not-allowed" }}>
+                            {comingSoonText(restaurant.activeLanguage)}
+                        </AddToCart>
+                    </ButtonWrapper>
+                    )}
+                    {!isOutOfStock && !isComingSoon && (
                     <ButtonWrapper CloseAnimation={CloseAnimation}>
                         <QuantityWrapper CloseAnimation={CloseAnimation}>
                             <Plus onClick={handleIncrement}>+</Plus>

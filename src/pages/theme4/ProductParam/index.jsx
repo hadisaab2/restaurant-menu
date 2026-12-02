@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { isProductComingSoon, comingSoonText } from "../../../utilities/comingSoon";
 import { AddToCart, BackBtn, BackIcon, Backdrop, ButtonWrapper, Carousel, CarouselBack, CarouselForward, CarouselItem, Category, CopyButton, DiscountPrice, FakeContainer, Image, ImagesContainer, ImageWrapper, InfoContainer, Instruction, InstructionContainer, InstructionLabel, ItemCategory, ItemDescription, ItemInfo, ItemInfoWrapper, ItemName, ItemPrice, Loader, LoaderWrapper, MagnifyBtn, Minus, Plus, PriceContainer, ProductDetailSkeleton, ProductHeader, ProductHeaderTitle, Quantity, QuantityPrice, QuantityWrapper, SearchProductContainer, SkeletonBox, SwiperWrapper, TitlePriceRow, ZoomCloseBtn, ZoomImage, ZoomOverlay, OutOfStockNotice } from './styles'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { EffectCards, Pagination } from 'swiper/modules'
@@ -92,6 +93,8 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
     const isOutOfStock =
         Boolean(fetchedProduct?.out_of_stock) ||
         Number(fetchedProduct?.out_of_stock) === 1;
+    // Coming soon (product or its category) wins over out of stock.
+    const isComingSoon = isProductComingSoon(fetchedProduct, restaurant?.categories);
 
     const [zoomOpen, setZoomOpen] = useState(false);
     const [zoomScale, setZoomScale] = useState(1);
@@ -286,6 +289,7 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
     }
 
     const handleAddToCart = () => {
+        if (isComingSoon) return;
         if (isV2Options) {
             const errors = {};
             if (formSchema.sizes?.length > 0 && !formData?.sizeId) {
@@ -633,9 +637,9 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                                 <ItemDescription activeLanguage={restaurant.activeLanguage}
                                     dangerouslySetInnerHTML={{ __html: description }}
                                 />
-                                {isOutOfStock && (
+                                {(isOutOfStock || isComingSoon) && (
                                     <OutOfStockNotice>
-                                        {restaurant.activeLanguage === "en"
+                                        {isComingSoon ? comingSoonText(restaurant.activeLanguage) : restaurant.activeLanguage === "en"
                                             ? "Out of stock"
                                             : "غير متوفر حالياً"}
                                     </OutOfStockNotice>
@@ -669,7 +673,7 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                             </ItemInfo>
                         </InfoContainer>
                     </ItemInfoWrapper>
-                    {!isOutOfStock && (
+                    {!isOutOfStock && !isComingSoon && (
                     <ButtonWrapper CloseAnimation={CloseAnimation}>
                         <QuantityWrapper CloseAnimation={CloseAnimation}>
                             <Plus onClick={handleIncrement}>+</Plus>
@@ -683,6 +687,13 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                                 {convertPrice(quantity * (totalPrice * (1 - parseFloat(finalDiscount) / 100)), currencySymbol)}
                             </QuantityPrice>
 
+                        </AddToCart>
+                    </ButtonWrapper>
+                    )}
+                    {isComingSoon && (
+                    <ButtonWrapper CloseAnimation={CloseAnimation}>
+                        <AddToCart type="button" disabled aria-disabled="true" style={{ opacity: 0.6, cursor: "not-allowed", justifyContent: "center" }}>
+                            {comingSoonText(restaurant.activeLanguage)}
                         </AddToCart>
                     </ButtonWrapper>
                     )}

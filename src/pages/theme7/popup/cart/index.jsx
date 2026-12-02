@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { FiX, FiMinus, FiPlus, FiTrash2, FiSend } from "react-icons/fi";
 import { useDispatch } from "react-redux";
 import { removeFromCart, adjustQuantity, clearCart } from "../../../../redux/cart/cartActions";
@@ -9,6 +9,9 @@ import { convertPrice } from "../../../../utilities/convertPrice";
 import { formatCartItemOptionsForOrderMessage } from "../../../../product-options/cartLabels";
 import { openWhatsApp } from "../../../../utilities/formatWhatsappNumber";
 import { buildStyledMessage } from "../../../../utilities/whatsappTemplates";
+import { getEnabledPaymentMethods, getPaymentMessageParams } from "../../../../utilities/checkoutSettings";
+import PaymentMethodPicker from "../../../../components/checkout/PaymentMethodPicker";
+import { CartAnnouncement } from "../../../../components/announcement";
 import {
   CartOvWrap, CartDrawerEl, CartHeader, CartTitle, CartCloseBtn,
   CartBody, CartEmpty, CartItemRow, CartItemImg, CartItemInfo,
@@ -98,6 +101,12 @@ export default function CartPopup({
   const [customerAddress, setCustomerAddress] = useState("");
   const [tableNumber, setTableNumber] = useState("");
   const [orderNotes, setOrderNotes] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("");
+  // Payment methods the super admin enabled (none = no payment question, as before)
+  const paymentMethods = useMemo(() => getEnabledPaymentMethods(restaurant), [restaurant]);
+  useEffect(() => {
+    if (paymentMethods.length === 1) setPaymentMethod((prev) => prev || paymentMethods[0].id);
+  }, [paymentMethods]);
 
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
@@ -132,6 +141,7 @@ export default function CartPopup({
       note: orderNotes,
       customWhatsappTemplate: parsedFeatures.custom_whatsapp_template || "",
       itemFormat: parsedFeatures.whatsapp_item_format || "default",
+      ...getPaymentMessageParams(paymentMethod, orderType),
     });
   };
 
@@ -183,6 +193,7 @@ export default function CartPopup({
         subtotal: total,
         total: total,
         currency: restaurant?.currency,
+        ...(paymentMethod ? { payment_method: paymentMethod } : {}),
       },
       restaurantName
     ).then((orderResponse) => {
@@ -292,6 +303,22 @@ export default function CartPopup({
                 />
               )}
 
+              {paymentMethods.length > 0 && (
+                <div style={{ marginBottom: 12 }}>
+                  <CheckoutLabel as="span">
+                    {activeLanguage === "ar" ? "طريقة الدفع" : "Payment Method"}
+                  </CheckoutLabel>
+                  <PaymentMethodPicker
+                    methods={paymentMethods}
+                    value={paymentMethod}
+                    onChange={setPaymentMethod}
+                    activeLanguage={activeLanguage}
+                    deliveryType={orderType}
+                    ariaLabel={activeLanguage === "ar" ? "طريقة الدفع" : "Payment Method"}
+                  />
+                </div>
+              )}
+
               <CheckoutTextarea
                 value={orderNotes}
                 onChange={(e) => setOrderNotes(e.target.value)}
@@ -305,6 +332,9 @@ export default function CartPopup({
         {/* Footer */}
         {cart.length > 0 && (
           <CartFooter>
+            {step === "cart" && (
+              <CartAnnouncement restaurant={restaurant} activeLanguage={activeLanguage} style={{ margin: "0 0 12px" }} />
+            )}
             <CartTotalRow>
               <span>{activeLanguage === "ar" ? "المجموع" : "Total"}</span>
               <span>{convertPrice(total, currencySymbol)}</span>
@@ -321,7 +351,7 @@ export default function CartPopup({
                 </CheckoutBackBtn>
                 <WhatsAppBtn
                   onClick={sendWhatsApp}
-                  disabled={!orderType || !customerName}
+                  disabled={!orderType || !customerName || (paymentMethods.length > 0 && !paymentMethod)}
                 >
                   <FiSend />
                   {activeLanguage === "ar" ? "إرسال عبر واتساب" : "Send via WhatsApp"}

@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import { isProductComingSoon, isCategoryComingSoon, comingSoonText } from "../../../utilities/comingSoon";
+import { ComingSoonBadge, ComingSoonEmptyState } from "../../../components/ComingSoon";
 import axios from "axios";
 import { AllItemsLoader, AllItemsLoaderWrap, AllItemsSection, AllItemsTitle, AllItemsWrapper, Container, LoaderDot, ProductWrapper, AllItemsListWrapper, AllItemsListItem, AllItemsListImage, AllItemsListDetails, AllItemsListName, AllItemsListPrice, AllItemsListDiscountPrice, AllItemsListQuickAddButton, AllItemsListOutOfStockBadge, AllItemsListItemWrapper } from "./styles";
 import Product from "./product";
@@ -358,6 +360,7 @@ console.log(filteredProducts)
                 {activeLanguage === "en"
                   ? section.category.en_category
                   : section.category.ar_category}
+                {isCategoryComingSoon(section.category) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 8 }} />}
               </AllItemsTitle>
               {allItemsStyle === "list" ? (
                 <AllItemsListWrapper>
@@ -381,6 +384,7 @@ console.log(filteredProducts)
                       : null;
                     const features = JSON.parse(restaurant?.features || "{}");
                     const isOutOfStock = Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+                    const isComingSoon = isProductComingSoon(plate, categories);
                     const hasProductForm = !_.isEmpty(plate?.form_json) && !_.isEmpty(JSON.parse(plate?.form_json || "{}"));
                     const hasCategoryForm = !_.isEmpty(productCategory?.form_json) && !_.isEmpty(JSON.parse(productCategory?.form_json || "{}"));
                     const hasForm = hasProductForm || hasCategoryForm;
@@ -388,7 +392,7 @@ console.log(filteredProducts)
                     const handleQuickAdd = (event) => {
                       event.preventDefault();
                       event.stopPropagation();
-                      if (!features?.cart || isOutOfStock) return;
+                      if (!features?.cart || isOutOfStock || isComingSoon) return;
                       if (hasForm) {
                         const newParams = new URLSearchParams(searchParams);
                         newParams.set("productId", plate.id);
@@ -474,10 +478,10 @@ console.log(filteredProducts)
                             )}
                           </AllItemsListDetails>
                         </AllItemsListItem>
-                        {features?.cart &&
-                          (isOutOfStock ? (
+                        {(features?.cart || isComingSoon) &&
+                          (isOutOfStock || isComingSoon ? (
                             <AllItemsListOutOfStockBadge activeLanguage={activeLanguage}>
-                              {activeLanguage === "en"
+                              {isComingSoon ? comingSoonText(activeLanguage) : activeLanguage === "en"
                                 ? "Out of stock"
                                 : "غير متوفر حالياً"}
                             </AllItemsListOutOfStockBadge>
@@ -563,6 +567,9 @@ console.log(filteredProducts)
                         />
                       );
                     })}
+                    {isCategoryComingSoon(singlemenu) && data && !searchText && (filteredProducts || []).length === 0 && (
+                      <ComingSoonEmptyState lang={activeLanguage} />
+                    )}
                   </>
                 );
               }

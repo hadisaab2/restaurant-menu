@@ -104,7 +104,7 @@ function formatItems(cart, currencySymbol, activeLanguage, itemFormat = "default
  * Build conditional blocks that only appear when relevant.
  */
 function buildBlocks(data) {
-  const { deliveryType, fullAddress, selectedLocation, tableNumber, note } = data;
+  const { deliveryType, fullAddress, selectedLocation, tableNumber, note, paymentMethod } = data;
 
   let addressBlock = "";
   if (deliveryType === "Delivery" && fullAddress) {
@@ -126,7 +126,13 @@ function buildBlocks(data) {
     noteBlock = `*Note:* _${note}_`;
   }
 
-  return { addressBlock, mapLink, tableBlock, noteBlock };
+  // Only present when the restaurant enabled checkout payment methods and the customer picked one
+  let paymentBlock = "";
+  if (paymentMethod) {
+    paymentBlock = `*Payment:* ${paymentMethod}`;
+  }
+
+  return { addressBlock, mapLink, tableBlock, noteBlock, paymentBlock };
 }
 
 function getTimestamp() {
@@ -145,7 +151,7 @@ function getTimestamp() {
 
 function classicClear(data) {
   const { restaurantName, orderType, items, total, customerName, customerPhone } = data;
-  const { addressBlock, mapLink, tableBlock, noteBlock } = buildBlocks(data);
+  const { addressBlock, mapLink, tableBlock, noteBlock, paymentBlock } = buildBlocks(data);
   const ts = getTimestamp();
 
   let msg = "";
@@ -162,6 +168,7 @@ function classicClear(data) {
   msg += `\u{1F4DE} ${customerPhone}\n`;
   if (addressBlock) msg += `${addressBlock}\n`;
   if (tableBlock) msg += `${tableBlock}\n`;
+  if (paymentBlock) msg += `${paymentBlock}\n`;
   if (noteBlock) msg += `\n${noteBlock}\n`;
   if (mapLink) msg += `\n${mapLink}\n`;
 
@@ -170,7 +177,7 @@ function classicClear(data) {
 
 function compactPOS(data) {
   const { orderType, items, total, customerName, customerPhone } = data;
-  const { addressBlock, tableBlock, noteBlock } = buildBlocks(data);
+  const { addressBlock, tableBlock, noteBlock, paymentBlock } = buildBlocks(data);
 
   let msg = "";
   msg += `*${orderType}*\n\n`;
@@ -180,6 +187,7 @@ function compactPOS(data) {
   msg += `${customerName} \u00B7 ${customerPhone}\n`;
   if (addressBlock) msg += `${addressBlock}\n`;
   if (tableBlock) msg += `${tableBlock}\n`;
+  if (paymentBlock) msg += `${paymentBlock}\n`;
   if (noteBlock) msg += `${noteBlock}\n`;
 
   return msg;
@@ -187,7 +195,7 @@ function compactPOS(data) {
 
 function detailedOrganized(data) {
   const { restaurantName, orderType, items, total, customerName, customerPhone } = data;
-  const { addressBlock, mapLink, tableBlock, noteBlock } = buildBlocks(data);
+  const { addressBlock, mapLink, tableBlock, noteBlock, paymentBlock } = buildBlocks(data);
   const ts = getTimestamp();
 
   let msg = "";
@@ -207,6 +215,7 @@ function detailedOrganized(data) {
   msg += `   Phone: ${customerPhone}\n`;
   if (addressBlock) msg += `   ${addressBlock}\n`;
   if (tableBlock) msg += `   ${tableBlock}\n`;
+  if (paymentBlock) msg += `   ${paymentBlock}\n`;
   if (noteBlock) msg += `\n${noteBlock}\n`;
   if (mapLink) msg += `\n${mapLink}\n`;
 
@@ -215,7 +224,7 @@ function detailedOrganized(data) {
 
 function friendly(data) {
   const { orderType, items, total, customerName, customerPhone } = data;
-  const { addressBlock, mapLink, tableBlock, noteBlock } = buildBlocks(data);
+  const { addressBlock, mapLink, tableBlock, noteBlock, paymentBlock } = buildBlocks(data);
 
   let msg = "";
   msg += `Hey! \u{1F44B} New order just in!\n\n`;
@@ -228,6 +237,7 @@ function friendly(data) {
   msg += `\u{1F4F1} ${customerPhone}\n`;
   if (addressBlock) msg += `${addressBlock}\n`;
   if (tableBlock) msg += `${tableBlock}\n`;
+  if (paymentBlock) msg += `${paymentBlock}\n`;
   if (noteBlock) msg += `\n${noteBlock}\n`;
   if (mapLink) msg += `\n${mapLink}\n`;
 
@@ -235,7 +245,7 @@ function friendly(data) {
 }
 
 function bilingualArabicEnglish(data) {
-  const { restaurantName, orderType, items, total, customerName, customerPhone } = data;
+  const { restaurantName, orderType, items, total, customerName, customerPhone, paymentMethod, paymentMethodAr } = data;
   const { addressBlock, mapLink, tableBlock, noteBlock } = buildBlocks(data);
 
   let msg = "";
@@ -250,6 +260,10 @@ function bilingualArabicEnglish(data) {
   msg += `   \u{1F4DE} ${customerPhone}\n`;
   if (addressBlock) msg += `   ${addressBlock}\n`;
   if (tableBlock) msg += `   ${tableBlock}\n`;
+  if (paymentMethod) {
+    const bilingualPayment = paymentMethodAr && paymentMethodAr !== paymentMethod ? `${paymentMethodAr} | ${paymentMethod}` : paymentMethod;
+    msg += `   *\u0627\u0644\u062F\u0641\u0639 | Payment:* ${bilingualPayment}\n`;
+  }
   if (noteBlock) msg += `\n${noteBlock}\n`;
   if (mapLink) msg += `\n${mapLink}\n`;
 
@@ -295,7 +309,7 @@ export const WHATSAPP_TEMPLATES = [
  * Build a message from a custom template string by replacing {{variables}}.
  */
 function buildCustomMessage(templateStr, data) {
-  const { addressBlock, mapLink, tableBlock, noteBlock } = buildBlocks(data);
+  const { addressBlock, mapLink, tableBlock, noteBlock, paymentBlock } = buildBlocks(data);
   const ts = getTimestamp();
 
   let msg = templateStr;
@@ -310,6 +324,8 @@ function buildCustomMessage(templateStr, data) {
   msg = msg.replace(/\{\{mapLink\}\}/g, mapLink);
   msg = msg.replace(/\{\{tableBlock\}\}/g, tableBlock);
   msg = msg.replace(/\{\{noteBlock\}\}/g, noteBlock);
+  msg = msg.replace(/\{\{paymentMethod\}\}/g, data.paymentMethod || "");
+  msg = msg.replace(/\{\{paymentBlock\}\}/g, paymentBlock);
 
   // Clean up empty lines from conditional blocks that didn't render
   msg = msg.replace(/\n{3,}/g, "\n\n");
@@ -331,6 +347,8 @@ export const TEMPLATE_VARIABLES = [
   { key: "{{mapLink}}", label: "Google Maps Link (only shows for Delivery)" },
   { key: "{{tableBlock}}", label: "Table Number (only shows for DineIn)" },
   { key: "{{noteBlock}}", label: "Customer Note (only shows if provided)" },
+  { key: "{{paymentBlock}}", label: "Payment Method line (only shows if the customer chose one)" },
+  { key: "{{paymentMethod}}", label: "Payment Method name (e.g. Whish)" },
 ];
 
 /**
@@ -351,6 +369,8 @@ export const TEMPLATE_VARIABLES = [
  * @param {string} [params.note]
  * @param {string} [params.selectedRegion]
  * @param {string} [params.customWhatsappTemplate] - Custom template string
+ * @param {string} [params.paymentMethod] - English payment method label, only when chosen
+ * @param {string} [params.paymentMethodAr] - Arabic label, used by the bilingual template
  * @returns {string} Formatted WhatsApp message
  */
 export function buildStyledMessage(templateId, params) {
@@ -407,6 +427,8 @@ export function buildTemplatePreview(templateId, restaurantName = "My Restaurant
     fullAddress: "Beirut, Hamra Street, Building 42",
     selectedLocation: { latitude: 33.8938, longitude: 35.5018 },
     note: "Extra sauce please",
+    paymentMethod: "Cash on delivery",
+    paymentMethodAr: "الدفع عند الاستلام",
   };
 
   if (templateId === "custom" && customTemplateStr) {

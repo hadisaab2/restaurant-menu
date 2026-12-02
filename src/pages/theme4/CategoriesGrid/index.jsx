@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 import {
   Container,
   CategoryCard,
@@ -42,7 +44,8 @@ const CategoryCardItem = ({ category, logoURL, activeLanguage, onCategoryClick }
           </CategoryFallback>
         )}
       </CategoryIconWrapper>
-      <CategoryName activeLanguage={activeLanguage}>{categoryName}</CategoryName>
+      <CategoryName activeLanguage={activeLanguage}>{categoryName}
+{isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6 }} />}</CategoryName>
     </CategoryCard>
   );
 };

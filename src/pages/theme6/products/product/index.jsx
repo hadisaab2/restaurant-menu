@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 import axios from "axios";
 import {
   Container,
@@ -90,6 +91,8 @@ const Product = React.forwardRef(
     };
 
     const activeCategory = categories.find((category) => category.id == activeCategoryId)
+    // Coming soon (product or its category): shown with the theme's NEW badge style.
+    const isComingSoon = isProductComingSoon(plate, categories || restaurant?.categories);
 
     let finalDiscount;
 
@@ -117,8 +120,11 @@ const imageSrc = hasValidImage
             </LoaderWrapper>
           )}
           <ImageContainer onClick={plateHandle}>
-            {plate.new && (
+            {plate.new && !isComingSoon && (
               <NEW>{restaurant?.activeLanguage === "en" ? "NEW !" : "! جديد"}</NEW>
+            )}
+            {isComingSoon && (
+              <NEW>{comingSoonText(restaurant?.activeLanguage)}</NEW>
             )}
             <Image
               ref={ref}

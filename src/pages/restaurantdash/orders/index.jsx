@@ -14,6 +14,7 @@ import {
 import { getCookie } from "../../../utilities/manageCookies";
 import axios from "axios";
 import { CUSTOMERS_REGISTERED_URL } from "../../../apis/URLs";
+import { getPaymentMethodLabel } from "../../../utilities/checkoutSettings";
 
 const BASE_URL = process.env.REACT_APP_BASE_URL;
 
@@ -278,6 +279,12 @@ export default function Orders() {
                       </StatusSelect>
                     </DetailValue>
                   </DetailItem>
+                  {getPaymentMethodLabel(selectedOrder.payment_method, "en", selectedOrder.delivery_type) && (
+                    <DetailItem>
+                      <DetailLabel>Payment</DetailLabel>
+                      <DetailValue>{getPaymentMethodLabel(selectedOrder.payment_method, "en", selectedOrder.delivery_type)}</DetailValue>
+                    </DetailItem>
+                  )}
                   {selectedOrder.branch && (
                     <DetailItem>
                       <DetailLabel>Branch</DetailLabel>

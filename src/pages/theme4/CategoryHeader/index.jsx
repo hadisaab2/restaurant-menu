@@ -1,4 +1,6 @@
 import React from "react";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 import {
   Container,
   BackButton,
@@ -81,6 +83,7 @@ export default function CategoryHeader({
         </BackButton>
         <CategoryTitle activeLanguage={activeLanguage}>
           {categoryName}
+          {isCategoryComingSoon(selectedCategory) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6 }} />}
         </CategoryTitle>
         <TopRightSection>
           {/* Removed MenuIcon and LanguageButton */}

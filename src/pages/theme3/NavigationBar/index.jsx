@@ -46,6 +46,8 @@ import { changelanuage } from "../../../redux/restaurant/restaurantActions";
 import { FaWhatsapp } from "react-icons/fa6";
 import CustomerAccountNav from "../../../components/CustomerAccountNav";
 import { getImageUrl } from "../../../utilities/imageUrl";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 
 const WishlistHeartIcon = IoHeartOutline;
 
@@ -452,6 +454,7 @@ export default function NavigationBar({
                               )}
                               <MobileMenuCategoryText>
                                 {activeLanguage === "en" ? category.en_category : category.ar_category}
+                                {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 4, fontSize: 9, padding: "1px 6px" }} />}
                               </MobileMenuCategoryText>
                             </MobileMenuCategoryItem>
                           );

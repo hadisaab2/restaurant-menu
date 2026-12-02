@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { AnnouncementBar } from "../../components/announcement";
+import { getAnnouncementText } from "../../utilities/checkoutSettings";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { changelanuage } from "../../redux/restaurant/restaurantActions";
@@ -21,6 +23,8 @@ import {
 } from "react-icons/fi";
 import { FaInstagram, FaFacebook, FaTiktok } from "react-icons/fa";
 import * as S from "./styles";
+import { useProductComingSoon, isCategoryComingSoon, comingSoonText } from "../../utilities/comingSoon";
+import { ComingSoonBadge, ComingSoonEmptyState } from "../../components/ComingSoon";
 
 const STORAGE_URL = "https://storage.googleapis.com/menugic-images/";
 
@@ -287,7 +291,9 @@ export default function Theme7() {
   return (
     <S.PageWrapper $rtl={isRtl}>
       {/* ─── ANNOUNCEMENT BAR ─── */}
-      {showAnnounce && (restaurant.en_slogan || restaurant.ar_slogan) && (
+      {/* The admin announcement takes the slogan bar's place, so two bars never stack */}
+      <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
+      {showAnnounce && !getAnnouncementText(restaurant, activeLanguage) && (restaurant.en_slogan || restaurant.ar_slogan) && (
         <S.AnnounceBar>
           <span>{isRtl && restaurant.ar_slogan ? restaurant.ar_slogan : restaurant.en_slogan}</span>
           <S.AnnounceClose onClick={() => setShowAnnounce(false)}><FiX /></S.AnnounceClose>
@@ -415,6 +421,7 @@ export default function Theme7() {
                 role="tab"
               >
                 {getCatName(cat)}
+                {isCategoryComingSoon(cat) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6, fontSize: 10 }} />}
               </S.CatNavItem>
             ))}
           </S.CatNavList>
@@ -463,6 +470,7 @@ export default function Theme7() {
                 <span style={{ display: "flex", alignItems: "center" }}>
                   {cat.image_url && <S.SidebarImg src={getImageUrl(cat.image_url)} alt="" onError={(e) => { e.target.style.display = "none"; }} />}
                   {getCatName(cat)}
+                  {isCategoryComingSoon(cat) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6, fontSize: 10 }} />}
                 </span>
                 <S.SidebarCount>{count}</S.SidebarCount>
               </S.SidebarItem>
@@ -542,13 +550,15 @@ export default function Theme7() {
             const products = (cat.products || [])
               .filter((p) => !p.is_deleted && p.is_deleted !== 1)
               .sort((a, b) => (b.priority || 0) - (a.priority || 0));
-            if (!products.length) return null;
+            const catComingSoon = isCategoryComingSoon(cat);
+            if (!products.length && !catComingSoon) return null;
             return (
               <S.SectionWrap key={cat.id} id={`section-${cat.id}`} data-section={cat.id}>
                 <S.SectionHeader>
-                  <S.SectionTitle $rtl={isRtl} style={{ margin: 0 }}>{getCatName(cat)}</S.SectionTitle>
+                  <S.SectionTitle $rtl={isRtl} style={{ margin: 0 }}>{getCatName(cat)}{catComingSoon && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 8 }} />}</S.SectionTitle>
                   <S.SectionCount>{products.length} {loc("items", "صنف")}</S.SectionCount>
                 </S.SectionHeader>
+                {catComingSoon && !products.length && <ComingSoonEmptyState lang={activeLanguage} />}
                 <S.ProductGrid>
                   {products.map((p) => (
                     <ProductCard
@@ -827,10 +837,11 @@ function ProductCard({ product, getName, getDesc, currencySymbol, openProduct, q
   const basePrice = parseFloat(product.en_price) || 0;
   const discount = Number(product.discount) || 0;
   const finalPrice = discount > 0 ? basePrice * (1 - discount / 100) : basePrice;
-  const unavailable = product.out_of_stock === 1 || product.out_of_stock === true;
+  const comingSoon = useProductComingSoon(product);
+  const unavailable = !comingSoon && (product.out_of_stock === 1 || product.out_of_stock === true);
 
   const hasOptions = (() => { try { const p = JSON.parse(product.form_json || "{}"); return p && Object.keys(p).length > 0; } catch { return false; } })();
-  const canQuickAdd = features?.cart && !unavailable && !hasOptions;
+  const canQuickAdd = features?.cart && !unavailable && !comingSoon && !hasOptions;
 
   return (
     <S.Card $unavailable={unavailable} onClick={() => !unavailable && openProduct(product.id)}>
@@ -853,7 +864,9 @@ function ProductCard({ product, getName, getDesc, currencySymbol, openProduct, q
             {discount > 0 && <S.CardOldPrice>{convertPrice(basePrice, currencySymbol)}</S.CardOldPrice>}
             {hasOptions && <S.CardCustomLabel>{loc("Customizable", "قابل للتخصيص")}</S.CardCustomLabel>}
           </div>
-          {unavailable ? (
+          {comingSoon ? (
+            <S.UnavailableLabel>{loc(comingSoonText("en"), comingSoonText("ar"))}</S.UnavailableLabel>
+          ) : unavailable ? (
             <S.UnavailableLabel>{loc("Sold Out", "نفذت الكمية")}</S.UnavailableLabel>
           ) : features?.cart ? (
             <S.CardAddBtn onClick={(e) => canQuickAdd ? quickAdd(e, product) : undefined}>
@@ -874,6 +887,7 @@ function ProductDetail({ product, restaurant, restaurantName, activeLanguage, is
   const [instruction, setInstruction] = useState("");
   const [formData, setFormData] = useState({});
   const [unitPrice, setUnitPrice] = useState(0);
+  const comingSoon = useProductComingSoon(product);
 
   const name = getName(product);
   const description = getDesc(product);
@@ -926,6 +940,7 @@ function ProductDetail({ product, restaurant, restaurantName, activeLanguage, is
   }, []);
 
   const handleAdd = () => {
+    if (comingSoon) return;
     if (restaurant?.id && product?.id) {
       const bid = restaurant?.branches?.[0]?.id || null;
       trackAddToCart(restaurant.id, product.id, product.category_id, quantity, bid, {
@@ -956,7 +971,11 @@ function ProductDetail({ product, restaurant, restaurantName, activeLanguage, is
               {discountPercent > 0 && <S.PdDiscountBadge>-{discountPercent}%</S.PdDiscountBadge>}
             </S.PdPriceRow>
 
-            {(product.out_of_stock === 1 || product.out_of_stock === true) && (
+            {comingSoon ? (
+              <div style={{ marginTop: 8, fontSize: 13, fontWeight: 600, color: '#dc3545', textAlign: isRtl ? 'right' : 'left' }}>
+                {loc(comingSoonText("en"), comingSoonText("ar"))}
+              </div>
+            ) : (product.out_of_stock === 1 || product.out_of_stock === true) && (
               <div style={{ marginTop: 8, fontSize: 13, fontWeight: 600, color: '#dc3545', textAlign: isRtl ? 'right' : 'left' }}>
                 {loc("Out of stock", "غير متوفر حالياً")}
               </div>
@@ -1001,7 +1020,14 @@ function ProductDetail({ product, restaurant, restaurantName, activeLanguage, is
           </S.PdBody>
         </S.PdScroll>
 
-        {features?.cart && !(product.out_of_stock === 1 || product.out_of_stock === true) && (
+        {features?.cart && comingSoon && (
+          <S.PdFooter>
+            <S.AddToCartBtn disabled aria-disabled="true" style={{ opacity: 0.55, cursor: "not-allowed" }}>
+              {loc(comingSoonText("en"), comingSoonText("ar"))}
+            </S.AddToCartBtn>
+          </S.PdFooter>
+        )}
+        {features?.cart && !comingSoon && !(product.out_of_stock === 1 || product.out_of_stock === true) && (
           <S.PdFooter>
             <S.QtyControl>
               <button onClick={() => setQuantity(Math.max(1, quantity - 1))}><FiMinus /></button>

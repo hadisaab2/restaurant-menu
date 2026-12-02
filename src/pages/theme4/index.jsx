@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AnnouncementBar } from "../../components/announcement";
 import {
   BlurOverlay,
   Container,
@@ -469,6 +470,7 @@ export default function Theme3() {
 
   return (
     <>
+    <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
     <BackToParent parent={restaurant?.parent} activeLanguage={activeLanguage} accentColor={accentColor} />
     <Container id="wrapper">
       {/* Navigation Bar - Hidden when product details or About Us popup is open */}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { AnnouncementBar } from "../../components/announcement";
 import {
   BlurOverlay,
   Container,
@@ -225,6 +226,7 @@ export default function Theme6() {
   if (showLanding && hasMultipleBranches && !productId) {
     return (
       <>
+        <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
         <LandingPage
           restaurant={restaurant}
           restaurantName={restaurantName}
@@ -264,6 +266,7 @@ export default function Theme6() {
 
   return (
     <Container id="wrapper">
+      <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
       <MenuWrapper onClick={handleClickOutside}>
         <BlurOverlay showPopup={showPopup} />
         <Header

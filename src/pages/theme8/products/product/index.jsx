@@ -29,6 +29,7 @@ import { IoHeartOutline } from "react-icons/io5";
 import { FaCartPlus } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { getCurrencySymbol } from "../../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 import MacrosStrip from "../../../../product-macros/MacrosStrip";
 const _ = require('lodash');
 
@@ -62,7 +63,8 @@ const Product = React.forwardRef(
     let features = {};
     try { features = JSON.parse(restaurant?.features || "{}"); } catch (_) {}
 
-    const isOutOfStock = Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+    const isComingSoon = isProductComingSoon(plate, restaurant?.categories);
+    const isOutOfStock = isComingSoon || Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
     const activeCategory = categories?.find((category) => category.id == activeCategoryId);
 
     const hasForm = (() => {
@@ -268,7 +270,7 @@ const imageSrc = hasValidImage
             {features?.cart !== false && (
               isOutOfStock ? (
                 <OutOfStockBadge activeLanuguage={activeLanguage}>
-                  {activeLanguage === "en" ? "Out of stock" : "غير متوفر"}
+                  {isComingSoon ? comingSoonText(activeLanguage) : (activeLanguage === "en" ? "Out of stock" : "غير متوفر")}
                 </OutOfStockBadge>
               ) : (
                 <QuickAddButton

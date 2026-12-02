@@ -1,4 +1,6 @@
 import React, {useRef, useEffect, useState } from "react";
+import { isCategoryComingSoon } from "../../../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../../../components/ComingSoon";
 import {
   Container,
   CarouselContainer,
@@ -48,6 +50,7 @@ const CategoryItem = ({ category, index, activeLanuguage, activeCategory, itemCl
             {activeLanuguage == "en"
               ? category.en_category
               : category.ar_category}
+            {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanuguage} style={{ marginInlineStart: 6, fontSize: 9, padding: "1px 6px" }} />}
           </CategoryName>
         </TextContainer>
       </CategoryWrapper>

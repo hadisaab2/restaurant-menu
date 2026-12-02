@@ -34,6 +34,7 @@ import { trackItemView, trackAddToCart } from "../../../utilities/analyticsTrack
 import { productNeedsOptionsDialog } from "../../../product-options/resolveOptions";
 import { getImageUrl } from "../../../utilities/imageUrl";
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, comingSoonText } from "../../../utilities/comingSoon";
 
 function Theme1ProductCard({
   plate,
@@ -69,8 +70,10 @@ function Theme1ProductCard({
 
   const currencySymbol = getCurrencySymbol(restaurant?.currency);
 
+  // Coming soon (own flag or category flag) wins over out of stock.
+  const isComingSoon = isProductComingSoon(plate, categories);
   const isOutOfStock =
-    Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+    isComingSoon || Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
   const coverIndex =
     plate.images?.findIndex((img) => img.id === plate.new_cover_id) ?? -1;
   const hasImg = coverIndex >= 0 && plate.images?.[coverIndex]?.url;
@@ -233,7 +236,7 @@ function Theme1ProductCard({
           >
             {name}
           </T1PlateName>
-          {(showPrice || cartEnabled) && (
+          {(showPrice || cartEnabled || isComingSoon) && (
             <T1PriceAndActionsRow $en={isEn}>
               <T1PriceBlock $en={isEn}>
                 {showPrice && (
@@ -249,11 +252,11 @@ function Theme1ProductCard({
                   </T1PriceRow>
                 )}
               </T1PriceBlock>
-              {cartEnabled && (
+              {(cartEnabled || isComingSoon) && (
                 <T1Actions>
                   {isOutOfStock ? (
                     <T1OutStock>
-                      {activeLanguage === "en"
+                      {isComingSoon ? comingSoonText(activeLanguage) : activeLanguage === "en"
                         ? "Out of stock"
                         : "غير متوفر"}
                     </T1OutStock>

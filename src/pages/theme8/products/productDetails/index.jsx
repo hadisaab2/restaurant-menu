@@ -64,6 +64,7 @@ import "swiper/css";
 import "swiper/css/effect-cards";
 import "swiper/css/pagination";
 import { getCurrencySymbol } from "../../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 
 const _ = require('lodash');
 
@@ -407,9 +408,10 @@ export default function ProductDetails({
   const currencySymbol = getCurrencySymbol(restaurant?.currency);
 
   let features = JSON.parse(restaurant.features)
+  const isComingSoon = isProductComingSoon(plates[activePlate], restaurant?.categories);
   const isOutOfStock =
-    Boolean(plates[activePlate]?.out_of_stock) ||
-    Number(plates[activePlate]?.out_of_stock) === 1;
+    !isComingSoon && (Boolean(plates[activePlate]?.out_of_stock) ||
+    Number(plates[activePlate]?.out_of_stock) === 1);
 
   const carouselStyle = restaurant?.product_details_carousel_style || "normal";
 
@@ -662,6 +664,11 @@ export default function ProductDetails({
                   dangerouslySetInnerHTML={{ __html: description }}
                 />
               )}
+              {isComingSoon && (
+                <OutOfStockNotice>
+                  {comingSoonText(restaurant.activeLanguage)}
+                </OutOfStockNotice>
+              )}
               {isOutOfStock && (
                 <OutOfStockNotice>
                   {restaurant.activeLanguage === "en"
@@ -698,7 +705,14 @@ export default function ProductDetails({
             </ItemInfo>
           </InfoContainer>
         </ItemInfoWrapper>
-        {features?.cart && !isOutOfStock &&
+        {features?.cart && isComingSoon &&
+          <ButtonWrapper CloseAnimation={CloseAnimation}>
+            <AddToCart disabled aria-disabled="true" style={{ opacity: 0.55, cursor: "not-allowed" }}>
+              {comingSoonText(restaurant.activeLanguage)}
+            </AddToCart>
+          </ButtonWrapper>
+        }
+        {features?.cart && !isOutOfStock && !isComingSoon &&
           <ButtonWrapper CloseAnimation={CloseAnimation}>
             <QuantityWrapper CloseAnimation={CloseAnimation}>
               <Plus onClick={handleIncrement}>+</Plus>

@@ -12,6 +12,8 @@ import {
 import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { sendCategoryVisitLog } from "../../../../../apis/categories/logCategory";
+import { isCategoryComingSoon } from "../../../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../../../components/ComingSoon";
 
 export default function HorizantalWithoutIcon({
   categories,
@@ -85,6 +87,7 @@ export default function HorizantalWithoutIcon({
                     {activeLanuguage === "en"
                       ? category.en_category
                       : category.ar_category}
+                    {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanuguage} style={{ marginInlineStart: 4, fontSize: 9, padding: "1px 6px" }} />}
                   </CategoryName>
                 </TextContainer>
               </CategoryWrapper>

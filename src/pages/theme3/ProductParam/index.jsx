@@ -23,6 +23,7 @@ import { useLogProduct } from '../../../apis/products/logProduct';
 import { convertPrice } from '../../../utilities/convertPrice';
 import { getImageUrl } from '../../../utilities/imageUrl';
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, comingSoonText } from "../../../utilities/comingSoon";
 
 export default function ProductParam({ productId, setSearchParams, searchParams }) {
     const { restaurantName: paramRestaurantName } = useParams();
@@ -92,6 +93,8 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
     const isOutOfStock =
         Boolean(fetchedProduct?.out_of_stock) ||
         Number(fetchedProduct?.out_of_stock) === 1;
+    // Coming soon (own flag or category flag) wins over out of stock.
+    const isComingSoon = isProductComingSoon(fetchedProduct, restaurant?.categories);
 
     const [zoomOpen, setZoomOpen] = useState(false);
     const [zoomScale, setZoomScale] = useState(1);
@@ -633,7 +636,7 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                                 <ItemDescription activeLanguage={restaurant.activeLanguage}
                                     dangerouslySetInnerHTML={{ __html: description }}
                                 />
-                                {isOutOfStock && (
+                                {isOutOfStock && !isComingSoon && (
                                     <OutOfStockNotice>
                                         {restaurant.activeLanguage === "en"
                                             ? "Out of stock"
@@ -669,7 +672,13 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                             </ItemInfo>
                         </InfoContainer>
                     </ItemInfoWrapper>
-                    {!isOutOfStock && (
+                    {isComingSoon ? (
+                    <ButtonWrapper CloseAnimation={CloseAnimation}>
+                        <AddToCart type="button" disabled aria-disabled="true" style={{ opacity: 0.6, cursor: "not-allowed" }}>
+                            {comingSoonText(restaurant?.activeLanguage)}
+                        </AddToCart>
+                    </ButtonWrapper>
+                    ) : !isOutOfStock && (
                     <ButtonWrapper CloseAnimation={CloseAnimation}>
                         <QuantityWrapper CloseAnimation={CloseAnimation}>
                             <Plus onClick={handleIncrement}>+</Plus>

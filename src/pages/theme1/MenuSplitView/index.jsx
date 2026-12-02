@@ -20,6 +20,8 @@ import Theme1ProductCard from "./Theme1ProductCard";
 import { useGetProducts } from "../../../apis/products/getProductsByCategory";
 import { useGetProductsByRestaurant } from "../../../apis/products/getProductsByRestaurant";
 import { getImageUrl } from "../../../utilities/imageUrl";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge, ComingSoonEmptyState } from "../../../components/ComingSoon";
 
 export default function MenuSplitView({
   categories,
@@ -192,7 +194,7 @@ export default function MenuSplitView({
                     <FaList size={18} style={{ opacity: 0.6 }} />
                   )}
                 </CatIcon>
-                <CatLabel>{label}</CatLabel>
+                <CatLabel>{label}{isCategoryComingSoon(cat) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 4, fontSize: 9, padding: "1px 6px" }} />}</CatLabel>
               </CatItem>
             );
           })}
@@ -223,6 +225,9 @@ export default function MenuSplitView({
                   features={features}
                 />
               ))}
+              {data && !searchText && filteredSingle.length === 0 && isCategoryComingSoon(activeCat) && (
+                <ComingSoonEmptyState lang={activeLanguage} />
+              )}
             </Grid>
             <div ref={loadMoreRef} style={{ height: 24 }} />
             {isFetchingNextPage && (

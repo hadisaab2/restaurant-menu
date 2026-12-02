@@ -9,6 +9,7 @@ import {
   CategoryBadges,
   PriorityBadge,
   DiscountBadge,
+  ComingSoonBadge,
   CategoriesContainer,
   AddCategory,
   Edit,
@@ -25,7 +26,7 @@ import {
   EmptyState,
 } from "./styles";
 import { IoMdAdd } from "react-icons/io";
-import { TextField, Button } from "@mui/material";
+import { TextField, Button, Checkbox, FormControlLabel } from "@mui/material";
 import { getCookie } from "../../../utilities/manageCookies";
 import { LANGUAGES } from "../../../global";
 import { LoadingButton } from "@mui/lab";
@@ -69,6 +70,7 @@ export default function Categories({ setProducts }) {
   const [activeTab, setActiveTab] = useState("categoryinfo")
   const [categoryOptions, setCategoryOptions] = useState(() => emptyOptions());
   const [imageUrl, setImageUrl] = useState(null);
+  const [isComingSoon, setIsComingSoon] = useState(false);
   const fileInputRef = useRef(null);
   const { refetch: refetchProducts } = useGetProducts({
     onSuccess: () => { },
@@ -134,7 +136,8 @@ export default function Categories({ setProducts }) {
         ...data,
         restaurant_id: userInformation.restaurant_id,
         image: file,
-        form_json: serializeOptions(categoryOptions)
+        form_json: serializeOptions(categoryOptions),
+        coming_soon: isComingSoon,
       };
 
       !selectedIdForAction
@@ -146,6 +149,7 @@ export default function Categories({ setProducts }) {
   const handleOnEdit = (category) => {
     setValue("priority", category?.priority);
     setValue("discount", category?.discount);
+    setIsComingSoon(Boolean(category?.coming_soon));
 
     switch (userInformation.Lang) {
       case EN:
@@ -192,6 +196,7 @@ export default function Categories({ setProducts }) {
   useEffect(() => {
     if (showAddComponent && selectedIdForAction == null) {
       setCategoryOptions(emptyOptions());
+      setIsComingSoon(false);
     }
   }, [showAddComponent, selectedIdForAction]);
 
@@ -330,6 +335,15 @@ export default function Categories({ setProducts }) {
                 sx={categoryFormFieldSx}
                 type="number"
               />
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={isComingSoon}
+                    onChange={() => setIsComingSoon(!isComingSoon)}
+                  />
+                }
+                label="Coming soon (shown on the menu, but its items can't be ordered)"
+              />
               <UploadPhoto
                 type="file"
                 ref={fileInputRef}
@@ -414,6 +428,9 @@ export default function Categories({ setProducts }) {
                               <DiscountBadge>
                                 {discountNum}% off
                               </DiscountBadge>
+                            )}
+                            {Boolean(category?.coming_soon) && (
+                              <ComingSoonBadge>Coming soon</ComingSoonBadge>
                             )}
                           </CategoryBadges>
                         </CategoryMeta>

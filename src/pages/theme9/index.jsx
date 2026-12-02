@@ -5,6 +5,8 @@ import { changelanuage } from "../../redux/restaurant/restaurantActions";
 import { trackVisit, trackPageView } from "../../utilities/analyticsTracking";
 import * as S from "./styles";
 import MacrosStrip from "../../product-macros/MacrosStrip";
+import { isProductComingSoon, isCategoryComingSoon, useProductComingSoon, comingSoonText } from "../../utilities/comingSoon";
+import { ComingSoonBadge, ComingSoonEmptyState } from "../../components/ComingSoon";
 
 const CHECK_SVG = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>;
 const CHEV_SVG = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>;
@@ -234,6 +236,7 @@ export default function Theme9() {
                         {c.image_url ? <img src={c.image_url} alt="" style={{ width: 28, height: 28, objectFit: "contain" }} /> : "✨"}
                       </S.CatIcon>
                       <S.CatName>{loc(c.en_category, c.ar_category)}</S.CatName>
+                      {isCategoryComingSoon(c) && <ComingSoonBadge lang={lang} style={{ margin: "4px 0" }} />}
                       <S.CatCount>{count} {count === 1 ? "service" : "services"}</S.CatCount>
                     </S.CatCard>
                   );
@@ -267,6 +270,7 @@ export default function Theme9() {
                   <li key={c.id}>
                     <S.SvcNavItem $active={activeCat === c.id} onClick={() => scrollToCat(c.id)}>
                       {loc(c.en_category, c.ar_category)}
+                      {isCategoryComingSoon(c) && <ComingSoonBadge lang={lang} style={{ marginInlineStart: 6, fontSize: 9 }} />}
                     </S.SvcNavItem>
                   </li>
                 ))}
@@ -274,10 +278,12 @@ export default function Theme9() {
             </S.SvcNav>
             {categories.map((c) => {
               const prods = (c.products || []).sort((a, b) => (b.priority || 0) - (a.priority || 0));
-              if (!prods.length) return null;
+              const catComingSoon = isCategoryComingSoon(c);
+              if (!prods.length && !catComingSoon) return null;
               return (
                 <S.SvcSectionBlock key={c.id} id={`svc-cat-${c.id}`} data-cat-id={c.id}>
-                  <S.SvcSectionTitle $rtl={isAr}>{loc(c.en_category, c.ar_category)}</S.SvcSectionTitle>
+                  <S.SvcSectionTitle $rtl={isAr}>{loc(c.en_category, c.ar_category)}{catComingSoon && <ComingSoonBadge lang={lang} style={{ marginInlineStart: 8 }} />}</S.SvcSectionTitle>
+                  {catComingSoon && !prods.length && <ComingSoonEmptyState lang={lang} />}
                   <S.SvcGrid>
                     {prods.map((p) => (
                       <ServiceCard key={p.id} svc={{ ...p, categoryName: loc(c.en_category, c.ar_category) }} loc={loc} sym={sym} formatPrice={formatPrice} isAr={isAr} onOpen={() => setDetailSvc({ ...p, categoryName: loc(c.en_category, c.ar_category) })} />
@@ -596,6 +602,13 @@ export default function Theme9() {
                 )}
               </S.DetailBody>
             </S.DetailScroll>
+            {isProductComingSoon(detailSvc, categories) ? (
+            <S.DetailFooter>
+              <S.Btn $primary disabled aria-disabled="true" style={{ opacity: 0.55, cursor: "not-allowed" }}>
+                {comingSoonText(lang)}
+              </S.Btn>
+            </S.DetailFooter>
+            ) : (
             <S.DetailFooter>
               <S.Btn $primary onClick={() => { setDetailSvc(null); openWA(`${isAr ? "أود حجز موعد لـ " : "I'd like to book "} ${loc(detailSvc.en_name, detailSvc.ar_name)}`); }}>
                 {isAr ? "احجزي الآن" : "Book Now"}
@@ -604,6 +617,7 @@ export default function Theme9() {
                 WhatsApp
               </S.Btn>
             </S.DetailFooter>
+            )}
           </S.DetailPanel>
         </>
       )}
@@ -616,13 +630,15 @@ function ServiceCard({ svc, loc, formatPrice, isAr, onOpen }) {
   const hasDuration = svc.duration_minutes;
   const hasSessions = svc.sessions_count;
   const isConsult = svc.requires_consultation;
+  const isComingSoon = useProductComingSoon(svc);
 
   return (
-    <S.SvcCard onClick={onOpen} tabIndex={0} $unavailable={svc.out_of_stock}>
+    <S.SvcCard onClick={onOpen} tabIndex={0} $unavailable={svc.out_of_stock && !isComingSoon}>
       <S.SvcCardImg $bg={svc.images?.[0]?.url ? undefined : "#F0EAE5"}>
         {svc.images?.[0]?.url ? <img src={svc.images[0].url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : "✨"}
         {svc.featured && <S.SvcBadge $type="popular">{isAr ? "مطلوب" : "Popular"}</S.SvcBadge>}
         {svc.new && <S.SvcBadge $type="new">{isAr ? "جديد" : "New"}</S.SvcBadge>}
+        {isComingSoon && <S.SvcBadge $type="soon" style={{ insetInlineStart: "auto", insetInlineEnd: 8 }}>{comingSoonText(isAr ? "ar" : "en")}</S.SvcBadge>}
       </S.SvcCardImg>
       <S.SvcCardBody>
         {svc.categoryName && <S.SvcCardCat>{svc.categoryName}</S.SvcCardCat>}

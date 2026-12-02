@@ -32,6 +32,7 @@ import { FaCartPlus } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { trackItemView, trackAddToCart } from "../../../../utilities/analyticsTracking";
 import { getCurrencySymbol } from "../../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 const _ = require('lodash');
 
 const WishlistHeartIcon = IoHeartOutline;
@@ -133,8 +134,10 @@ const Product = React.forwardRef(
     } catch (_) {
       features = {};
     }
+    // Coming soon (own flag or category flag) wins over out of stock.
+    const isComingSoon = isProductComingSoon(plate, restaurant?.categories || categories);
     const isOutOfStock =
-      Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+      isComingSoon || Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
     const coverIndex = plate.images?.findIndex((image) => image.id === plate.new_cover_id) ?? -1;
     const hasValidImage = coverIndex >= 0 && plate.images?.[coverIndex]?.url;
     const restaurantLogoUrl = restaurant?.logoURL
@@ -342,10 +345,10 @@ const Product = React.forwardRef(
               </WishlistHeartBtn>
             )}
           </ImageContainer>
-          {(features?.cart !== false) &&
+          {(features?.cart !== false || isComingSoon) &&
             (isOutOfStock ? (
               <OutOfStockBadge activeLanuguage={restaurant?.activeLanguage}>
-                {restaurant?.activeLanguage === "en"
+                {isComingSoon ? comingSoonText(restaurant?.activeLanguage) : restaurant?.activeLanguage === "en"
                   ? "Out of stock"
                   : "غير متوفر حالياً"}
               </OutOfStockBadge>

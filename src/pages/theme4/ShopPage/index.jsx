@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import {
@@ -101,6 +103,7 @@ export default function ShopPage({
                     )}
                   </ShopPillIcon>
                   {name}
+                  {isCategoryComingSoon(cat) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6 }} />}
                 </ShopPill>
               );
             })}

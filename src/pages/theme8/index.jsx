@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnnouncementBar } from "../../components/announcement";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { toast } from "react-toastify";
@@ -29,6 +30,8 @@ import { trackVisit, trackPageView, trackAddToCart as trackAddToCartAnalytics } 
 import { getCurrencySymbol } from "../../utilities/getCurrencySymbol";
 import { convertPrice } from "../../utilities/convertPrice";
 import { t } from "./i18n";
+import { isCategoryComingSoon } from "../../utilities/comingSoon";
+import { ComingSoonBadge, ComingSoonEmptyState } from "../../components/ComingSoon";
 import { getImageUrl } from "../../utilities/imageUrl";
 import styled from "styled-components";
 
@@ -231,7 +234,7 @@ export default function Theme8() {
       else if (sortBy === "newest") products = [...products].sort((a, b) => (b.id || 0) - (a.id || 0));
 
       return { ...cat, filteredProducts: products };
-    }).filter(cat => cat.filteredProducts.length > 0);
+    }).filter(cat => cat.filteredProducts.length > 0 || (isCategoryComingSoon(cat) && !(cat.products || []).some(p => !p.hide) && activeFilter === "all" && !searchText.trim()));
   }, [sortedCategories, activeFilter, sortBy, searchText, activeLanguage]);
 
   // Scroll spy for category nav
@@ -341,6 +344,8 @@ export default function Theme8() {
         $mainColorHover={themeObj.mainColor ? themeObj.mainColor + "dd" : undefined}
       />
 
+      <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
+
       {/* Header */}
       <Header
         restaurant={restaurant}
@@ -412,11 +417,12 @@ export default function Theme8() {
                 data-category-id={cat.id}
               >
                 <ProductSectionHeader>
-                  <SectionTitle>{catName}</SectionTitle>
+                  <SectionTitle>{catName}{isCategoryComingSoon(cat) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 8 }} />}</SectionTitle>
                   <ProductSectionCount>
                     {cat.filteredProducts.length} {cat.filteredProducts.length === 1 ? t("item", activeLanguage) : t("items", activeLanguage)}
                   </ProductSectionCount>
                 </ProductSectionHeader>
+                {isCategoryComingSoon(cat) && cat.filteredProducts.length === 0 && <ComingSoonEmptyState lang={activeLanguage} />}
                 <ProductGrid>
                   {cat.filteredProducts.map((product) => (
                     <ProductCard

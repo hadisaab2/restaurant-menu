@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 import axios from "axios";
 import {
   Container,
@@ -135,7 +137,8 @@ const CategoryCardItem = ({ category, activeLanguage, onExploreClick, logoURL })
           </CategoryCardFallback>
         )}
       </CategoryCardImageWrap>
-      <CategoryCardName>{categoryName}</CategoryCardName>
+      <CategoryCardName>{categoryName}
+{isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6 }} />}</CategoryCardName>
     </CategoryCard>
   );
 };

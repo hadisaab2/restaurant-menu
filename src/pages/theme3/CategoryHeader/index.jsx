@@ -27,6 +27,8 @@ import { CiSearch } from "react-icons/ci";
 import { HiMenuAlt2 } from "react-icons/hi";
 import { FaGlobe } from "react-icons/fa";
 import { IoShareSocialSharp } from "react-icons/io5";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 
 export default function CategoryHeader({ 
   categoryId, 
@@ -81,6 +83,7 @@ export default function CategoryHeader({
         </BackButton>
         <CategoryTitle activeLanguage={activeLanguage}>
           {categoryName}
+          {isCategoryComingSoon(selectedCategory) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 4, fontSize: 9, padding: "1px 6px" }} />}
         </CategoryTitle>
         <TopRightSection>
           {/* Removed MenuIcon and LanguageButton */}

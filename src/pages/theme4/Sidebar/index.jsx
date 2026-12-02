@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 import {
   BlurLayer,
   CategoryName,
@@ -148,6 +150,7 @@ export default function SideBar({
                           {restaurant?.activeLanguage == "en"
                             ? category.en_category
                             : category.ar_category}
+                          {isCategoryComingSoon(category) && <ComingSoonBadge lang={restaurant?.activeLanguage} style={{ marginInlineStart: 6 }} />}
                         </CategoryName>
                       </CategoryItem>
                     );

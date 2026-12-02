@@ -6,6 +6,8 @@ import { CUSTOMER_ADDRESSES_URL } from "../../../../../apis/URLs";
 import { getCustomerAccessToken } from "../../../../../utilities/customerAuthStorage";
 import { DropdownWrapper } from "./OrderTypeStepStyles";
 import LocationSelector from "./LocationSelector";
+import PaymentMethodPicker from "../../../../../components/checkout/PaymentMethodPicker";
+import { getEnabledPaymentMethods } from "../../../../../utilities/checkoutSettings";
 import {
   DetailsContainer,
   Input,
@@ -39,6 +41,7 @@ export default function DetailsStep({
     } catch { return {}; }
   }, [restaurant?.features]);
   const googleMapsApiKey = features.google_maps_integrated ? (restaurant?.google_maps_api_key || null) : null;
+  const paymentMethods = useMemo(() => getEnabledPaymentMethods(restaurant), [restaurant]);
 
   const handleLocationSelect = (location) => {
     updateFormData({
@@ -331,6 +334,22 @@ export default function DetailsStep({
             hasError={!!errors.tableNumber}
           />
           {errors.tableNumber && <Error>{errors.tableNumber}</Error>}
+        </InputGroup>
+      )}
+
+      {paymentMethods.length > 0 && (
+        <InputGroup>
+          <Label as="span" id="checkout-payment-label">{t("Payment Method *", "طريقة الدفع *")}</Label>
+          <PaymentMethodPicker
+            methods={paymentMethods}
+            value={formData.paymentMethod}
+            onChange={(id) => updateFormData({ paymentMethod: id })}
+            activeLanguage={activeLanguage}
+            deliveryType={formData.deliveryType}
+            hasError={!!errors.paymentMethod}
+            ariaLabel={t("Payment Method", "طريقة الدفع")}
+          />
+          {errors.paymentMethod && <Error>{errors.paymentMethod}</Error>}
         </InputGroup>
       )}
 

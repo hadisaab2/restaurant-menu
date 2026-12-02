@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { convertPrice } from "../../../../../utilities/convertPrice";
 import { getImageUrl } from "../../../../../utilities/imageUrl";
 import { getCurrencySymbol } from "../../../../../utilities/getCurrencySymbol";
+import { getPaymentMethodLabel } from "../../../../../utilities/checkoutSettings";
 import {
   ReviewContainer,
   ReviewSection,
@@ -92,6 +93,12 @@ export default function ReviewStep({ formData, restaurant, activeLanguage }) {
           <ReviewItem>
             <ReviewLabel>Region:</ReviewLabel>
             <ReviewValue>{formData.selectedRegion}</ReviewValue>
+          </ReviewItem>
+        )}
+        {formData.paymentMethod && (
+          <ReviewItem>
+            <ReviewLabel>Payment:</ReviewLabel>
+            <ReviewValue>{getPaymentMethodLabel(formData.paymentMethod, activeLanguage, formData.deliveryType)}</ReviewValue>
           </ReviewItem>
         )}
       </ReviewSection>

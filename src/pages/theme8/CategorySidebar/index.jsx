@@ -1,5 +1,7 @@
 import React from "react";
 import styled from "styled-components";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 
 const Aside = styled.aside`
   display: none;
@@ -67,7 +69,7 @@ export default function CategorySidebar({ categories, activeCategory, onCategory
           return (
             <li key={cat.id}>
               <Item $active={activeCategory === cat.id} onClick={() => onCategoryClick(cat.id)}>
-                <span>{name}</span>
+                <span>{name}{isCategoryComingSoon(cat) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6, fontSize: 9 }} />}</span>
                 {count > 0 && <ItemCount>{count}</ItemCount>}
               </Item>
             </li>

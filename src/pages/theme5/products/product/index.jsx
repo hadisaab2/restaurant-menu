@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 import axios from "axios";
 import {
   Container,
@@ -102,6 +103,8 @@ const Product = React.forwardRef(
     }
 
     const isOutOfStock = Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+    // Coming soon (product or its category) wins over out of stock.
+    const isComingSoon = isProductComingSoon(plate, categories || restaurant?.categories);
 
 const coverIndex = plate.images?.findIndex((image) => image.id === plate.new_cover_id) ?? -1;
 const hasValidImage = coverIndex >= 0 && plate.images?.[coverIndex]?.url;
@@ -121,12 +124,12 @@ const imageSrc = hasValidImage
             </LoaderWrapper>
           )}
           <ImageContainer onClick={plateHandle}>
-            {plate.new && !isOutOfStock && (
+            {plate.new && !isOutOfStock && !isComingSoon && (
               <NEW>{restaurant?.activeLanguage === "en" ? "NEW !" : "! جديد"}</NEW>
             )}
-            {isOutOfStock && (
+            {(isOutOfStock || isComingSoon) && (
               <OutOfStockBadge>
-                <span>{restaurant?.activeLanguage === "en" ? "Out of stock" : "غير متوفر"}</span>
+                <span>{isComingSoon ? comingSoonText(restaurant?.activeLanguage) : restaurant?.activeLanguage === "en" ? "Out of stock" : "غير متوفر"}</span>
               </OutOfStockBadge>
             )}
             <Image

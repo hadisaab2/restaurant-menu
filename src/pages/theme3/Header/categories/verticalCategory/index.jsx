@@ -17,6 +17,8 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { sendCategoryVisitLog } from "../../../../../apis/categories/logCategory";
 import { getImageUrl } from "../../../../../utilities/imageUrl";
+import { isCategoryComingSoon } from "../../../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../../../components/ComingSoon";
 
 // Component for category item with image fallback
 const CategoryItem = ({ category, index, activeLanuguage, activeCategory, itemClick, carouselRefs, logoURL }) => {
@@ -48,6 +50,7 @@ const CategoryItem = ({ category, index, activeLanuguage, activeCategory, itemCl
             {activeLanuguage == "en"
               ? category.en_category
               : category.ar_category}
+            {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanuguage} style={{ marginInlineStart: 4, fontSize: 9, padding: "1px 6px" }} />}
           </CategoryName>
         </TextContainer>
       </CategoryWrapper>

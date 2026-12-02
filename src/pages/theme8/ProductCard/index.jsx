@@ -4,6 +4,7 @@ import { getImageUrl } from "../../../utilities/imageUrl";
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
 import { convertPrice } from "../../../utilities/convertPrice";
 import { t } from "../i18n";
+import { useProductComingSoon, comingSoonText } from "../../../utilities/comingSoon";
 
 /* ── Styled Components ── */
 const Card = styled.div`
@@ -206,7 +207,8 @@ export default function ProductCard({ product, activeLanguage, currency, onProdu
     } catch { return false; }
   }, [product.form_json]);
 
-  const isUnavailable = product.out_of_stock || product.hide;
+  const isComingSoon = useProductComingSoon(product);
+  const isUnavailable = !isComingSoon && (product.out_of_stock || product.hide);
   const hasDiscount = product.discount && product.discount > 0;
   const basePrice = parseFloat(product.en_price) || 0;
   const salePrice = hasDiscount ? basePrice * (1 - product.discount / 100) : basePrice;
@@ -228,6 +230,7 @@ export default function ProductCard({ product, activeLanguage, currency, onProdu
   }, [product.macros]);
 
   const badges = [];
+  if (isComingSoon) badges.push({ type: "coming_soon", label: comingSoonText(lang) });
   if (product.is_best_seller) badges.push({ type: "best_seller", label: t("product.best_seller", lang) });
   if (product.new) badges.push({ type: "new", label: t("product.new_badge", lang) });
   if (hasDiscount) badges.push({ type: "offer", label: t("product.offer_badge", lang) });
@@ -272,7 +275,9 @@ export default function ProductCard({ product, activeLanguage, currency, onProdu
               {calories && <CalLabel>{calories} {t("product.cal", lang)}</CalLabel>}
             </Meta>
           </div>
-          {isUnavailable ? (
+          {isComingSoon ? (
+            <UnavailableLabel>{comingSoonText(lang)}</UnavailableLabel>
+          ) : isUnavailable ? (
             <UnavailableLabel>{t("product.unavailable", lang)}</UnavailableLabel>
           ) : (
             <AddBtn onClick={handleAdd} aria-label={t("product.add", lang)}>

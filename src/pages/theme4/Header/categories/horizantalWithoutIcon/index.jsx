@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
+import { isCategoryComingSoon } from "../../../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../../../components/ComingSoon";
 import {
   Container,
   CarouselContainer,
@@ -85,6 +87,7 @@ export default function HorizantalWithoutIcon({
                     {activeLanuguage === "en"
                       ? category.en_category
                       : category.ar_category}
+                    {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanuguage} style={{ marginInlineStart: 6, fontSize: 9, padding: "1px 6px" }} />}
                   </CategoryName>
                 </TextContainer>
               </CategoryWrapper>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import axios from "axios";
@@ -11,6 +11,7 @@ import { formatWhatsappNumber, openWhatsApp } from "../../../../../utilities/for
 import { formatCartItemOptionsForOrderMessage } from "../../../../../product-options/cartLabels";
 import { trackCheckoutStart, trackOrderPlaced } from "../../../../../utilities/analyticsTracking";
 import { buildStyledMessage } from "../../../../../utilities/whatsappTemplates";
+import { getEnabledPaymentMethods, getPaymentMessageParams } from "../../../../../utilities/checkoutSettings";
 import CartStep from "./CartStep";
 import OrderTypeStep from "./OrderTypeStep";
 import DetailsStep from "./DetailsStep";
@@ -60,8 +61,16 @@ export default function Wizard({ popupHandler, restaurant }) {
     selectedLocation: null,
     tableNumber: "",
     note: "",
+    paymentMethod: "",
   });
   const [errors, setErrors] = useState({});
+  // Payment methods the super admin enabled (none = no payment question, as before)
+  const paymentMethods = useMemo(() => getEnabledPaymentMethods(restaurant), [restaurant]);
+  useEffect(() => {
+    if (paymentMethods.length === 1) {
+      setFormData((prev) => (prev.paymentMethod ? prev : { ...prev, paymentMethod: paymentMethods[0].id }));
+    }
+  }, [paymentMethods]);
   const [paymentMethod, setPaymentMethod] = useState("whatsapp");
   const [clientSecret, setClientSecret] = useState(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
@@ -183,6 +192,9 @@ export default function Wizard({ popupHandler, restaurant }) {
       }
       if (formData.deliveryType === "DineIn" && !formData.tableNumber) {
         newErrors.tableNumber = "Table Number is required.";
+      }
+      if (paymentMethods.length > 0 && !formData.paymentMethod) {
+        newErrors.paymentMethod = activeLanguage === "ar" ? "يرجى اختيار طريقة الدفع." : "Please choose a payment method.";
       }
     }
 
@@ -315,6 +327,7 @@ export default function Wizard({ popupHandler, restaurant }) {
       selectedRegion: formData.selectedRegion,
       customWhatsappTemplate: parsedFeatures.custom_whatsapp_template || "",
       itemFormat: parsedFeatures.whatsapp_item_format || "default",
+      ...getPaymentMessageParams(formData.paymentMethod, formData.deliveryType),
     });
 
     const whatsappPhone = formData.selectedBranch?.whatsapp_number
@@ -323,7 +336,7 @@ export default function Wizard({ popupHandler, restaurant }) {
 
     // Create order in database (fire-and-forget to avoid iOS popup blocking)
     handleAddOrderAsync(
-      { ...orderPayload, payment_method: "whatsapp" },
+      { ...orderPayload, payment_method: formData.paymentMethod || "whatsapp" },
       restaurantName
     ).then((orderResponse) => {
       if (restaurant?.id) {

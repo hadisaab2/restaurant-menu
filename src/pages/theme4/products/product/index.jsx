@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback } from "react";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 import axios from "axios";
 import {
   Container,
@@ -135,6 +136,8 @@ const Product = React.forwardRef(
     }
     const isOutOfStock =
       Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+    // Coming soon (product or its category) wins over out of stock.
+    const isComingSoon = isProductComingSoon(plate, categories || restaurant?.categories);
     const coverIndex = plate.images?.findIndex((image) => image.id === plate.new_cover_id) ?? -1;
     const hasValidImage = coverIndex >= 0 && plate.images?.[coverIndex]?.url;
     const restaurantLogoUrl = restaurant?.logoURL
@@ -233,7 +236,7 @@ const Product = React.forwardRef(
         if (event.nativeEvent?.stopImmediatePropagation) event.nativeEvent.stopImmediatePropagation();
       }
       if (features && features.cart === false) return;
-      if (isOutOfStock) return;
+      if (isOutOfStock || isComingSoon) return;
       if (features?.quick_add_requires_options === true && hasForm) {
         plateHandle();
         return;
@@ -342,10 +345,10 @@ const Product = React.forwardRef(
               </WishlistHeartBtn>
             )}
           </ImageContainer>
-          {(features?.cart !== false) &&
-            (isOutOfStock ? (
+          {(features?.cart !== false || isComingSoon) &&
+            (isOutOfStock || isComingSoon ? (
               <OutOfStockBadge activeLanuguage={restaurant?.activeLanguage}>
-                {restaurant?.activeLanguage === "en"
+                {isComingSoon ? comingSoonText(restaurant?.activeLanguage) : restaurant?.activeLanguage === "en"
                   ? "Out of stock"
                   : "غير متوفر حالياً"}
               </OutOfStockBadge>

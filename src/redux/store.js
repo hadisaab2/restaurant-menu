@@ -5,6 +5,7 @@ import { combineReducers } from "redux";
 import { restaurantReducer } from "./reducers/restaurantReducer";
 import { thunk } from "redux-thunk";
 import cartReducer from "./reducers/cartReducer";
+import { comingSoonCartGuard } from "./cart/comingSoonGuard";
 
 const CART_PERSIST_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -38,7 +39,7 @@ const composeEnhancers = window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__ || compose;
 
 export const store = createStore(
   persistedReducer,
-  composeEnhancers(applyMiddleware(thunk))
+  composeEnhancers(applyMiddleware(thunk, comingSoonCartGuard))
 );
 
 export const persistor = persistStore(store);

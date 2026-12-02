@@ -49,8 +49,14 @@ const addProduct = async (payload) => {
     formData.append(`square_dimension`, payload.square_dimension);
     formData.append(`hide`, payload.hide);
     formData.append(`out_of_stock`, payload.out_of_stock);
+    // Only sent when the caller sets it, so other callers keep the stored value.
+    if ("coming_soon" in payload) formData.append(`coming_soon`, Boolean(payload.coming_soon));
     formData.append(`featured`, payload.featured);
     formData.append(`is_best_seller`, payload.is_best_seller);
+    // Only sent when the caller sets them ("" means clear; the backend maps it to NULL).
+    if (payload.menu_visibility) formData.append(`menu_visibility`, payload.menu_visibility);
+    if ("delivery_price" in payload) formData.append(`delivery_price`, payload.delivery_price ?? "");
+    if ("macros" in payload) formData.append(`macros`, payload.macros ?? "");
 
     const response = await axios.post(url, formData, {
       headers: {

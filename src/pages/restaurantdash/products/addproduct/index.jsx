@@ -76,6 +76,7 @@ export default function AddProduct({
   const [squareDimension, setSquareDimension] = useState(userInformation?.square_dimension); // Default false
   const [isHidden, setIsHidden] = useState(false);
   const [isOutOfStock, setIsOutOfStock] = useState(false);
+  const [isComingSoon, setIsComingSoon] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
   const [isBestSeller, setIsBestSeller] = useState(false);
   const [menuVisibility, setMenuVisibility] = useState('both');
@@ -281,6 +282,7 @@ export default function AddProduct({
       setSquareDimension(selectedProduct.square_dimension)
       setIsHidden(Boolean(selectedProduct.hide));
       setIsOutOfStock(Boolean(selectedProduct.out_of_stock));
+      setIsComingSoon(Boolean(selectedProduct.coming_soon));
       setIsFeatured(Boolean(selectedProduct.featured));
       setIsBestSeller(Boolean(selectedProduct.is_best_seller));
 
@@ -322,6 +324,7 @@ export default function AddProduct({
           square_dimension:squareDimension,
           hide: isHidden,
           out_of_stock: isOutOfStock,
+          coming_soon: isComingSoon,
           featured: isFeatured,
           is_best_seller: isBestSeller,
           menu_visibility: menuVisibility,
@@ -339,6 +342,7 @@ export default function AddProduct({
           square_dimension:squareDimension,
           hide: isHidden,
           out_of_stock: isOutOfStock,
+          coming_soon: isComingSoon,
           featured: isFeatured,
           is_best_seller: isBestSeller,
           menu_visibility: menuVisibility,
@@ -388,6 +392,9 @@ export default function AddProduct({
   };
   const handleOutOfStock = () => {
     setIsOutOfStock(!isOutOfStock);
+  };
+  const handleComingSoon = () => {
+    setIsComingSoon(!isComingSoon);
   };
   const handleFeatured = () => {
     setIsFeatured(!isFeatured);
@@ -689,6 +696,10 @@ export default function AddProduct({
               <FormControlLabel
                 control={<Checkbox checked={isOutOfStock} onChange={handleOutOfStock} />}
                 label="Out of stock"
+              />
+              <FormControlLabel
+                control={<Checkbox checked={isComingSoon} onChange={handleComingSoon} />}
+                label="Coming soon"
               />
           </FormControl>
 

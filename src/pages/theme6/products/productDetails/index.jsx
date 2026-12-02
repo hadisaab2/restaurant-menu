@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 import {
   AddToCart,
   BackBtn,
@@ -317,6 +318,7 @@ export default function ProductDetails({
 
 
   const handleAddToCart = () => {
+    if (isComingSoon) return;
     if (isV2Options) {
       const errors = {};
       if (formSchema.sizes?.length > 0 && !formData?.sizeId) {
@@ -413,6 +415,8 @@ export default function ProductDetails({
   const isOutOfStock =
     Boolean(plates[activePlate]?.out_of_stock) ||
     Number(plates[activePlate]?.out_of_stock) === 1;
+  // Coming soon (product or its category) wins over out of stock.
+  const isComingSoon = isProductComingSoon(plates[activePlate], categories || restaurant?.categories);
 
   const carouselStyle = restaurant?.product_details_carousel_style || "normal";
 
@@ -665,9 +669,9 @@ export default function ProductDetails({
                   dangerouslySetInnerHTML={{ __html: description }}
                 />
               )}
-              {isOutOfStock && (
+              {(isOutOfStock || isComingSoon) && (
                 <OutOfStockNotice>
-                  {restaurant.activeLanguage === "en"
+                  {isComingSoon ? comingSoonText(restaurant.activeLanguage) : restaurant.activeLanguage === "en"
                     ? "Out of stock"
                     : "غير متوفر حالياً"}
                 </OutOfStockNotice>
@@ -701,7 +705,7 @@ export default function ProductDetails({
             </ItemInfo>
           </InfoContainer>
         </ItemInfoWrapper>
-        {features?.cart && !isOutOfStock &&
+        {features?.cart && !isOutOfStock && !isComingSoon &&
           <ButtonWrapper CloseAnimation={CloseAnimation}>
             <QuantityWrapper CloseAnimation={CloseAnimation}>
               <Plus onClick={handleIncrement}>+</Plus>
@@ -714,6 +718,13 @@ export default function ProductDetails({
               <QuantityPrice>
                 {convertPrice(quantity * (totalPrice * (1 - parseFloat(finalDiscount) / 100)), currencySymbol)}
               </QuantityPrice>
+            </AddToCart>
+          </ButtonWrapper>
+        }
+        {features?.cart && isComingSoon &&
+          <ButtonWrapper CloseAnimation={CloseAnimation}>
+            <AddToCart type="button" disabled aria-disabled="true" style={{ opacity: 0.6, cursor: "not-allowed", justifyContent: "center" }}>
+              {comingSoonText(restaurant.activeLanguage)}
             </AddToCart>
           </ButtonWrapper>
         }

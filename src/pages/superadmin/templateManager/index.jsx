@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import styled from "styled-components";
+import { getCookie } from "../../../utilities/manageCookies";
 
 const BASE = process.env.REACT_APP_BASE_URL;
 
@@ -147,7 +148,7 @@ export default function TemplateManager() {
     const formData = new FormData();
     formData.append("image", file);
     try {
-      const res = await axios.post(`${BASE}/superadmin/upload-image`, formData, { headers: { "Content-Type": "multipart/form-data" } });
+      const res = await axios.post(`${BASE}/superadmin/upload-image`, formData, { headers: { "Content-Type": "multipart/form-data", Authorization: `Bearer ${getCookie("accessToken")}` } });
       callback(res.data.url);
     } catch (err) {
       alert("Upload failed: " + (err.response?.data?.error || err.message));

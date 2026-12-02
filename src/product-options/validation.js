@@ -17,5 +17,13 @@ export function validateSelection(options, selection) {
     }
   }
 
+  // Option groups: required groups need a pick, multi groups respect `max`.
+  (options?.groups || []).forEach((group) => {
+    const picks = sel.groups?.[group.id] || {};
+    const picked = Object.keys(picks).filter((k) => Number(picks[k]) > 0);
+    if (group.required && picked.length === 0) errors[`group_${group.id}`] = "required";
+    else if (group.max && picked.length > group.max) errors[`group_${group.id}`] = "too_many";
+  });
+
   return errors;
 }

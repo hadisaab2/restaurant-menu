@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AnnouncementBar } from "../../components/announcement";
 import {
   BlurOverlay,
   Container,
@@ -354,6 +355,7 @@ export default function Theme1() {
 
   return (
     <Container id="wrapper">
+      <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
       <NavigationBar
         onProductsClick={handleProductsClick}
         onSocialMediaClick={handleSocialMediaClick}

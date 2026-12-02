@@ -18,6 +18,8 @@ import {
 import { useParams, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { getImageUrl } from "../../../utilities/imageUrl";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 import { FaCommentAlt, FaAddressBook, FaMapMarkerAlt, FaInfoCircle, FaShareAlt } from "react-icons/fa";
 
 export default function SideBar({
@@ -154,6 +156,7 @@ export default function SideBar({
                     {activeLanguage === "en"
                       ? (category.en_category || category.ar_category)
                       : (category.ar_category || category.en_category)}
+                    {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 4, fontSize: 9, padding: "1px 6px" }} />}
                   </CategoryName>
                 </Tab>
               );

@@ -23,6 +23,7 @@ import { addToCart } from "../../../../redux/cart/cartActions";
 import { trackAddToCart } from "../../../../utilities/analyticsTracking";
 import { FaCartPlus } from "react-icons/fa";
 import { getCurrencySymbol } from "../../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 const _ = require('lodash');
 
 const Product = React.forwardRef(
@@ -51,7 +52,9 @@ const Product = React.forwardRef(
     let features = {};
     try { features = JSON.parse(restaurant?.features || "{}"); } catch (_) {}
 
-    const isOutOfStock = Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+    // Coming soon (own flag or category flag) wins over out of stock.
+    const isComingSoon = isProductComingSoon(plate, restaurant?.categories);
+    const isOutOfStock = isComingSoon || Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
 
     const hasForm = plate?.form && plate.form.length > 0;
 
@@ -213,10 +216,10 @@ const imageSrc = hasValidImage
               src={imageSrc}
               imageLoaded={imageLoaded}
             />
-            {features?.cart !== false && (
+            {(features?.cart !== false || isComingSoon) && (
               isOutOfStock ? (
                 <OutOfStockBadge activeLanuguage={activeLanguage}>
-                  {activeLanguage === "en" ? "Out of stock" : "غير متوفر"}
+                  {isComingSoon ? comingSoonText(activeLanguage) : activeLanguage === "en" ? "Out of stock" : "غير متوفر"}
                 </OutOfStockBadge>
               ) : (
                 <QuickAddButton

@@ -161,10 +161,17 @@ export const StatusBadge = styled.span`
   padding: 4px 8px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.45);
-  color: ${(props) => (props.$variant === "hidden" ? "#b45309" : "#b91c1c")};
+  color: ${(props) =>
+    props.$variant === "hidden"
+      ? "#b45309"
+      : props.$variant === "soon"
+      ? "#1d4ed8"
+      : "#b91c1c"};
   background: ${(props) =>
     props.$variant === "hidden"
       ? "rgba(251, 191, 36, 0.15)"
+      : props.$variant === "soon"
+      ? "rgba(59, 130, 246, 0.12)"
       : "rgba(239, 68, 68, 0.12)"};
 `;
 

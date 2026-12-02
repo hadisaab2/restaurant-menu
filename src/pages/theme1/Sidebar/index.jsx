@@ -18,6 +18,8 @@ import {
 import { useParams, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { getImageUrl } from "../../../utilities/imageUrl";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 
 export default function SideBar({
   activeCategory,
@@ -117,6 +119,7 @@ export default function SideBar({
                     {restaurant?.activeLanguage == "en"
                       ? category.en_category
                       : category.ar_category}
+                    {isCategoryComingSoon(category) && <ComingSoonBadge lang={restaurant?.activeLanguage} style={{ marginInlineStart: 4, fontSize: 9, padding: "1px 6px" }} />}
                   </CategoryName>
                 </Tab>
               );

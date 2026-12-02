@@ -2,8 +2,8 @@ import React, { useEffect } from "react";
 import { Box, Typography } from "@mui/material";
 import { useTheme } from "styled-components";
 import { computeUnitPrice } from "./pricing";
-import { emptySelection, isV2Selection } from "./schema";
-import { FiCheck, FiX } from "react-icons/fi";
+import { emptySelection, isV2Selection, groupItemQty, setGroupItemQty } from "./schema";
+import { FiCheck, FiX, FiMinus, FiPlus } from "react-icons/fi";
 
 export default function ProductOptionsPicker({
   options,
@@ -26,11 +26,17 @@ export default function ProductOptionsPicker({
 
   const addonKey = (sel.addonIds || []).slice().sort().join(",");
   const removalKey = (sel.removalIds || []).slice().sort().join(",");
+  const groupsKey = sel.groups ? JSON.stringify(sel.groups) : "";
 
   useEffect(() => {
     const price = computeUnitPrice(basePrice, options, sel);
     onPriceChange(price);
-  }, [basePrice, options, sel.sizeId, addonKey, removalKey]);
+  }, [basePrice, options, sel.sizeId, addonKey, removalKey, groupsKey]);
+
+  const changeGroupQty = (group, item, qty) => {
+    onUserSizeChange?.();
+    setFormData((prev) => setGroupItemQty(prev, group, item, qty));
+  };
 
   const labelFor = (row) =>
     isAr ? row.labelAr || row.labelEn : row.labelEn || row.labelAr;
@@ -194,6 +200,109 @@ export default function ProductOptionsPicker({
           </Box>
         </Box>
       )}
+
+      {/* ── Option groups (e.g. "Choose a sauce") ── */}
+      {(options?.groups || []).map((group) => {
+        const picks = sel.groups?.[group.id] || {};
+        const pickedCount = Object.keys(picks).filter((k) => picks[k] > 0).length;
+        const hint = group.required
+          ? isAr ? "مطلوب" : "Required"
+          : group.max
+          ? isAr ? `حتى ${group.max}` : `Up to ${group.max}`
+          : null;
+        return (
+          <Box key={group.id} sx={{ mb: 3 }}>
+            <SectionTitle>
+              {labelFor(group)}
+              {hint && <span style={{ marginInlineStart: 8, opacity: 0.8, textTransform: "none", letterSpacing: 0 }}>· {hint}</span>}
+            </SectionTitle>
+            {group.type === "single" ? (
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                {(group.items || []).map((it) => {
+                  const selected = groupItemQty(sel, group.id, it.id) > 0;
+                  const price = priceTag(it.priceModifier);
+                  return (
+                    <Box
+                      key={it.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => changeGroupQty(group, it, selected && !group.required ? 0 : 1)}
+                      sx={{
+                        display: "flex", alignItems: "center", gap: 0.8, px: 2, py: 1, borderRadius: "12px",
+                        cursor: "pointer", transition: "all 0.2s ease",
+                        border: `1.5px solid ${selected ? mainColor : borderLight}`,
+                        bgcolor: selected ? mainColor : bgTint,
+                        color: selected ? selectedTextColor : defaultTextColor,
+                      }}
+                    >
+                      <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{labelFor(it)}</Typography>
+                      {price && <Typography sx={{ fontSize: 11, fontWeight: 600, opacity: 0.85 }}>{price}</Typography>}
+                    </Box>
+                  );
+                })}
+              </Box>
+            ) : (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.8 }}>
+                {(group.items || []).map((it) => {
+                  const qty = groupItemQty(sel, group.id, it.id);
+                  const price = priceTag(it.priceModifier);
+                  const stepper = (Number(it.maxQty) || 1) > 1;
+                  const atMax = !qty && group.max && pickedCount >= group.max;
+                  return (
+                    <Box
+                      key={it.id}
+                      onClick={stepper ? undefined : () => !atMax && changeGroupQty(group, it, qty ? 0 : 1)}
+                      sx={{
+                        display: "flex", alignItems: "center", gap: 1.5, px: 1.5, py: 1.2, borderRadius: "10px",
+                        cursor: stepper ? "default" : atMax ? "not-allowed" : "pointer",
+                        opacity: atMax ? 0.5 : 1,
+                        border: `1.5px solid ${qty ? mainColor : borderLight}`,
+                        bgcolor: qty ? bgTint : "transparent",
+                      }}
+                    >
+                      {!stepper && (
+                        <Box sx={{
+                          width: 22, height: 22, borderRadius: "6px", flexShrink: 0,
+                          border: `2px solid ${qty ? mainColor : borderLight}`, bgcolor: qty ? mainColor : "transparent",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                        }}>
+                          {qty > 0 && <FiCheck size={14} color={selectedTextColor} strokeWidth={3} />}
+                        </Box>
+                      )}
+                      <Typography sx={{ flex: 1, fontSize: 14, fontWeight: qty ? 600 : 400, color: defaultTextColor }}>
+                        {labelFor(it)}
+                      </Typography>
+                      {price && <Typography sx={{ fontSize: 12, fontWeight: 600, color: mainColor, flexShrink: 0 }}>{price}</Typography>}
+                      {stepper && (
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
+                          <Box
+                            component="button" type="button" aria-label={isAr ? "أقل" : "Less"}
+                            disabled={!qty}
+                            onClick={() => changeGroupQty(group, it, qty - 1)}
+                            sx={{ width: 28, height: 28, borderRadius: "50%", border: `1.5px solid ${borderLight}`, bgcolor: "transparent", color: defaultTextColor, display: "grid", placeItems: "center", cursor: qty ? "pointer" : "not-allowed", opacity: qty ? 1 : 0.4 }}
+                          ><FiMinus size={14} /></Box>
+                          <Typography sx={{ minWidth: 18, textAlign: "center", fontWeight: 700, color: defaultTextColor }}>{qty}</Typography>
+                          <Box
+                            component="button" type="button" aria-label={isAr ? "أكثر" : "More"}
+                            disabled={qty >= (Number(it.maxQty) || 1) || atMax}
+                            onClick={() => changeGroupQty(group, it, qty + 1)}
+                            sx={{ width: 28, height: 28, borderRadius: "50%", border: 0, bgcolor: mainColor, color: selectedTextColor, display: "grid", placeItems: "center", cursor: "pointer", "&:disabled": { opacity: 0.4, cursor: "not-allowed" } }}
+                          ><FiPlus size={14} /></Box>
+                        </Box>
+                      )}
+                    </Box>
+                  );
+                })}
+              </Box>
+            )}
+            {formErrors[`group_${group.id}`] && (
+              <Typography variant="caption" color="error" sx={{ mt: 0.5, display: "block" }}>
+                {isAr ? "يرجى الاختيار" : "Please make a choice"}
+              </Typography>
+            )}
+          </Box>
+        );
+      })}
 
       {/* ── Removals ── */}
       {options?.removals?.length > 0 && (

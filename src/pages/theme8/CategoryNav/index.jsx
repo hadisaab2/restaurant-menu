@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import styled from "styled-components";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 
 const Nav = styled.nav`
   position: sticky;
@@ -72,6 +74,7 @@ export default function CategoryNav({ categories, activeCategory, onCategoryClic
                   aria-selected={activeCategory === cat.id}
                 >
                   {name}
+                  {isCategoryComingSoon(cat) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6, fontSize: 9 }} />}
                 </Pill>
               </li>
             );

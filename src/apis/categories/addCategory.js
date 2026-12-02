@@ -30,6 +30,8 @@ const addCategory = async (payload) => {
     formData.append("priority", payload.priority);
     formData.append("discount", payload.discount);
     formData.append(`form_json`, payload.form_json);
+    // Only sent when the caller sets it, so other callers keep the stored value.
+    if ("coming_soon" in payload) formData.append("coming_soon", Boolean(payload.coming_soon));
 
     const response = await axios.post(url, formData, {
       headers: {

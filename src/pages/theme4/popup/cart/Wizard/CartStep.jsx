@@ -33,6 +33,7 @@ import {
 import { FaTrash } from "react-icons/fa";
 import { cartItemFormDataToLines } from "../../../../../product-options/cartLabels";
 import { getCurrencySymbol } from "../../../../../utilities/getCurrencySymbol";
+import { CartAnnouncement } from "../../../../../components/announcement";
 
 /* ─── helpers ─── */
 
@@ -191,6 +192,7 @@ export default function CartStep({ restaurant, activeLanguage }) {
           );
         })}
 
+        <CartAnnouncement restaurant={restaurant} activeLanguage={activeLanguage} />
         <TotalContainer>
           <TotalRow>
             <TotalLabel>

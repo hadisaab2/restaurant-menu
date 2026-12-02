@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { AnnouncementBar } from "../../components/announcement";
 import {
   BlurOverlay,
   Cart,
@@ -204,6 +205,7 @@ export default function Theme2() {
     sliderImages.length > 0;
   return (
     <Container id="wrapper">
+      <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
       <NavigationBar
         onProductsClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         onBranchesClick={() => { window.history.pushState({}, ""); popupHandler("location"); }}

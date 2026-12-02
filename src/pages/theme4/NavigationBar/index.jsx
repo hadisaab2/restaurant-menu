@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 import {
   NavBarContainer,
   NavContent,
@@ -430,6 +432,7 @@ export default function NavigationBar({
                               )}
                               <MobileMenuCategoryText>
                                 {activeLanguage === "en" ? category.en_category : category.ar_category}
+                                {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6 }} />}
                               </MobileMenuCategoryText>
                             </MobileMenuCategoryItem>
                           );

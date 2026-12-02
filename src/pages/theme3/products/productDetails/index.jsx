@@ -70,6 +70,7 @@ import { convertPrice } from "../../../../utilities/convertPrice";
 import { getImageUrl } from "../../../../utilities/imageUrl";
 import { toast } from "react-toastify";
 import { getCurrencySymbol } from "../../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
 
 const _ = require('lodash');
 
@@ -513,6 +514,8 @@ export default function ProductDetails({
   const isOutOfStock =
     Boolean(plates[activePlate]?.out_of_stock) ||
     Number(plates[activePlate]?.out_of_stock) === 1;
+  // Coming soon (own flag or category flag) wins over out of stock.
+  const isComingSoon = isProductComingSoon(plates[activePlate], categories);
 
 
 
@@ -799,9 +802,9 @@ export default function ProductDetails({
                   dangerouslySetInnerHTML={{ __html: description }}
                 />
               )}
-              {isOutOfStock && (
+              {(isComingSoon ? !features?.cart : isOutOfStock) && (
                 <OutOfStockNotice>
-                  {restaurant.activeLanguage === "en"
+                  {isComingSoon ? comingSoonText(restaurant?.activeLanguage) : restaurant.activeLanguage === "en"
                     ? "Out of stock"
                     : "غير متوفر حالياً"}
                 </OutOfStockNotice>
@@ -835,7 +838,14 @@ export default function ProductDetails({
             </ItemInfo>
           </InfoContainer>
         </ItemInfoWrapper>
-        {features?.cart && !isOutOfStock &&
+        {features?.cart && isComingSoon &&
+          <ButtonWrapper CloseAnimation={CloseAnimation}>
+            <AddToCart type="button" disabled aria-disabled="true" style={{ opacity: 0.6, cursor: "not-allowed" }}>
+              {comingSoonText(restaurant?.activeLanguage)}
+            </AddToCart>
+          </ButtonWrapper>
+        }
+        {features?.cart && !isOutOfStock && !isComingSoon &&
           <ButtonWrapper CloseAnimation={CloseAnimation}>
             <QuantityWrapper CloseAnimation={CloseAnimation}>
               <Plus onClick={handleIncrement}>+</Plus>

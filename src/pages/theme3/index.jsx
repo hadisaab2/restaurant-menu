@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AnnouncementBar } from "../../components/announcement";
 import {
   BlurOverlay,
   Container,
@@ -437,6 +438,7 @@ export default function Theme3() {
 
   return (
     <Container id="wrapper">
+      <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
       {/* Navigation Bar - Smooth transition when viewing product details */}
       <NavigationBar
         onProductsClick={handleProductsClick}

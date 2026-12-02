@@ -73,6 +73,7 @@ import { useUpdateStatsSection } from "../../../apis/statsSection/updateStatsSec
 import { useAddStatItem } from "../../../apis/statsSection/addStatItem";
 import { useEditStatItem } from "../../../apis/statsSection/editStatItem";
 import { useDeleteStatItem } from "../../../apis/statsSection/deleteStatItem";
+import BillingPanel from "./BillingPanel";
 import { useGetAboutUs } from "../../../apis/aboutUs/getAboutUs";
 import { useUpdateAboutUsSectionQuery } from "../../../apis/aboutUs/updateAboutUsSection";
 import { WHATSAPP_TEMPLATES, buildTemplatePreview, TEMPLATE_VARIABLES, ITEM_FORMATS } from "../../../utilities/whatsappTemplates";
@@ -1788,6 +1789,78 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
               )}
             </Box>
 
+            {/* ── Checkout payment methods (shown in the cart, sent in the WhatsApp message) ── */}
+            <Box sx={{ mb: 2, p: 2, border: "1px solid #e2e8f0", borderRadius: 2 }}>
+              <Typography variant="subtitle2" sx={{ mb: 0.5, fontWeight: 700, color: "#0f172a" }}>
+                Checkout Payment Methods
+              </Typography>
+              <Typography variant="caption" sx={{ display: "block", mb: 1, color: "#64748b" }}>
+                Customers choose one at checkout and it is added to the WhatsApp order. None checked = no payment question.
+                {watch("features.online_payment") ? " Not used while Online Payment is enabled." : ""}
+              </Typography>
+              {[
+                { value: "cod", label: "Cash on delivery" },
+                { value: "omt", label: "OMT" },
+                { value: "whish", label: "Whish" },
+                { value: "visa", label: "Visa (card on delivery / pickup)" },
+              ].map((method) => {
+                const currentMethods = watch("features.checkout_payment_methods") || [];
+                return (
+                  <FormControlLabel
+                    key={method.value}
+                    control={
+                      <Checkbox
+                        checked={currentMethods.includes(method.value)}
+                        onChange={(e) => {
+                          const methods = currentMethods.filter((m) => m !== method.value);
+                          if (e.target.checked) methods.push(method.value);
+                          setValue("features.checkout_payment_methods", methods, { shouldDirty: true });
+                        }}
+                      />
+                    }
+                    label={method.label}
+                  />
+                );
+              })}
+            </Box>
+
+            {/* ── Announcement message (thin bar above the navbar + banner in the cart) ── */}
+            <Box sx={{ mb: 2, p: 2, border: "1px solid #e2e8f0", borderRadius: 2 }}>
+              <Typography variant="subtitle2" sx={{ mb: 0.5, fontWeight: 700, color: "#0f172a" }}>
+                Announcement Message
+              </Typography>
+              <Typography variant="caption" sx={{ display: "block", mb: 1, color: "#64748b" }}>
+                e.g. "Free delivery for any order above $40". Shown in a thin bar at the top of the menu and in the cart. Keep it short.
+              </Typography>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={watch("features.announcement_enabled") === true}
+                    onChange={(e) => setValue("features.announcement_enabled", e.target.checked, { shouldDirty: true })}
+                  />
+                }
+                label="Show announcement"
+              />
+              <TextField
+                {...register("features.announcement_en")}
+                label="Message (English)"
+                variant="outlined"
+                fullWidth
+                size="small"
+                inputProps={{ maxLength: 120 }}
+                style={{ marginTop: 8, marginBottom: 12 }}
+              />
+              <TextField
+                {...register("features.announcement_ar")}
+                label="Message (Arabic)"
+                variant="outlined"
+                fullWidth
+                size="small"
+                inputProps={{ maxLength: 120, dir: "rtl" }}
+                helperText="If one language is empty, the other is shown."
+              />
+            </Box>
+
             <FormControl component="fieldset">
               <FormLabel component="legend">Square Dimension</FormLabel>
               <FormControlLabel
@@ -1878,6 +1951,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 />
               </FormControl>
             </Box>
+            {!readOnly && !isSalesMode && selectedProduct?.id && <BillingPanel restaurantId={selectedProduct.id} />}
             <FormSectionHeader>Slogan & Slogan Subtext</FormSectionHeader>
             <SloganSection onClick={() => setViewSloganSection(!viewSloganSection)}>
               {viewSloganSection ? "▼ Collapse" : "▶ Expand"} Slogan fields

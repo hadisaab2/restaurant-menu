@@ -10,6 +10,8 @@ import {
 import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { getImageUrl } from "../../../utilities/imageUrl";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 
 // Component for category icon with fallback to logo
 const CategoryIconWithFallback = ({ category, logoURL, activeLanguage, showOnePerLine, onCategoryClick }) => {
@@ -33,6 +35,7 @@ const CategoryIconWithFallback = ({ category, logoURL, activeLanguage, showOnePe
       </CategoryIconWrapper>
       <CategoryName activeLanguage={activeLanguage} showOnePerLine={showOnePerLine}>
         {activeLanguage === "en" ? category.en_category : category.ar_category}
+        {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 4, fontSize: 9, padding: "1px 6px" }} />}
       </CategoryName>
     </CategoryCard>
   );

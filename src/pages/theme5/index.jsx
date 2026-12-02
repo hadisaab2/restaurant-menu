@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { AnnouncementBar } from "../../components/announcement";
 import {
   BlurOverlay,
   Cart,
@@ -212,12 +213,15 @@ export default function Theme5() {
   const childRestaurants = restaurant?.children || [];
   if (childRestaurants.length > 0) {
     return (
+      <>
+      <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
       <MultiBusinessLanding
         restaurant={restaurant}
         restaurantName={restaurantName}
         activeLanguage={activeLanguage}
         children={childRestaurants}
       />
+      </>
     );
   }
 
@@ -232,6 +236,7 @@ export default function Theme5() {
   if (!menuMode) {
     return (
       <>
+        <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
         <BackToParent parent={restaurant?.parent} activeLanguage={activeLanguage} accentColor={accentColor} />
         <LandingPage
           restaurant={restaurant}
@@ -245,6 +250,7 @@ export default function Theme5() {
 
   return (
     <MenuModeContext.Provider value={{ menuMode, setMenuMode: handleModeSelect }}>
+      <AnnouncementBar restaurant={restaurant} activeLanguage={activeLanguage} />
       <BackToParent parent={restaurant?.parent} activeLanguage={activeLanguage} accentColor={accentColor} />
       <Container id="wrapper">
         <MenuWrapper onClick={handleClickOutside} >

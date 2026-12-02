@@ -17,6 +17,8 @@ import { getCustomerAccessToken } from "../../../utilities/customerAuthStorage";
 import { FaCartPlus } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
+import { isProductComingSoon, isCategoryComingSoon, comingSoonText } from "../../../utilities/comingSoon";
+import { ComingSoonEmptyState } from "../../../components/ComingSoon";
 const _ = require('lodash');
 
 export default function Products({
@@ -380,7 +382,9 @@ console.log(filteredProducts)
                       ? getImageUrl(restaurant.logoURL)
                       : null;
                     const features = JSON.parse(restaurant?.features || "{}");
-                    const isOutOfStock = Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
+                    // Coming soon (own flag or category flag) wins over out of stock.
+                    const isComingSoon = isProductComingSoon(plate, categories);
+                    const isOutOfStock = isComingSoon || Boolean(plate?.out_of_stock) || Number(plate?.out_of_stock) === 1;
                     const hasProductForm = !_.isEmpty(plate?.form_json) && !_.isEmpty(JSON.parse(plate?.form_json || "{}"));
                     const hasCategoryForm = !_.isEmpty(productCategory?.form_json) && !_.isEmpty(JSON.parse(productCategory?.form_json || "{}"));
                     const hasForm = hasProductForm || hasCategoryForm;
@@ -474,10 +478,10 @@ console.log(filteredProducts)
                             )}
                           </AllItemsListDetails>
                         </AllItemsListItem>
-                        {features?.cart &&
+                        {(features?.cart || isComingSoon) &&
                           (isOutOfStock ? (
                             <AllItemsListOutOfStockBadge activeLanguage={activeLanguage}>
-                              {activeLanguage === "en"
+                              {isComingSoon ? comingSoonText(activeLanguage) : activeLanguage === "en"
                                 ? "Out of stock"
                                 : "غير متوفر حالياً"}
                             </AllItemsListOutOfStockBadge>
@@ -563,6 +567,9 @@ console.log(filteredProducts)
                         />
                       );
                     })}
+                    {data && !searchText && filteredProducts.length === 0 && isCategoryComingSoon(singlemenu) && (
+                      <ComingSoonEmptyState lang={activeLanguage} />
+                    )}
                   </>
                 );
               }

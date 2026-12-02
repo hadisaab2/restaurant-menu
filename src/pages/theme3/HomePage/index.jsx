@@ -58,6 +58,8 @@ import Product from "../products/product";
 import { CUSTOMER_WISHLIST_URL } from "../../../apis/URLs";
 import { getCustomerAccessToken } from "../../../utilities/customerAuthStorage";
 import { getImageUrl } from "../../../utilities/imageUrl";
+import { isCategoryComingSoon } from "../../../utilities/comingSoon";
+import { ComingSoonBadge } from "../../../components/ComingSoon";
 
 // Component for category carousel item with image fallback
 const CategoryCarouselItem = ({ category, activeLanguage, onExploreClick, logoURL }) => {
@@ -80,6 +82,7 @@ const CategoryCarouselItem = ({ category, activeLanguage, onExploreClick, logoUR
       />
       <TopCategoryName activeLanguage={activeLanguage}>
         {categoryName}
+        {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 4, fontSize: 9, padding: "1px 6px" }} />}
       </TopCategoryName>
     </TopCategoryItem>
   );
