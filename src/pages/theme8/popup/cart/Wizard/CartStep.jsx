@@ -96,7 +96,7 @@ export default function CartStep({ restaurant, activeLanguage }) {
 
     const { sizeLabel, addonLabels, removalLabels, legacyLines } = groupCartBlocks(blocks);
 
-    const hasVisual = sizeLabel || addonLabels.length || removalLabels.length;
+    const hasVisual = Boolean(sizeLabel || addonLabels.length || removalLabels.length);
 
     return (
       <>

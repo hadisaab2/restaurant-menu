@@ -1,0 +1,343 @@
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Box, { I } from "./Box";
+import { boxSelection, stripHtml } from "./model";
+import { validateSelection } from "../../product-options/validation";
+import { setGroupItemQty, emptySelection } from "../../product-options/schema";
+
+const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const useDesktop = () => {
+  const q = "(min-width: 900px)";
+  const [on, setOn] = useState(() => window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(q);
+    if (!m) return undefined;
+    const h = () => setOn(m.matches);
+    m.addEventListener?.("change", h);
+    return () => m.removeEventListener?.("change", h);
+  }, []);
+  return on;
+};
+
+/**
+ * Full-screen box builder. Spots belong to groups (info.kinds); a flavour only
+ * goes into a spot of its own group. The cart gets the picks as group counts.
+ */
+export default function Builder({
+  product, info, isAr, t, money, productById, lidText, closing,
+  priceOf, onClose, onAdd, toast,
+}) {
+  const desktop = useDesktop();
+  const rootRef = useRef(null);
+  const scrollRef = useRef(null);
+  const { kinds, groupOf, itemOf } = info;
+  const [slots, setSlots] = useState(() => Array(kinds.length).fill(null));
+  const [target, setTarget] = useState(0);
+  const [swap, setSwap] = useState(null);
+  const [extras, setExtras] = useState(emptySelection);
+  const [qty, setQty] = useState(1);
+  const [err, setErr] = useState(false);
+  const [stuck, setStuck] = useState(false);
+  const [flight, setFlight] = useState(null); // { slot, from: HTMLImageElement }
+  const [pop, setPop] = useState(-1);
+
+  const LL = (row) => (isAr ? row?.labelAr || row?.labelEn : row?.labelEn || row?.labelAr) || "";
+  const name = isAr ? product.ar_name || product.en_name : product.en_name || product.ar_name;
+  const desc = stripHtml(isAr ? product.ar_description || product.en_description : product.en_description || product.ar_description);
+  const groupIds = useMemo(() => [...new Set(kinds)], [kinds]);
+  const rects = kinds.map((gid) => groupOf[gid]?.shape === "rect");
+
+  const filled = slots.filter(Boolean).length;
+  const firstEmpty = (list, gid) => {
+    const i = list.findIndex((s, j) => s == null && (!gid || kinds[j] === gid));
+    return i < 0 ? null : i;
+  };
+  const kindFull = (gid) => kinds.every((k, j) => k !== gid || slots[j] != null);
+  const selection = boxSelection(info, slots, extras);
+  const errors = validateSelection(info.options, selection);
+  const complete = filled === kinds.length && Object.keys(errors).length === 0;
+  const unit = priceOf(selection);
+  const kindLabel = (gid) => LL(groupOf[gid]);
+
+  const pieces = slots.map((id, i) => {
+    const it = id && itemOf(kinds[i], id);
+    return it ? { img: it.imageUrl, name: LL(it) } : null;
+  });
+
+  // Fly the tapped flavour into its spot.
+  useLayoutEffect(() => {
+    if (!flight) return;
+    const root = rootRef.current;
+    const slot = root?.querySelector(`[data-slot="${flight.slot}"] .slot__pizza`);
+    const fromImg = flight.from;
+    setFlight(null);
+    if (!slot || !fromImg || reduceMotion()) { setPop(flight.slot); return; }
+    const a = fromImg.getBoundingClientRect();
+    const b = slot.getBoundingClientRect();
+    if (!a.width || !b.width) { setPop(flight.slot); return; }
+    const rect = rects[flight.slot];
+    const clone = fromImg.cloneNode();
+    clone.className = rect ? "fly fly--pn" : "fly";
+    Object.assign(clone.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+    // On the page root, not the builder: the builder's open animation uses a
+    // transform, which would make position: fixed relative to it.
+    (root.closest(".t10") || root).appendChild(clone);
+    slot.style.opacity = "0";
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    const sc = b.width / a.width;
+    const turn = rect ? [0, 0] : [-120, -200]; // pizzas spin in, sandwiches slide in flat
+    const anim = clone.animate([
+      { transform: "translate(0,0) scale(1) rotate(0deg)" },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 40}px) scale(${((1 + sc) / 2) * 1.05}) rotate(${turn[0]}deg)`, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${sc}) rotate(${turn[1]}deg)` },
+    ], { duration: 520, easing: "cubic-bezier(.3,.7,.2,1)" });
+    const done = () => {
+      clone.remove();
+      slot.style.opacity = "";
+      slot.animate?.([{ transform: "scale(1.08)" }, { transform: "scale(.97)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+    };
+    anim.onfinish = done;
+    anim.oncancel = done;
+  }, [flight]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shake = () => {
+    const pr = rootRef.current?.querySelector(".bd-progress");
+    if (pr && !reduceMotion()) pr.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(0)" }], { duration: 300 });
+  };
+
+  const place = (i, id, fromImg) => {
+    const next = [...slots];
+    next[i] = id;
+    setSlots(next);
+    setSwap(null);
+    setTarget(firstEmpty(next));
+    setPop(-1);
+    setFlight({ slot: i, from: fromImg });
+  };
+
+  const pick = (gid, it, fromImg) => {
+    const id = String(it.id);
+    const repeat = (Number(it.maxQty) || 1) > 1;
+    if (swap != null) {
+      if (kinds[swap] !== gid) return toast(t("wrongSlot", { kind: kindLabel(kinds[swap]) }));
+      if (!repeat && slots.some((s, j) => s === id && kinds[j] === gid) && slots[swap] !== id) return toast(t("oncePerBox"));
+      return place(swap, id, fromImg);
+    }
+    if (!repeat && slots.some((s, j) => s === id && kinds[j] === gid)) return toast(t("oncePerBox"));
+    const i = target != null && slots[target] == null && kinds[target] === gid ? target : firstEmpty(slots, gid);
+    if (i == null) {
+      toast(groupIds.length > 1 && filled < kinds.length ? t("kindFull", { kind: kindLabel(gid) }) : t("boxFull"));
+      shake();
+      return undefined;
+    }
+    return place(i, id, fromImg);
+  };
+
+  const unpick = (gid, id) => {
+    let i = -1;
+    slots.forEach((s, j) => { if (s === id && kinds[j] === gid) i = j; });
+    if (i < 0) return;
+    const next = [...slots];
+    next[i] = null;
+    setSlots(next);
+    setSwap(null);
+    setTarget(firstEmpty(next));
+  };
+
+  const removeAt = (i) => {
+    if (slots[i] == null) return;
+    const next = [...slots];
+    next[i] = null;
+    setSlots(next);
+    setSwap(null);
+    setTarget(i);
+  };
+
+  const onSlot = (i) => {
+    if (slots[i]) setSwap(swap === i ? null : i);
+    else { setSwap(null); setTarget(i); }
+    // bring the matching list into view (e.g. the panuozzo list for the sandwich spot)
+    if (groupIds.length > 1 && (swap !== i || !slots[i])) {
+      const sec = rootRef.current?.querySelector(`#bdSec-${CSS.escape(String(kinds[i]))}`);
+      const sc = scrollRef.current;
+      if (sec && sc) sc.scrollTo({ top: sc.scrollTop + sec.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8, behavior: reduceMotion() ? "auto" : "smooth" });
+    }
+  };
+
+  const tapDisabled = (gid, it, count) => {
+    if (swap != null && kinds[swap] !== gid) return toast(t("wrongSlot", { kind: kindLabel(kinds[swap]) }));
+    if (kindFull(gid) && !count) return toast(groupIds.length > 1 && filled < kinds.length ? t("kindFull", { kind: kindLabel(gid) }) : t("boxFull"));
+    return toast(t("oncePerBox"));
+  };
+
+  const add = () => {
+    if (!complete) { setErr(true); shake(); return; }
+    onAdd({ selection, qty, unit });
+  };
+
+  const left = kinds.length - filled;
+  const extraError = Object.keys(errors).find((k) => info.extraGroups.some((g) => `group_${g.id}` === k));
+  const missingExtra = extraError ? info.extraGroups.find((g) => `group_${g.id}` === extraError) : null;
+  const footLabel = left ? t("pickN", { n: left }) : missingExtra ? LL(missingExtra) : t("addBox");
+
+  let hint;
+  if (swap != null) {
+    hint = (
+      <>
+        <span>{t("swapHint")}</span>
+        <button type="button" onClick={() => removeAt(swap)}>{t("remove")}</button>
+        <button type="button" onClick={() => setSwap(null)}>{t("cancel")}</button>
+      </>
+    );
+  } else if (filled === kinds.length) {
+    hint = <span className="ready"><I.check />{t("ready")}</span>;
+  } else {
+    hint = <span>{filled === 0 ? t("tapToAdd") : t("pickN", { n: left })}</span>;
+  }
+
+  const order = (n) => (desktop ? undefined : { order: n });
+  const meta = info.slotGroups.map((g) => `${g.count || 1} ${LL(g)}`).join(" + ");
+
+  return (
+    <div className={`builder ${closing ? "out" : ""}`} role="dialog" aria-modal="true" aria-label={name} ref={rootRef}>
+      <div className="bd-body">
+        <div className="bd-left">
+          <div className={`bd-stage ${stuck ? "is-stuck" : ""}`} style={order(1)}>
+            <Box pieces={pieces} rects={rects} interactive t={t} lid={desktop} lidText={lidText}
+              target={swap == null ? target : null} swap={swap} pop={pop} onSlot={onSlot} onRemove={removeAt} />
+            <div className={`bd-progress ${filled === kinds.length ? "is-done" : ""}`} style={{ "--n": kinds.length }}>
+              <div className="bd-progress__bar" aria-hidden="true">{slots.map((s, i) => <i key={i} className={s ? "on" : ""} />)}</div>
+              <span className="bd-progress__text" role="status">{t("ofN", { a: filled, b: kinds.length })}</span>
+            </div>
+            <p className="bd-hint">{hint}</p>
+          </div>
+          <div className="bd-info">
+            <p className="eyebrow" style={{ margin: "0 0 8px", color: "var(--ink-3)" }}>{meta}</p>
+            <h2>{name}</h2>
+            {desc && <p className="bd-desc">{desc}</p>}
+          </div>
+        </div>
+        <div className="bd-side">
+          <div className="bd-top" style={order(0)}>
+            <button className="icon-btn" type="button" onClick={onClose} aria-label={t("close")}><I.x /></button>
+            <div className="bd-top__title"><h2>{name}</h2><span>{money(unit)} · {meta}</span></div>
+          </div>
+          <div className="bd-scroll" ref={scrollRef} style={order(2)} onScroll={(e) => setStuck(e.currentTarget.scrollTop > 4)}>
+            <div className="bd-main">
+              {groupIds.map((gid) => {
+                const g = groupOf[gid];
+                const full = kindFull(gid) && swap == null;
+                const otherSwap = swap != null && kinds[swap] !== gid;
+                return (
+                  <section className="bd-section" id={`bdSec-${gid}`} key={gid}>
+                    <h3>
+                      {groupIds.length > 1 ? t("choose", { kind: LL(g) }) : t("chooseFlavours")}
+                      <span className="label">{(g.items || []).some((it) => (Number(it.maxQty) || 1) > 1) ? t("repeatsOk") : t("flavourRule")}</span>
+                    </h3>
+                    <div className="flavours">
+                      {(g.items || []).map((it) => {
+                        const id = String(it.id);
+                        const count = slots.filter((s, j) => s === id && kinds[j] === gid).length;
+                        const repeat = (Number(it.maxQty) || 1) > 1;
+                        const locked = !repeat && count > 0 && !(swap != null && slots[swap] === id);
+                        const dis = locked || (full && !count) || otherSwap;
+                        const p = productById[it.productId];
+                        const itDesc = p ? stripHtml(isAr ? p.ar_description || p.en_description : p.en_description || p.ar_description) : "";
+                        const extra = Number(it.priceModifier) || 0;
+                        return (
+                          <div style={{ position: "relative" }} key={id}>
+                            <button
+                              className={`flv ${g.shape === "rect" ? "flv--pn" : ""} ${count ? "is-picked" : ""} ${locked ? "is-locked" : ""}`}
+                              type="button"
+                              data-pick={id}
+                              aria-disabled={dis && !count ? "true" : undefined}
+                              aria-label={`${LL(it)}${count ? `, ${count} ${t("inBox")}` : ""}`}
+                              onClick={(e) => {
+                                const img = e.currentTarget.querySelector("img");
+                                if (dis && !count) return tapDisabled(gid, it, count);
+                                return pick(gid, it, img);
+                              }}
+                            >
+                              {it.imageUrl ? <img src={it.imageUrl} alt="" draggable="false" /> : <span />}
+                              <span>
+                                <span className="flv__name">{LL(it)}</span>
+                                {itDesc && <span className="flv__desc">{itDesc}</span>}
+                                {locked
+                                  ? <span className="flv__lock">{t("inBox")}</span>
+                                  : <span className={`flv__price ${extra ? "is-extra" : ""}`}>{extra ? `+${money(extra)}` : t("included")}</span>}
+                              </span>
+                            </button>
+                            {count > 0 && (
+                              <>
+                                <span className="flv__count" aria-hidden="true">{count}</span>
+                                <button className="flv__minus" type="button" aria-label={`${t("remove")} ${LL(it)}`} onClick={() => unpick(gid, id)}>
+                                  <I.minus />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
+
+              {info.extraGroups.map((g) => {
+                const picks = extras.groups?.[g.id] || {};
+                const bad = err && errors[`group_${g.id}`];
+                return (
+                  <section className={`bd-section opt-group ${bad ? "has-error" : ""}`} key={g.id}>
+                    <h3>{LL(g)}<span className={`label ${g.required ? "req" : ""}`} style={g.required ? { color: "var(--brand)" } : undefined}>{g.required ? t("required") : g.max ? t("upTo", { n: g.max }) : t("optional")}</span></h3>
+                    <div className="choices" role={g.type === "single" ? "radiogroup" : "group"} aria-label={LL(g)}>
+                      {(g.items || []).map((it) => {
+                        const on = Number(picks[it.id]) > 0;
+                        return (
+                          <button key={it.id} className="choice" type="button" role={g.type === "single" ? "radio" : "checkbox"} aria-checked={on}
+                            onClick={() => setExtras((prev) => setGroupItemQty(prev, g, it, on && g.type !== "single" ? 0 : 1))}>
+                            {LL(it)}{Number(it.priceModifier) ? <small>+{money(Number(it.priceModifier))}</small> : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
+
+              {info.addons.length > 0 && (
+                <section className="bd-section opt-group">
+                  <h3>{t("addons")}<span className="label">{t("optional")}</span></h3>
+                  <div className="checks">
+                    {info.addons.map((a) => {
+                      const on = extras.addonIds.includes(a.id);
+                      return (
+                        <button key={a.id} className="check" type="button" role="checkbox" aria-checked={on}
+                          onClick={() => setExtras((prev) => ({ ...prev, addonIds: on ? prev.addonIds.filter((x) => x !== a.id) : [...prev.addonIds, a.id] }))}>
+                          <span className="check__box"><I.check /></span><span>{LL(a)}</span>
+                          <span className="price">+{money(Number(a.priceModifier) || 0)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
+          <div className="bd-foot" style={order(3)}>
+            <div className="bd-qty">
+              <div className="stepper" role="group" aria-label={t("boxes")}>
+                <button type="button" disabled={qty <= 1} aria-label="−" onClick={() => setQty((q) => Math.max(1, q - 1))}><I.minus /></button>
+                <output aria-live="polite">{qty}</output>
+                <button type="button" aria-label="+" onClick={() => setQty((q) => Math.min(20, q + 1))}><I.plus /></button>
+              </div>
+              <span className="label">{qty === 1 ? t("box") : t("boxesWord")}</span>
+            </div>
+            <button className="btn" type="button" disabled={!complete} onClick={add}>
+              <span>{footLabel}</span><span className="sep" aria-hidden="true" /><span className="price">{money(unit * qty)}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

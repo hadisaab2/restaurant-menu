@@ -22,6 +22,7 @@ const Theme6 = lazy(() => import("../../pages/theme6"));
 const Theme7 = lazy(() => import("../../pages/theme7"));
 const Theme8 = lazy(() => import("../../pages/theme8"));
 const Theme9 = lazy(() => import("../../pages/theme9"));
+const Theme10 = lazy(() => import("../../pages/theme10"));
 const Theme3NotSubscribed = lazy(() => import("../../pages/theme3/NotSubscribed"));
 
 
@@ -175,6 +176,7 @@ export default function Template() {
           {restaurant?.template_id == 7 && <Theme7 />}
           {restaurant?.template_id == 8 && <Theme8 />}
           {restaurant?.template_id == 9 && <Theme9 />}
+          {restaurant?.template_id == 10 && <Theme10 />}
         </Suspense>
        </ThemeProvider>
        }

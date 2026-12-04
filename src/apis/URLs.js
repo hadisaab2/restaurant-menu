@@ -40,6 +40,10 @@ export const DELETE_PRODUCT_URL = (id) =>
   export const GET_PRODUCTS_URL = (categoryId, page, menuMode) =>
   `${REACT_APP_BASE_URL}/products?categoryId=${categoryId}&page=${page}${menuMode ? `&menuMode=${menuMode}` : ''}`;
 
+// All products of one category (no paging). Used by the dashboard box editor.
+export const GET_ALL_CATEGORY_PRODUCTS_URL = (categoryId) =>
+  `${REACT_APP_BASE_URL}/products?categoryId=${categoryId}`;
+
 export const GET_PRODUCTS_BY_RESTAURANT_URL = (restaurantId, page, menuMode) =>
   `${REACT_APP_BASE_URL}/products?restaurantId=${restaurantId}&page=${page}${menuMode ? `&menuMode=${menuMode}` : ''}`;
 

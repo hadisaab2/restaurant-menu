@@ -57,6 +57,7 @@ import ProductOptionsEditor, {
   optionsFromFormJsonString,
 } from "../../../../product-options/ProductOptionsEditor";
 import { emptyOptions, serializeOptions } from "../../../../product-options/schema";
+import { boxProblems } from "../../../../product-options/boxEditing";
 import MacrosEditor, { macrosFromJson } from "../../../../product-macros/MacrosEditor";
 import { emptyMacros, serializeMacros } from "../../../../product-macros/schema";
 import { dashboardColors } from "../../../../styles/theme";
@@ -309,6 +310,12 @@ export default function AddProduct({
   const handleAddProduct = () => {
     if (!coverId) {
       toast.error("Please select a cover for the product");
+      return;
+    }
+    const boxIssues = boxProblems(productOptions, categories);
+    if (boxIssues.length) {
+      setActiveTab("formbuilder");
+      toast.error(boxIssues[0]);
       return;
     }
     handleSubmit((data) => {
@@ -726,6 +733,11 @@ export default function AddProduct({
             value={productOptions}
             onChange={setProductOptions}
             languageHint={userInformation.Lang === LANGUAGES.AR ? "ar" : "en"}
+            box={{
+              categories,
+              ownCategoryId: watch("category_id"),
+              templateId: userInformation?.template_id,
+            }}
           />
 }
         <Row>

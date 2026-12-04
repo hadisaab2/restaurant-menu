@@ -19,10 +19,14 @@ const hashFormData = (formData) => {
 export const addToCart = (restaurantName, itemDetails, quantity, formData, price, instruction, menuMode) => {
   let normalizedForm = formData;
   if (isV2Selection(formData)) {
+    // groups / extra (builder and box picks) are kept; normalizeV2Selection
+    // only adds them when present, so other lines get the same id as before.
     normalizedForm = normalizeV2Selection({
       sizeId: formData.sizeId ?? null,
       addonIds: formData.addonIds || [],
       removalIds: formData.removalIds || [],
+      groups: formData.groups,
+      extra: formData.extra,
     });
   }
   const modeKey = menuMode || 'both';

@@ -10,8 +10,17 @@ export const PRODUCT_OPTIONS_VERSION = 2;
  * Option groups (builder steps, or "Choose a sauce" sections). Optional: a
  * product without `groups` behaves exactly as before.
  * @typedef {{ id: string, labelEn: string, labelAr: string, priceModifier: number|string, maxQty: number, art?: string, imageUrl?: string }} GroupItem
- * @typedef {{ id: string, labelEn: string, labelAr: string, type: 'single'|'multi', required: boolean, max: number|null, items: GroupItem[] }} OptionGroup
- * @typedef {{ enabled: boolean, kind: 'burger'|'pizza'|'drink'|'crepe'|'generic' }} BuilderConfig
+ * @typedef {{ id: string, labelEn: string, labelAr: string, type: 'single'|'multi', required: boolean, max: number|null, items: GroupItem[], count?: number, source?: GroupSource }} OptionGroup
+ * @typedef {{ enabled: boolean, kind: 'burger'|'pizza'|'drink'|'crepe'|'box'|'generic' }} BuilderConfig
+ *
+ * Box products (template 10 "Pizza Box"), both keys optional:
+ * - `count`: the group needs exactly this many pieces in total (2× Margherita
+ *   + 1× Pepperoni = 3). Repeats are allowed up to `count`.
+ * - `source`: the group's items are the products of a category instead of its
+ *   own `items` list (see linkedGroups.js). `exclude` hides some products.
+ * - `shape: "rect"`: the box draws this group's spots as rectangles (a
+ *   sandwich such as a panuozzo) instead of round pizza wells.
+ * @typedef {{ categoryId: number, exclude?: number[] }} GroupSource
  */
 
 /**
@@ -25,7 +34,20 @@ export const PRODUCT_OPTIONS_VERSION = 2;
  * }} ProductOptionsV2
  */
 
-export const BUILDER_KINDS = ["burger", "pizza", "drink", "crepe", "generic"];
+export const BUILDER_KINDS = ["burger", "pizza", "drink", "crepe", "box", "generic"];
+
+const positiveInt = (value) => (Number(value) > 0 ? Math.floor(Number(value)) : null);
+
+/** Valid `source` or null. */
+export function normalizeGroupSource(source) {
+  if (!source || typeof source !== "object") return null;
+  const categoryId = positiveInt(source.categoryId);
+  if (!categoryId) return null;
+  const exclude = Array.isArray(source.exclude)
+    ? [...new Set(source.exclude.map(positiveInt).filter(Boolean))]
+    : [];
+  return exclude.length ? { categoryId, exclude } : { categoryId };
+}
 
 export function emptyOptions() {
   return {
@@ -69,23 +91,35 @@ export function ensureOptionIds(options) {
   // New keys are only written when present, so existing products serialize
   // exactly as before.
   if (Array.isArray(options.groups)) {
-    next.groups = options.groups.map((g) => ({
-      ...g,
-      id: g.id || uuidv4(),
-      labelEn: String(g.labelEn ?? ""),
-      labelAr: String(g.labelAr ?? ""),
-      type: g.type === "single" ? "single" : "multi",
-      required: Boolean(g.required),
-      max: Number(g.max) > 0 ? Math.floor(Number(g.max)) : null,
-      items: (g.items || []).map((it) => ({
-        ...it,
-        id: it.id || uuidv4(),
-        labelEn: String(it.labelEn ?? ""),
-        labelAr: String(it.labelAr ?? ""),
-        priceModifier: normalizePriceModifier(it.priceModifier),
-        maxQty: Math.max(1, Math.floor(Number(it.maxQty) || 1)),
-      })),
-    }));
+    next.groups = options.groups.map((g) => {
+      const group = {
+        ...g,
+        id: g.id || uuidv4(),
+        labelEn: String(g.labelEn ?? ""),
+        labelAr: String(g.labelAr ?? ""),
+        type: g.type === "single" ? "single" : "multi",
+        required: Boolean(g.required),
+        max: Number(g.max) > 0 ? Math.floor(Number(g.max)) : null,
+        items: (g.items || []).map((it) => ({
+          ...it,
+          id: it.id || uuidv4(),
+          labelEn: String(it.labelEn ?? ""),
+          labelAr: String(it.labelAr ?? ""),
+          priceModifier: normalizePriceModifier(it.priceModifier),
+          maxQty: Math.max(1, Math.floor(Number(it.maxQty) || 1)),
+        })),
+      };
+      // Box keys are only kept when valid, so other groups serialize as before.
+      delete group.count;
+      delete group.source;
+      delete group.shape;
+      const count = positiveInt(g.count);
+      if (count) group.count = count;
+      const source = normalizeGroupSource(g.source);
+      if (source) group.source = source;
+      if (g.shape === "rect") group.shape = "rect";
+      return group;
+    });
   }
   if (options.builder && typeof options.builder === "object") {
     next.builder = {
@@ -130,7 +164,15 @@ export function hasAnyOptions(options) {
     (options.sizes && options.sizes.length > 0) ||
     (options.addons && options.addons.length > 0) ||
     (options.removals && options.removals.length > 0) ||
-    (options.groups && options.groups.some((g) => g.items && g.items.length > 0))
+    (options.groups && options.groups.some((g) => (g.items && g.items.length > 0) || (g.source && g.source.categoryId)))
+  );
+}
+
+/** Total pieces picked in one group (2× Margherita + 1× Pepperoni = 3). */
+export function groupPickedTotal(selection, groupId) {
+  return Object.values(selection?.groups?.[groupId] || {}).reduce(
+    (sum, q) => sum + Math.max(0, Math.floor(Number(q) || 0)),
+    0
   );
 }
 
@@ -216,6 +258,11 @@ export function setGroupItemQty(selection, group, item, qty) {
   } else {
     const picked = Object.keys(current).filter((k) => current[k] > 0);
     if (!current[item.id] && next > 0 && group.max && picked.length >= group.max) return base;
+    // Box groups: never more pieces in total than `count`.
+    if (group.count) {
+      const others = groupPickedTotal({ groups: { [group.id]: current } }, group.id) - (Number(current[item.id]) || 0);
+      if (others + next > group.count) return base;
+    }
     if (next > 0) current[item.id] = next;
     else delete current[item.id];
     groups[group.id] = current;

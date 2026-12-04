@@ -1,4 +1,4 @@
-import { emptySelection } from "./schema";
+import { emptySelection, groupPickedTotal } from "./schema";
 
 /**
  * @param {import('./schema').ProductOptionsV2} options
@@ -23,6 +23,12 @@ export function validateSelection(options, selection) {
     const picked = Object.keys(picks).filter((k) => Number(picks[k]) > 0);
     if (group.required && picked.length === 0) errors[`group_${group.id}`] = "required";
     else if (group.max && picked.length > group.max) errors[`group_${group.id}`] = "too_many";
+    // Box groups need exactly `count` pieces.
+    else if (group.count) {
+      const total = groupPickedTotal(sel, group.id);
+      if (total < group.count) errors[`group_${group.id}`] = "not_enough";
+      else if (total > group.count) errors[`group_${group.id}`] = "too_many";
+    }
   });
 
   return errors;

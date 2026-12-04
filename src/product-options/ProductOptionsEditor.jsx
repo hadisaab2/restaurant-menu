@@ -11,6 +11,7 @@ import {
 import { FaPlus, FaTrash, FaArrowUp, FaArrowDown } from "react-icons/fa6";
 import { emptyOptions, ensureOptionIds, parseFormJsonString } from "./schema";
 import { migrateLegacyFormioToV2 } from "./migrateLegacyFormio";
+import BoxOptionsEditor from "./BoxOptionsEditor";
 
 function moveItem(arr, index, delta) {
   const next = [...arr];
@@ -34,7 +35,11 @@ export function optionsFromFormJsonString(jsonString) {
   return emptyOptions();
 }
 
-export default function ProductOptionsEditor({ value, onChange, languageHint = "en" }) {
+/**
+ * @param {object} [box] product form only: { categories, ownCategoryId, templateId } for the
+ *   "Build your box" settings (template 10). Without it the editor is unchanged.
+ */
+export default function ProductOptionsEditor({ value, onChange, languageHint = "en", box }) {
   const options = ensureOptionIds(value || emptyOptions());
 
   const updateList = (key, list) => {
@@ -72,6 +77,19 @@ export default function ProductOptionsEditor({ value, onChange, languageHint = "
   const isAr = languageHint === "ar";
 
   return (
+    <>
+    {box && (
+      <Box sx={{ width: "100%", maxWidth: 1320, mx: "auto", pt: 1 }}>
+        <BoxOptionsEditor
+          options={options}
+          onChange={onChange}
+          categories={box.categories || []}
+          ownCategoryId={box.ownCategoryId}
+          templateId={box.templateId}
+          isAr={isAr}
+        />
+      </Box>
+    )}
     <Grid
       container
       spacing={2}
@@ -235,5 +253,6 @@ export default function ProductOptionsEditor({ value, onChange, languageHint = "
         );
       })}
     </Grid>
+    </>
   );
 }

@@ -1,0 +1,21 @@
+/* Theme 10: rules the React version needs on top of theme10.css (which is generated from the prototype). */
+
+.t10 { min-height: 100vh; }
+
+/* rows: products without a photo keep the text full width */
+.t10 .row:not(:has(.row__img)) { grid-template-columns: 1fr; }
+
+/* builder tiles / search results without an image keep their column */
+.t10 .flv > span:first-child:empty { width: 54px; height: 54px; border-radius: 50%; background: var(--cream-2); }
+.t10 .sr > span:first-child:empty { width: 48px; height: 48px; border-radius: 10px; background: var(--cream-2); }
+
+/* the hero h1 without a second line */
+.t10 .hero h1:not(:has(em)) { padding-bottom: 2px; }
+
+/* the "+" icon in an empty target spot */
+.t10 .slot__well .slot__plus { width: 18px; height: 18px; stroke-width: 2.2; }
+
+/* Restaurants upload square photos, not cut-out pizzas: crop them into the round spot / tile. */
+.t10 .slot:not(.slot--pn) .slot__pizza img,
+.t10 .flv:not(.flv--pn) img,
+.t10 .fly:not(.fly--pn) { object-fit: cover; border-radius: 50%; }

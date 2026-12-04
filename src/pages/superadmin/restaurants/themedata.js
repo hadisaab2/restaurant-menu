@@ -71,6 +71,13 @@ export const colorGroups = {
       { key: "hplocationTextColor", label: "Location Section Text" },
     ],
   },
+  theme10Extra: {
+    title: "Top Bar & Accents (Theme 10)",
+    colors: [
+      { key: "headerColor", label: "Top Bar Background (behind the logo)" },
+      { key: "secondColor", label: "Second Accent (tags, confirmations)" },
+    ],
+  },
   theme4Sections: {
     title: "Section Backgrounds (Theme 4)",
     colors: [
@@ -200,6 +207,15 @@ export const templates = [
     hasHomePage: true,
     hasShopMode: false,
     hasSections: true,
+  },
+  {
+    id: 10,
+    name: "Pizza Box",
+    description: "Pizzeria menu with a build-your-box builder (box products link to a pizza category)",
+    colorGroups: ["general", "products", "popups", "theme10Extra"],
+    hasHomePage: false,
+    hasShopMode: false,
+    hasSections: false,
   },
 ];
 
@@ -386,6 +402,26 @@ export const COLOR_PRESETS = [
       borderColor: "#e0b8c4", homepageBackgroundColor: "#fbeff2", navigationBarBackgroundColor: "#fbeff2",
       slidingButtonBackgroundColor: "#c2185b", slidingButtonTextColor: "#ffffff",
       hplocationBackgroundColor: "#f0d4dc", hplocationTextColor: "#2a0f18",
+    },
+  },
+  {
+    // LIGHT: warm cream bg #f8f4eb, white cards, charcoal text — made for Theme 10 (Napotelli)
+    name: "Napoli Tomato",
+    description: "Cream background, tomato red accent, dark top bar",
+    colors: {
+      mainColor: "#c42d32", backgroundColor: "#f8f4eb", textColor: "#211e1b",
+      categoryActive: "#c42d32", categoryActiveText: "#ffffff", categoryActiveIcon: "#ffffff",
+      categoryUnActive: "#efe7d6", categoryUnactiveText: "#7a6e5e", categoryUnactiveIcon: "#7a6e5e", homepageCategoriesBackgroundColor: "#f2ecdf",
+      BoxColor: "#ffffff", BoxTextColor: "#211e1b", BoxPriceColor: "#c42d32",
+      searchbackground: "#efe7d6", searchTextColor: "#211e1b",
+      languagebackground: "#efe7d6", languageTextColor: "#3a332c",
+      sidebarbackground: "#f8f4eb", sidebartext: "#211e1b", sidebarsearch: "#efe7d6", sidebarsearchText: "#3a332c",
+      popupbackgroundColor: "#fbf8f2", popupTextColor: "#211e1b", popupbuttonText: "#ffffff", formColor: "#4a4036",
+      bottomTabBarBackgroundColor: "#f8f4eb",
+      borderColor: "#ddd2bd", homepageBackgroundColor: "#f8f4eb", navigationBarBackgroundColor: "#f8f4eb",
+      slidingButtonBackgroundColor: "#c42d32", slidingButtonTextColor: "#ffffff",
+      hplocationBackgroundColor: "#efe7d6", hplocationTextColor: "#211e1b",
+      headerColor: "#1c1714", secondColor: "#465b3c",
     },
   },
 ];
