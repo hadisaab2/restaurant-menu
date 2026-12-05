@@ -19,3 +19,122 @@
 .t10 .slot:not(.slot--pn) .slot__pizza img,
 .t10 .flv:not(.flv--pn) img,
 .t10 .fly:not(.fly--pn) { object-fit: cover; border-radius: 50%; }
+
+/* ───────────────────────── Polish (2026-12-05) ───────────────────────── */
+
+/* Bootstrap 4 is loaded app-wide (public/index.html) and shares class names with this theme:
+   .row, .btn, .toast, label, button:focus, a:hover. Undo what leaks in. */
+.t10 { text-align: start; }
+.t10 .row { margin-inline: 0; }
+.t10 label { margin-bottom: 0; }
+.t10 h1, .t10 h2, .t10 h3 { margin-top: 0; }
+.t10 button:focus:not(:focus-visible) { outline: none; }
+.t10 .btn { border: 0; line-height: 1.2; user-select: none; }
+.t10 .btn:focus, .t10 .btn.focus { box-shadow: none; }
+.t10 .btn:hover:not(:disabled) { color: var(--on-brand); text-decoration: none; }
+.t10 .btn--ink:hover:not(:disabled) { color: var(--cream); }
+.t10 .btn--ghost:hover:not(:disabled) { color: var(--ink); }
+.t10 .btn--ghost, .t10 .btn--ghost:focus { box-shadow: inset 0 0 0 1.5px var(--line); }
+.t10 .btn--ghost:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 30%, transparent); }
+.t10 .toast { border: 0; flex-basis: auto; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.t10 a:hover { text-decoration: none; }
+
+/* Secondary text (descriptions, notes, prices' "from", fine print) was ~3:1; now ~4.5:1 on cream. */
+.t10 { --ink-3: color-mix(in srgb, var(--ink) 62%, var(--cream)); }
+
+/* Browser surfaces in the restaurant's colours. */
+.t10 ::selection { background: color-mix(in srgb, var(--brand) 22%, transparent); color: var(--ink); }
+.t10 input, .t10 textarea { caret-color: var(--brand); }
+
+/* Hero: the facts line is plain text now (no stand-in icons); it sits closer to the buttons. */
+.t10 .hero__note { gap: 0; color: var(--ink-3); letter-spacing: .01em; }
+.t10 .hero__copy h1 { text-wrap: balance; }
+.t10 .hero__lede { text-wrap: pretty; }
+
+/* Category bar: only the current category looks selected. The box tab stays a brand pill,
+   but tinted at rest and solid when it is the current one. */
+.t10 .cat { transition: color .2s, background-color .2s, box-shadow .2s; }
+.t10 .cat:hover:not(.is-active):not(.cat--box) { color: var(--ink); }
+.t10 .cat--box { background: var(--brand-soft); color: var(--brand); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 22%, transparent); }
+.t10 .cat--box .brand__mark { background: var(--brand); }
+.t10 .cat--box .brand__mark i { background: var(--brand-soft); }
+.t10 .cat--box.is-active { background: var(--brand); color: var(--on-brand); box-shadow: none; }
+.t10 .cat--box.is-active .brand__mark { background: var(--on-brand); }
+.t10 .cat--box.is-active .brand__mark i { background: var(--brand); }
+.t10 .catnav__in > .cat:first-child:not(.cat--box) { margin-inline-start: -12px; }
+
+/* Section heads: the category name alone, no 01/02 numbering. More air above than below. */
+.t10 .section__head { display: block; margin-bottom: 10px; }
+.t10 .section h2 { letter-spacing: -.005em; }
+.t10[dir="rtl"] .section h2 { letter-spacing: 0; }
+
+/* Product rows */
+.t10 .row { gap: 16px; padding-block: 16px; transition: background-color .2s; }
+.t10 .row h3 { letter-spacing: -.005em; }
+.t10 .row p { text-wrap: pretty; }
+.t10 .row .price { font-size: 15px; }
+.t10 .row__img img { box-shadow: 0 1px 0 var(--line-2), 0 6px 14px -10px rgba(60, 30, 5, .35); }
+.t10 .row__img .add-btn { box-shadow: 0 0 0 3px var(--cream), 0 4px 10px -4px rgba(120, 20, 20, .45); transition: transform .2s var(--ease); }
+.t10 .row:hover .row__img .add-btn { transform: scale(1.06); }
+.t10 .row:active .row__img .add-btn { transform: scale(.94); }
+/* Pizzas (any category that fills a round spot in a box) are round here too, like in the box. */
+.t10 .row__img--round img { object-fit: cover; padding: 0; border-radius: 50%; background: var(--cream-2);
+  box-shadow: 0 0 0 1px var(--line-2), 0 8px 16px -10px rgba(60, 30, 5, .45); filter: none; }
+.t10 .row:hover .row__img--round img { filter: saturate(1.06); }
+
+/* Product sheet: the photo keeps its 16:10 frame on phones instead of growing to a square;
+   pizzas open as a round photo on the cream stage, like the box. */
+@media (max-width: 859px) {
+  .t10 .sheet__media { flex: none; min-height: 0; overflow: hidden; }
+  .t10 .sheet__media--round { padding: 34px 0 14px; }
+}
+.t10 .sheet__media--round img { aspect-ratio: 1; object-fit: cover; border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-2); filter: drop-shadow(0 18px 20px rgba(60, 30, 5, .25)); }
+.t10 .sheet__media--round img { width: min(56vw, 240px); }
+@media (min-width: 860px) { .t10 .sheet__media--round img { width: min(78%, 380px); } }
+.t10 .sheet__close { box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 4px 12px -4px rgba(0, 0, 0, .18); }
+.t10 .sheet__title p { text-wrap: pretty; }
+.t10 .notes textarea { resize: none; min-height: 84px; }
+
+/* The Triple Box section: a single box fills the row instead of leaving a gap beside it. */
+.t10 .boxes:has(> .boxcard:only-child) { grid-auto-columns: 100%; }
+@media (min-width: 760px) {
+  .t10 .boxes:has(> .boxcard:only-child) { grid-template-columns: 1fr; }
+  .t10 .boxes > .boxcard:only-child { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 40px; }
+  .t10 .boxes > .boxcard:only-child .boxcard__stage { aspect-ratio: 16 / 10; padding: 36px; }
+  .t10 .boxes > .boxcard:only-child .boxcard__stage .box { max-width: 420px; }
+  .t10 .boxes > .boxcard:only-child .boxcard__body { padding: 0; gap: 8px; }
+  .t10 .boxes > .boxcard:only-child h3 { font-size: 34px; }
+  .t10[dir="rtl"] .boxes > .boxcard:only-child h3 { font-size: 26px; }
+  .t10 .boxes > .boxcard:only-child .price { font-size: 20px; }
+  .t10 .boxes > .boxcard:only-child p { font-size: 15px; max-width: 38ch; }
+}
+.t10 .boxcard__go i { box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .5); }
+
+/* Builder */
+.t10 .flv { align-items: start; }
+.t10 .flv > img, .t10 .flv > span:first-child { align-self: center; }
+.t10 .flv.is-picked { background: color-mix(in srgb, var(--brand) 5%, var(--paper)); box-shadow: inset 0 0 0 2px var(--brand); }
+.t10 .flv__count { background: var(--brand); color: var(--on-brand); }
+/* small remove buttons keep their size but get a finger-sized hit area */
+.t10 .slot__x::before, .t10 .flv__minus::before { content: ""; position: absolute; inset: -9px; }
+.t10 .flv__minus { width: 30px; height: 30px; box-shadow: 0 0 0 1px var(--line-2); }
+/* "Pick 3 more" reads as the next step, not as a broken grey button */
+.t10 .bd-foot .btn:disabled { background: color-mix(in srgb, var(--brand) 14%, var(--cream)); color: color-mix(in srgb, var(--brand) 70%, var(--ink)); }
+.t10 .bd-hint .ready + button { color: var(--brand); }
+
+/* Footer: no extra blank space unless the floating order bar needs it. */
+.t10 .menu-layout { padding-bottom: 56px; }
+.t10 .footer { padding-bottom: calc(36px + var(--safe-b)); }
+.t10:has(.orderbar) .footer { padding-bottom: calc(100px + var(--safe-b)); }
+.t10 .fbranch a { display: inline-flex; align-items: center; gap: 6px; width: fit-content; }
+.t10 .fbranch a svg { width: 15px; height: 15px; color: var(--brand); }
+.t10 .fbranch a:hover { color: var(--brand); }
+.t10 .footer h2 { text-wrap: balance; }
+/* Hero: without the tagline above it, the headline needs its own room under the header. */
+.t10 .hero { padding-top: 22px; }
+@media (min-width: 760px) { .t10 .hero { padding-top: 44px; } }
+/* a picked card's "−" sits in its own lane instead of over the description */
+.t10 .flv.is-picked { padding-inline-end: 40px; }
+.t10 .bd-hint .ready + button { display: inline-flex; align-items: center; gap: 4px; }
+.t10 .bd-hint .ready + button svg { width: 14px; height: 14px; stroke-width: 2.4; }

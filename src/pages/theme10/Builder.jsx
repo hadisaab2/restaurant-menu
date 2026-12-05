@@ -44,6 +44,33 @@ export default function Builder({
   const name = isAr ? product.ar_name || product.en_name : product.en_name || product.ar_name;
   const desc = stripHtml(isAr ? product.ar_description || product.en_description : product.en_description || product.ar_description);
   const groupIds = useMemo(() => [...new Set(kinds)], [kinds]);
+  const SPLIT = /\s*[,،]\s*/;
+  const descOf = (it) => {
+    const p = productById[it.productId];
+    return p ? stripHtml(isAr ? p.ar_description || p.en_description : p.en_description || p.ar_description) : "";
+  };
+  // Leading ingredients most flavours share ("Tomato sauce, mozzarella") say nothing on a card: show what's different.
+  const sharedLead = useMemo(() => {
+    const out = {};
+    groupIds.forEach((gid) => {
+      const lists = (groupOf[gid]?.items || []).map((it) => descOf(it).split(SPLIT).filter(Boolean));
+      const lead = [];
+      for (let i = 0; i < 3; i += 1) {
+        const word = lists[0]?.[i];
+        if (!word || lists.filter((l) => l[i] === word).length < Math.max(3, lists.length * 0.6)) break;
+        lead.push(word);
+      }
+      out[gid] = lead;
+    });
+    return out;
+  }, [groupIds, groupOf, productById, isAr]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cardDesc = (gid, it) => {
+    const parts = descOf(it).split(SPLIT).filter(Boolean);
+    const lead = sharedLead[gid] || [];
+    const rest = lead.length && parts.length > lead.length && lead.every((w, i) => parts[i] === w) ? parts.slice(lead.length) : parts;
+    const text = rest.join(isAr ? "، " : ", ");
+    return isAr ? text : text.charAt(0).toUpperCase() + text.slice(1);
+  };
   const rects = kinds.map((gid) => groupOf[gid]?.shape === "rect");
 
   const filled = slots.filter(Boolean).length;
@@ -190,9 +217,19 @@ export default function Builder({
       </>
     );
   } else if (filled === kinds.length) {
-    hint = <span className="ready"><I.check />{t("ready")}</span>;
+    const firstExtra = info.extraGroups[0];
+    hint = (
+      <>
+        <span className="ready"><I.check />{t("ready")}</span>
+        {firstExtra && (
+          <button type="button" onClick={() => document.getElementById(`bdSec-x-${firstExtra.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            {t("addExtra", { kind: isAr ? LL(firstExtra) : LL(firstExtra).toLowerCase() })}<I.down />
+          </button>
+        )}
+      </>
+    );
   } else {
-    hint = <span>{filled === 0 ? t("tapToAdd") : t("pickN", { n: left })}</span>;
+    hint = filled === 0 ? <span>{t("tapToAdd")}</span> : null;
   }
 
   const order = (n) => (desktop ? undefined : { order: n });
@@ -242,7 +279,7 @@ export default function Builder({
                         const locked = !repeat && count > 0 && !(swap != null && slots[swap] === id);
                         const dis = locked || (full && !count) || otherSwap;
                         const p = productById[it.productId];
-                        const itDesc = p ? stripHtml(isAr ? p.ar_description || p.en_description : p.en_description || p.ar_description) : "";
+                        const itDesc = p ? cardDesc(gid, it) : "";
                         const extra = Number(it.priceModifier) || 0;
                         return (
                           <div style={{ position: "relative" }} key={id}>
@@ -264,7 +301,7 @@ export default function Builder({
                                 {itDesc && <span className="flv__desc">{itDesc}</span>}
                                 {locked
                                   ? <span className="flv__lock">{t("inBox")}</span>
-                                  : <span className={`flv__price ${extra ? "is-extra" : ""}`}>{extra ? `+${money(extra)}` : t("included")}</span>}
+                                  : extra ? <span className="flv__price is-extra">+{money(extra)}</span> : null}
                               </span>
                             </button>
                             {count > 0 && (
@@ -287,7 +324,7 @@ export default function Builder({
                 const picks = extras.groups?.[g.id] || {};
                 const bad = err && errors[`group_${g.id}`];
                 return (
-                  <section className={`bd-section opt-group ${bad ? "has-error" : ""}`} key={g.id}>
+                  <section className={`bd-section opt-group ${bad ? "has-error" : ""}`} id={`bdSec-x-${g.id}`} key={g.id}>
                     <h3>{LL(g)}<span className={`label ${g.required ? "req" : ""}`} style={g.required ? { color: "var(--brand)" } : undefined}>{g.required ? t("required") : g.max ? t("upTo", { n: g.max }) : t("optional")}</span></h3>
                     <div className="choices" role={g.type === "single" ? "radiogroup" : "group"} aria-label={LL(g)}>
                       {(g.items || []).map((it) => {

@@ -7,7 +7,7 @@ import MacrosStrip from "../../product-macros/MacrosStrip";
 
 /** Product details + options, in the prototype's sheet (bottom sheet on phones, dialog on desktop). */
 export default function ProductSheet({
-  product, cat, options, isAr, t, money, closing, canOrder, blockedText, lang, onClose, onAdd,
+  product, cat, options, isAr, t, money, closing, canOrder, blockedText, lang, onClose, onAdd, round = false,
 }) {
   const [sel, setSel] = useState(() => ({
     ...emptySelection(),
@@ -41,7 +41,7 @@ export default function ProductSheet({
       <div className="grabber" aria-hidden="true" />
       <button className="sheet__close" type="button" onClick={onClose} aria-label={t("close")}><I.x /></button>
       <div className="sheet__layout">
-        <div className="sheet__media sheet__media--photo">{img && <img src={img} alt="" />}</div>
+        <div className={`sheet__media ${round && img ? "sheet__media--round" : "sheet__media--photo"}`}>{img && <img src={img} alt="" />}</div>
         <div className="sheet__side">
           <div className="sheet__scroll">
             <div className="sheet__body">

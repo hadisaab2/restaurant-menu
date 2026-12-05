@@ -22,6 +22,8 @@ import { hasAnyOptions, serializeOptions } from "../../product-options/schema";
 import { cartItemFormDataToLines } from "../../product-options/cartLabels";
 import { AnnouncementBar } from "../../components/announcement";
 import CartPopup from "../theme8/popup/cart";
+import axios from "axios";
+import { GET_ALL_CATEGORY_PRODUCTS_URL } from "../../apis/URLs";
 
 /**
  * Theme 10 "Pizza Box" — the Napotelli design (theme-prototypes/tre-pizze).
@@ -34,6 +36,9 @@ import CartPopup from "../theme8/popup/cart";
 const FONT_URL =
   "https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..800;1,62..125,400..700&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap";
 const CLOSE_MS = 230;
+const EMBED_CAP = 10;
+/** "96170886986" → "+96170886986": international numbers are stored without the plus. */
+const telOf = (n) => { const v = String(n).replace(/\s/g, ""); return /^\d{10,}$/.test(v) ? `+${v}` : v; };
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /* Colours: restaurant theme → CSS variables; text on brand / header picks white or ink for contrast. */
@@ -97,8 +102,25 @@ export default function Theme10() {
   const bid = restaurant?.branches?.[0]?.id || null;
 
   /* ── menu model ── */
+  // GET /restaurants/:name embeds at most 10 products per category; load the rest of any full one.
+  const [fullProducts, setFullProducts] = useState({});
+  useEffect(() => {
+    const capped = (restaurant?.categories || []).filter((c) => (c.products || []).length >= EMBED_CAP);
+    let alive = true;
+    capped.forEach((c) => {
+      axios.get(GET_ALL_CATEGORY_PRODUCTS_URL(c.id))
+        .then(({ data }) => { if (alive && Array.isArray(data)) setFullProducts((m) => ({ ...m, [c.id]: data })); })
+        .catch(() => {});
+    });
+    return () => { alive = false; };
+  }, [restaurant?.categories]);
+  const categories = useMemo(
+    () => (restaurant?.categories || []).map((c) => (fullProducts[c.id] ? { ...c, products: fullProducts[c.id] } : c)),
+    [restaurant?.categories, fullProducts],
+  );
+
   const sections = useMemo(() => {
-    const all = restaurant?.categories || [];
+    const all = categories;
     return [...all].sort(byPriority).map((cat) => {
       const products = (cat.products || []).filter((p) => !isTrue(p.is_deleted) && !isTrue(p.hide)).sort(byPriority);
       const rows = [];
@@ -110,15 +132,18 @@ export default function Theme10() {
       });
       return { cat, rows, boxes, soon: isCategoryComingSoon(cat) };
     }).filter((s) => s.rows.length || s.boxes.length);
-  }, [restaurant?.categories]);
+  }, [categories]);
 
   const allBoxes = useMemo(() => sections.flatMap((s) => s.boxes), [sections]);
   const featured = useMemo(() => allBoxes.find((b) => isTrue(b.p.is_best_seller) || isTrue(b.p.featured)) || allBoxes[0] || null, [allBoxes]);
+  // Categories whose products fill a round spot in a box (the pizzas) are shown round everywhere.
+  const roundCats = useMemo(() => new Set(allBoxes.flatMap((b) => b.info.slotGroups)
+    .filter((g) => g.source?.categoryId && g.shape !== "rect").map((g) => String(g.source.categoryId))), [allBoxes]);
   const productById = useMemo(() => {
     const m = {};
-    (restaurant?.categories || []).forEach((c) => (c.products || []).forEach((p) => { m[p.id] = p; }));
+    categories.forEach((c) => (c.products || []).forEach((p) => { m[p.id] = p; }));
     return m;
-  }, [restaurant?.categories]);
+  }, [categories]);
 
   /* ── page setup: fonts, direction, analytics ── */
   useEffect(() => {
@@ -309,7 +334,6 @@ export default function Theme10() {
   const minBox = allBoxes.length ? Math.min(...allBoxes.map(boxPrice)) : null;
   const flavourCount = featured ? (featured.info.slotGroups[0]?.items || []).length : 0;
   const boxMeta = (b) => b.info.slotGroups.map((g) => `${g.count || 1} ${LL(g)}`).join(" + ");
-  const num = (i) => String(i + 1).padStart(2, "0");
   const firstSection = sections.find((s) => !s.boxes.length) || sections[0];
   const socials = (restaurant.socialMedia || []).filter((s) => s && (s.link || s.url));
 
@@ -321,8 +345,7 @@ export default function Theme10() {
     const pr = listPrice(p, cat, options);
     const desc = stripHtml(L(p, "description"));
     return (
-      <button key={p.id} className={`row ${out || soon ? "is-out" : ""}`} type="button" onClick={() => openProduct(entry)}
-        aria-label={`${L(p)}${soon ? ` — ${t("comingSoon")}` : out ? ` — ${t("soldOut")}` : ""}`}>
+      <button key={p.id} className={`row ${out || soon ? "is-out" : ""}`} type="button" onClick={() => openProduct(entry)}>
         <span className="row__text">
           <h3>{L(p)}</h3>
           {desc && <p>{desc}</p>}
@@ -340,7 +363,7 @@ export default function Theme10() {
           </span>
         </span>
         {img && (
-          <span className="row__img">
+          <span className={`row__img ${roundCats.has(String(cat.id)) ? "row__img--round" : ""}`}>
             <img src={img} alt="" loading="lazy" />
             {canOrder && !out && !soon && <span className="add-btn" aria-hidden="true"><I.plus /></span>}
           </span>
@@ -349,13 +372,13 @@ export default function Theme10() {
     );
   };
 
-  const boxesSection = (s, i) => (
+  const boxesSection = (s) => (
     <section className="section section--boxes" id={`sec-${s.cat.id}`} data-cat={s.cat.id} key={s.cat.id} aria-labelledby={`h-${s.cat.id}`}>
       <div className="signature">
         <div className="signature__in">
           <div className="signature__head">
             <div>
-              <p className="eyebrow" style={{ margin: 0 }}><span className="signature__num">{num(i)}</span>{L(s.cat, "category")}</p>
+              <p className="eyebrow" style={{ margin: 0 }}>{L(s.cat, "category")}</p>
               <h2 id={`h-${s.cat.id}`}>{t("sigTitle")} <em>{t("sigTitleEm")}</em></h2>
             </div>
           </div>
@@ -416,7 +439,6 @@ export default function Theme10() {
             <div className="hero__in wrap">
               {hours && <p className="hero__meta label"><span className="dot" aria-hidden="true" />{t("openToday")} · <bdi>{hours}</bdi></p>}
               <div className="hero__copy">
-                <p className="eyebrow" style={{ margin: "0 0 10px", color: "var(--ink-3)" }}>{t("eyebrow")}</p>
                 <h1 id="heroTitle">{h1a}{h1b && <em>{h1b}</em>}</h1>
                 <p className="hero__lede">{lede}</p>
               </div>
@@ -439,10 +461,11 @@ export default function Theme10() {
                     </button>
                   )}
                 </div>
-                <p className="hero__note">
-                  {flavourCount > 0 && <span><I.check />{t("flavoursCount", { n: flavourCount })}</span>}
-                  {canOrder && types.length > 0 && <span><I.bike />{types.join(" · ")}</span>}
-                </p>
+                {(flavourCount > 0 || (canOrder && types.length > 0)) && (
+                  <p className="hero__note">
+                    {[flavourCount > 0 && t("flavoursCount", { n: flavourCount }), ...(canOrder ? types : [])].filter(Boolean).join(" · ")}
+                  </p>
+                )}
               </div>
             </div>
           </section>
@@ -462,10 +485,9 @@ export default function Theme10() {
 
           <div className="menu-layout wrap">
             <div className="menu-main">
-              {sections.map((s, i) => (s.boxes.length ? boxesSection(s, i) : (
+              {sections.map((s) => (s.boxes.length ? boxesSection(s) : (
                 <section className="section" id={`sec-${s.cat.id}`} data-cat={s.cat.id} key={s.cat.id} aria-labelledby={`h-${s.cat.id}`}>
                   <header className="section__head">
-                    <span className="section__num label">{num(i)}</span>
                     <h2 id={`h-${s.cat.id}`}>{L(s.cat, "category")}</h2>
                     {s.soon && <p className="section__kicker">{t("comingSoon")}</p>}
                   </header>
@@ -509,8 +531,7 @@ export default function Theme10() {
         <footer className="footer">
           <div className="footer__in wrap">
             <div>
-              <p className="eyebrow" style={{ margin: "0 0 8px", color: "var(--ink-3)" }}>{t("visitUs")}</p>
-              <h2>{L(restaurant, "slogan") || displayName}</h2>
+              <h2>{t("visitUs")}</h2>
             </div>
             {(restaurant.branches || []).length > 0 && (
               <div className="footer__branches">
@@ -518,7 +539,7 @@ export default function Theme10() {
                   <div className="fbranch" key={b.id}>
                     <b>{String(b.name || "").trim()}</b>
                     {b.location && <span>{String(b.location).trim()}</span>}
-                    {b.phone_number && <a href={`tel:${String(b.phone_number).replace(/\s/g, "")}`}><bdi>{b.phone_number}</bdi></a>}
+                    {b.phone_number && <a href={`tel:${telOf(b.phone_number)}`}><I.phone /><bdi>{telOf(b.phone_number)}</bdi></a>}
                   </div>
                 ))}
               </div>
@@ -536,7 +557,7 @@ export default function Theme10() {
               </div>
             )}
             <div className="footer__fine">
-              <span>© {new Date().getFullYear()} {displayName}</span>
+              <span>© {new Date().getFullYear()} {displayName.charAt(0).toUpperCase() + displayName.slice(1)}</span>
               <span>{t("poweredBy")} <b>Menugic</b></span>
             </div>
           </div>
@@ -556,6 +577,7 @@ export default function Theme10() {
           <ProductSheet
             key={layer.p.id}
             product={layer.p} cat={layer.cat} options={layer.options} isAr={isAr} lang={lang} t={t} money={money} closing={closing}
+            round={roundCats.has(String(layer.cat?.id))}
             canOrder={canOrder && !isTrue(layer.p.out_of_stock) && !isTrue(layer.p.coming_soon) && !isCategoryComingSoon(layer.cat)}
             blockedText={isTrue(layer.p.coming_soon) || isCategoryComingSoon(layer.cat) ? t("comingSoon") : canOrder ? t("soldOut") : L(layer.p)}
             onClose={closeLayer}
