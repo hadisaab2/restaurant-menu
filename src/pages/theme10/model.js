@@ -76,6 +76,8 @@ export function boxInfo(p, cat, categories) {
     itemOf,
     preview,
     extraGroups: (full.groups || []).filter((g) => !(g.count || g.source)),
+    // Dip cups always served in the box (not a choice).
+    dips: Math.min(6, Math.max(0, Math.floor(Number(options.builder.dips) || 0))),
     addons: full.addons || [],
   };
 }

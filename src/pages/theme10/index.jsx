@@ -333,7 +333,7 @@ export default function Theme10() {
     : sections.flatMap((s) => s.rows).map((r) => productImage(r.p)).filter(Boolean).slice(0, 3).map((img) => ({ img, name: "" }));
   const minBox = allBoxes.length ? Math.min(...allBoxes.map(boxPrice)) : null;
   const flavourCount = featured ? (featured.info.slotGroups[0]?.items || []).length : 0;
-  const boxMeta = (b) => b.info.slotGroups.map((g) => `${g.count || 1} ${LL(g)}`).join(" + ");
+  const boxMeta = (b) => [...b.info.slotGroups.map((g) => `${g.count || 1} ${LL(g)}`), b.info.dips > 0 && t("dipsN", { n: b.info.dips })].filter(Boolean).join(" + ");
   const firstSection = sections.find((s) => !s.boxes.length) || sections[0];
   const socials = (restaurant.socialMedia || []).filter((s) => s && (s.link || s.url));
 
@@ -387,11 +387,12 @@ export default function Theme10() {
               <button className="boxcard" type="button" key={b.p.id} onClick={() => openProduct(b)}>
                 <div className="boxcard__stage">
                   {b === featured && allBoxes.length > 1 && <span className="boxcard__tag label">{t("mostLoved")}</span>}
-                  <Box pieces={piecesOf(b)} rects={rectsOf(b)} cls="box--static" t={t} />
+                  <Box pieces={piecesOf(b)} rects={rectsOf(b)} dips={b.info.dips} cls="box--static" t={t} />
                 </div>
                 <div className="boxcard__body">
                   <div className="boxcard__row"><h3>{L(b.p)}</h3><span className="price">{money(boxPrice(b))}</span></div>
-                  <p>{stripHtml(L(b.p, "description")) || boxMeta(b)}</p>
+                  <span className="boxcard__meta">{boxMeta(b)}</span>
+                  {stripHtml(L(b.p, "description")) && <p>{stripHtml(L(b.p, "description"))}</p>}
                   <span className="boxcard__go"><i><I.arrow /></i>{t("buildThis")}</span>
                 </div>
               </button>
@@ -444,7 +445,7 @@ export default function Theme10() {
               </div>
               {heroPieces.length > 0 && (
                 <div className="hero__visual">
-                  <Box pieces={heroPieces} rects={featured ? rectsOf(featured) : []} lid lidOpen={lidOpen} lidText={displayName} cls="box--hero" t={t} />
+                  <Box pieces={heroPieces} rects={featured ? rectsOf(featured) : []} dips={featured?.info.dips || 0} lid lidOpen={lidOpen} lidText={displayName} cls="box--hero" t={t} />
                   {minBox != null && <div className="sticker" aria-hidden="true"><small>{t("from")}</small><b>{convertPrice(minBox, currency)}</b></div>}
                 </div>
               )}

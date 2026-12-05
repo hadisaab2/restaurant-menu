@@ -36,6 +36,8 @@ import {
   isBoxProduct,
   removeBoxPart,
   updateBoxPart,
+  boxDips,
+  setBoxDips,
 } from "./boxEditing";
 
 const BOX_TEMPLATE_ID = 10;
@@ -250,6 +252,16 @@ export default function BoxOptionsEditor({ options, onChange, categories = [], o
               {isAr
                 ? `${total} قطع في العلبة. مثال: جزء "بيتزا" ×2 من فئة البيتزا + جزء "بانوزو" ×1 طويل.`
                 : `${total} pieces in the box. Example: "Pizzas" ×2 from your pizza category + "Panuozzo" ×1, long.`}
+            </Typography>
+          </Stack>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} sx={{ pt: 1 }}>
+            <TextField size="small" type="number" sx={{ width: 200 }} label={isAr ? "صلصات في كل علبة" : "Dips in every box"}
+              inputProps={{ min: 0, max: 6, step: 1 }} value={boxDips(options)}
+              onChange={(e) => onChange(setBoxDips(options, e.target.value))} />
+            <Typography variant="caption" color="text.secondary">
+              {isAr
+                ? "تُقدَّم دائماً مع العلبة وتظهر داخلها. ليست اختياراً للزبون. ٠ = بدون."
+                : "Always served with the box and drawn inside it. Not a choice for the customer. 0 = none."}
             </Typography>
           </Stack>
           <Box sx={{ pt: 1 }}>

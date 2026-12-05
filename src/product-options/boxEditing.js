@@ -106,6 +106,19 @@ export function updateBoxPart(options, partId, patch) {
   return withParts(options, parts);
 }
 
+/** Dip cups always served in the box (0–6; 0 = none). Shown inside the box, not a choice. */
+export function boxDips(options) {
+  return Math.min(6, Math.max(0, Math.floor(Number(options?.builder?.dips) || 0)));
+}
+
+export function setBoxDips(options, n) {
+  const builder = { ...(options.builder || {}) };
+  const dips = Math.min(6, Math.max(0, Math.floor(Number(n) || 0)));
+  if (dips) builder.dips = dips;
+  else delete builder.dips;
+  return { ...options, builder };
+}
+
 /**
  * What still blocks saving a box product, as short sentences for the owner.
  * Empty for products that aren't boxes.

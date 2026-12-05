@@ -13,6 +13,8 @@ import {
   updateExtraGroup,
   editExtraItem,
   removeExtraGroup,
+  boxDips,
+  setBoxDips,
 } from "../boxEditing";
 import { validateSelection } from "../validation";
 import { computeUnitPrice } from "../pricing";
@@ -130,5 +132,15 @@ describe("dashboard box editor", () => {
     opts = removeExtraGroup(opts, dips);
     expect(boxExtras(opts)).toHaveLength(0);
     expect(boxParts(opts)).toHaveLength(1);
+  });
+
+  test("dips served in every box survive saving and clearing them removes the key", () => {
+    let opts = enableBox(emptyOptions());
+    opts = setBoxDips(opts, "3");
+    const saved = parseFormJsonString(serializeOptions(opts)).data;
+    expect(saved.builder).toMatchObject({ enabled: true, kind: "box", dips: 3 });
+    expect(boxDips(saved)).toBe(3);
+    expect(boxDips(setBoxDips(saved, 99))).toBe(6);
+    expect(setBoxDips(saved, 0).builder.dips).toBeUndefined();
   });
 });

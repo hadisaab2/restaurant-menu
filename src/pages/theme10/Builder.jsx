@@ -233,14 +233,14 @@ export default function Builder({
   }
 
   const order = (n) => (desktop ? undefined : { order: n });
-  const meta = info.slotGroups.map((g) => `${g.count || 1} ${LL(g)}`).join(" + ");
+  const meta = [...info.slotGroups.map((g) => `${g.count || 1} ${LL(g)}`), info.dips > 0 && t("dipsN", { n: info.dips })].filter(Boolean).join(" + ");
 
   return (
     <div className={`builder ${closing ? "out" : ""}`} role="dialog" aria-modal="true" aria-label={name} ref={rootRef}>
       <div className="bd-body">
         <div className="bd-left">
           <div className={`bd-stage ${stuck ? "is-stuck" : ""}`} style={order(1)}>
-            <Box pieces={pieces} rects={rects} interactive t={t} lid={desktop} lidText={lidText}
+            <Box pieces={pieces} rects={rects} dips={info.dips} interactive t={t} lid={desktop} lidText={lidText}
               target={swap == null ? target : null} swap={swap} pop={pop} onSlot={onSlot} onRemove={removeAt} />
             <div className={`bd-progress ${filled === kinds.length ? "is-done" : ""}`} style={{ "--n": kinds.length }}>
               <div className="bd-progress__bar" aria-hidden="true">{slots.map((s, i) => <i key={i} className={s ? "on" : ""} />)}</div>

@@ -22,10 +22,11 @@ export const I = {
  * The cardboard box.
  * pieces: one entry per spot: { img, name } or null (empty).
  * rects:  per spot, true for rectangular spots (a panuozzo).
+ * dips:   how many dip cups are served in the box (drawn along the front edge).
  */
 export default function Box({
   pieces, rects = [], lid = false, lidOpen = true, lidText = "", interactive = false,
-  target = null, swap = null, pop = -1, cls = "", t, onSlot, onRemove,
+  dips = 0, target = null, swap = null, pop = -1, cls = "", t, onSlot, onRemove,
 }) {
   const n = pieces.length;
   const cols = n <= 3 ? n : 3;
@@ -91,6 +92,11 @@ export default function Box({
               </div>
             );
           })}
+          {dips > 0 && (
+            <div className="box__dips" aria-hidden="true">
+              {Array.from({ length: dips }, (_, i) => <span key={i} className="dip" />)}
+            </div>
+          )}
         </div>
       </div>
     </div>

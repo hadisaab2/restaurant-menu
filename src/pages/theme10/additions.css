@@ -138,3 +138,28 @@
 .t10 .flv.is-picked { padding-inline-end: 40px; }
 .t10 .bd-hint .ready + button { display: inline-flex; align-items: center; gap: 4px; }
 .t10 .bd-hint .ready + button svg { width: 14px; height: 14px; stroke-width: 2.4; }
+
+/* ---------------------------------------------------------------- dips served in the box (2026-12-05)
+   A row of paper dip cups along the front of the tray, tucked under the pizzas. */
+.t10 .box__dips {
+  grid-column: 1 / -1;
+  display: flex; justify-content: center; gap: 4%;
+  margin-top: -3%;
+  position: relative; z-index: 1;
+}
+.t10 .dip {
+  --sauce: #efe2bd;
+  width: 9%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 34%, rgba(255,255,255,.45), transparent 26%),
+    radial-gradient(circle, var(--sauce) 0 56%, transparent 58%),
+    radial-gradient(circle, #fbf7ee 0 64%, #eadfc6 72%, #d6c49e 100%);
+  box-shadow: 0 2px 3px rgba(70,35,5,.32), 0 6px 10px -4px rgba(70,35,5,.25);
+}
+.t10 .dip:nth-child(3n + 2) { --sauce: #9a3f1f; }
+.t10 .dip:nth-child(3n + 3) { --sauce: #7f8d39; }
+.t10 .box--6 .dip { width: 7%; }
+/* builder: names sit at the bottom of each spot, so the cups keep clear of them */
+.t10 .bd-stage .box__dips { margin-top: 2%; }
+.t10 .boxcard__meta { display: block; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--cream) 82%, var(--ink)); }
+.t10 .boxcard__meta + p { margin-top: 4px; }
