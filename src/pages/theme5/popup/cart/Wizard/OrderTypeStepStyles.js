@@ -121,3 +121,49 @@ export const Error = styled.span`
   display: block;
 `;
 
+
+/* Order type as a segmented choice (Delivery / Take Away / Dine In) instead of a dropdown. */
+const brandOf = (p) => p.theme.mainColor || p.theme.maincolor || "#007bff";
+const textOf = (p) => p.theme.popupTextColor || "#00112b";
+
+export const TypeChoices = styled.div`
+  display: grid;
+  grid-template-columns: repeat(${(p) => p.$n || 1}, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, ${textOf} 5%, transparent);
+  border: 1px solid ${(p) => (p.$error ? "#ff4444" : `color-mix(in srgb, ${textOf(p)} 8%, transparent)`)};
+`;
+
+export const TypeChoice = styled.button`
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: color-mix(in srgb, ${textOf} 72%, transparent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+
+  svg { transition: color 0.2s; }
+
+  &:hover { color: ${textOf}; }
+
+  &[aria-checked="true"] {
+    background: color-mix(in srgb, #ffffff 65%, ${(p) => p.theme.categoryUnActive || "#ffffff"});
+    color: ${textOf};
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1.5px ${brandOf};
+  }
+  &[aria-checked="true"] svg { color: ${brandOf}; }
+
+  /* Bootstrap gives every focused button a ring, even after a tap; show it for keyboards only. */
+  &:focus { outline: none; }
+  &:focus-visible { outline: 2px solid ${brandOf}; outline-offset: 2px; }
+`;

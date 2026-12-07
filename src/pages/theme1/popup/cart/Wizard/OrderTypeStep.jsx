@@ -1,6 +1,4 @@
 import React from "react";
-import ReactSelect from "react-select";
-import { useTheme } from "styled-components";
 import BranchSelect from "../order/branchSelect";
 import RegionSelect from "../order/regionSelect";
 import {
@@ -9,7 +7,20 @@ import {
   SectionTitle,
   SectionDescription,
   DropdownWrapper,
+  TypeChoices,
+  TypeChoice,
 } from "./OrderTypeStepStyles";
+
+/* Line icons for the order types (stroke = currentColor). */
+const icon = (d) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+);
+const TYPE_ICONS = {
+  Delivery: icon(<><circle cx="6" cy="16.5" r="3" /><circle cx="18" cy="16.5" r="3" /><path d="M6 16.5 9.5 9h5l3.5 7.5M12 9l2-3h2.5" /></>),
+  TakeAway: icon(<><path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8Z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></>),
+  DineIn: icon(<path d="M7 4v8h10M7 12v8M17 12v8M5 12h14" />),
+};
 
 export default function OrderTypeStep({
   formData,
@@ -17,8 +28,9 @@ export default function OrderTypeStep({
   restaurant,
   errors,
   setErrors,
+  activeLanguage = "en",
 }) {
-  const theme = useTheme();
+  const isAr = activeLanguage === "ar";
   const hasOnlineBranch = () => {
     return restaurant?.branches?.some((branch) => branch.is_online);
   };
@@ -30,9 +42,10 @@ export default function OrderTypeStep({
     features = {};
   }
 
-  const handleDeliveryTypeChange = (e) => {
+  const handleDeliveryTypeChange = (value) => {
+    if (value === formData.deliveryType) return;
     updateFormData({
-      deliveryType: e?.value || "",
+      deliveryType: value || "",
       selectedBranch: restaurant?.branches?.[0] || null,
       selectedRegion: "",
     });
@@ -40,103 +53,33 @@ export default function OrderTypeStep({
   };
 
   const deliveryOptions = [
-    features.delivery_order && { value: "Delivery", label: "Delivery" },
-    features.takeaway_order && { value: "TakeAway", label: "Take Away" },
-    features.dinein_order && { value: "DineIn", label: "Dine In" },
+    features.delivery_order && { value: "Delivery", label: isAr ? "توصيل" : "Delivery" },
+    features.takeaway_order && { value: "TakeAway", label: isAr ? "استلام" : "Take Away" },
+    features.dinein_order && { value: "DineIn", label: isAr ? "في المطعم" : "Dine In" },
   ].filter(Boolean);
-
-  const selectStyles = {
-    control: (base, state) => ({
-      ...base,
-      minHeight: 44,
-      borderRadius: 10,
-      borderColor: errors.deliveryType ? "#ff4444" : theme.mainColor || theme.maincolor || "#007bff",
-      boxShadow: state.isFocused
-        ? `0 0 0 3px ${
-            errors.deliveryType
-              ? "rgba(255, 68, 68, 0.1)"
-              : theme.mainColor
-              ? `${theme.mainColor}20`
-              : "rgba(0, 123, 255, 0.1)"
-          }`
-        : "none",
-      backgroundColor: theme.categoryUnActive || "#ffffff",
-      cursor: "pointer",
-      "&:hover": {
-        borderColor: errors.deliveryType ? "#ff4444" : theme.mainColor || theme.maincolor || "#007bff",
-      },
-    }),
-    valueContainer: (base) => ({
-      ...base,
-      padding: "0 10px",
-    }),
-    input: (base) => ({
-      ...base,
-      margin: 0,
-      padding: 0,
-    }),
-    singleValue: (base) => ({
-      ...base,
-      color: theme.popupTextColor || "#00112b",
-      fontSize: 14,
-    }),
-    placeholder: (base) => ({
-      ...base,
-      color: theme.popupTextColor || "#666",
-      fontSize: 14,
-    }),
-    indicatorSeparator: () => ({
-      display: "none",
-    }),
-    dropdownIndicator: (base) => ({
-      ...base,
-      color: theme.popupTextColor || "#00112b",
-      padding: 6,
-    }),
-    menu: (base) => ({
-      ...base,
-      borderRadius: 10,
-      zIndex: 2000,
-      backgroundColor: theme.categoryUnActive || "#ffffff",
-      border: `1px solid ${theme.borderColor || "rgba(0, 0, 0, 0.1)"}`,
-      boxShadow: "0 4px 16px rgba(0, 0, 0, 0.15)",
-    }),
-    option: (base, state) => ({
-      ...base,
-      color: theme.popupTextColor || "#00112b",
-      fontSize: 14,
-      backgroundColor: state.isSelected
-        ? theme.categoryUnActive || "#ffffff"
-        : state.isFocused
-        ? theme.popupbackgroundColor || "#f5f5f5"
-        : "transparent",
-    }),
-    menuPortal: (base) => ({
-      ...base,
-      zIndex: 2000,
-    }),
-  };
 
   return (
     <OrderTypeContainer>
-      <SectionTitle>Select Order Type</SectionTitle>
+      <SectionTitle>{isAr ? "كيف تريد طلبك؟" : "How do you want it?"}</SectionTitle>
       <SectionDescription>
-        Choose how you would like to receive your order
+        {isAr ? "اختر طريقة استلام طلبك" : "Choose how you would like to receive your order"}
       </SectionDescription>
 
       <DropdownWrapper>
-        <ReactSelect
-          value={deliveryOptions.find(
-            (option) => option.value === formData.deliveryType
-          )}
-          onChange={handleDeliveryTypeChange}
-          options={deliveryOptions}
-          placeholder="Select Order Type"
-          isSearchable={false}
-          styles={selectStyles}
-          menuPortalTarget={typeof document !== "undefined" ? document.body : null}
-          menuPosition="fixed"
-        />
+        <TypeChoices role="radiogroup" aria-label={isAr ? "طريقة الطلب" : "Order type"} $n={deliveryOptions.length} $error={!!errors.deliveryType}>
+          {deliveryOptions.map((option) => (
+            <TypeChoice
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={formData.deliveryType === option.value}
+              onClick={() => handleDeliveryTypeChange(option.value)}
+            >
+              {TYPE_ICONS[option.value]}
+              <span>{option.label}</span>
+            </TypeChoice>
+          ))}
+        </TypeChoices>
         {errors.deliveryType && <Error>{errors.deliveryType}</Error>}
       </DropdownWrapper>
 

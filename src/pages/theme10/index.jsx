@@ -18,7 +18,7 @@ import { convertPrice } from "../../utilities/convertPrice";
 import { getCurrencySymbol } from "../../utilities/getCurrencySymbol";
 import { getImageUrl } from "../../utilities/imageUrl";
 import { isCategoryComingSoon } from "../../utilities/comingSoon";
-import { hasAnyOptions, serializeOptions } from "../../product-options/schema";
+import { emptySelection, hasAnyOptions, serializeOptions } from "../../product-options/schema";
 import { cartItemFormDataToLines } from "../../product-options/cartLabels";
 import { AnnouncementBar } from "../../components/announcement";
 import CartPopup from "../theme8/popup/cart";
@@ -235,16 +235,24 @@ export default function Theme10() {
     setCartOpen(type === "cart");
   };
 
-  const addLine = (p, options, selection, qty, unit, instruction = "", image = "") => {
+  const addLine = (p, options, selection, qty, unit, instruction = "", image = "", fromLayer = true) => {
     let item = options && hasAnyOptions(options) ? { ...p, form_json: serializeOptions(options) } : p;
     // A box without its own photo shows its first pizza in the cart.
     if (image && !(p.images || []).length) item = { ...item, images: [{ id: 0, url: image }] };
     dispatch(addToCart(restaurantName, item, qty, selection, unit, instruction, undefined));
     if (restaurant?.id) trackAddToCart(restaurant.id, p.id, p.category_id, qty, bid, { name: p.en_name, price: unit });
     setBump((b) => b + 1);
-    closeLayer();
+    if (fromLayer) closeLayer();
     toast(t("added"));
   };
+  // "+" on a product with nothing to choose adds it straight away; anything with choices opens its sheet.
+  const quickAdd = (e, { p, cat, options }) => {
+    if (options && hasAnyOptions(options)) return;
+    e.stopPropagation();
+    addLine(p, options, emptySelection(), 1, unitPrice(p, cat, options, emptySelection()), "", "", false);
+  };
+  // Box picks are kept per box while the page is open, so closing the builder doesn't lose them.
+  const boxDrafts = useRef({});
 
   /* ── header + category nav ── */
   const [scrolled, setScrolled] = useState(false);
@@ -313,6 +321,7 @@ export default function Theme10() {
   /* ── derived content ── */
   const languages = String(restaurant.languages || "en").split("&").filter(Boolean);
   const displayName = String(restaurant.name || "").trim();
+  const brandName = displayName.charAt(0).toUpperCase() + displayName.slice(1);
   const logo = restaurant.logoURL ? getImageUrl(restaurant.logoURL) : "";
   const [h1a, h1b] = L(restaurant, "slogan") ? splitHeadline(L(restaurant, "slogan")) : [t("h1a"), t("h1b")];
   const lede = L(restaurant, "slogan_subtext") || t("lede");
@@ -365,7 +374,7 @@ export default function Theme10() {
         {img && (
           <span className={`row__img ${roundCats.has(String(cat.id)) ? "row__img--round" : ""}`}>
             <img src={img} alt="" loading="lazy" />
-            {canOrder && !out && !soon && <span className="add-btn" aria-hidden="true"><I.plus /></span>}
+            {canOrder && !out && !soon && <span className="add-btn" aria-hidden="true" onClick={(e) => quickAdd(e, entry)}><I.plus /></span>}
           </span>
         )}
       </button>
@@ -558,8 +567,12 @@ export default function Theme10() {
               </div>
             )}
             <div className="footer__fine">
-              <span>© {new Date().getFullYear()} {displayName.charAt(0).toUpperCase() + displayName.slice(1)}</span>
-              <span>{t("poweredBy")} <b>Menugic</b></span>
+              <span>© {new Date().getFullYear()} {brandName}</span>
+              <a className="powered" href="https://www.menugic.com" target="_blank" rel="noopener noreferrer">
+                <span>{t("poweredBy")}</span>
+                <img src="/menugicLogo.png" alt="" width="18" height="18" />
+                <b>Menugic</b>
+              </a>
             </div>
           </div>
         </footer>
@@ -591,6 +604,7 @@ export default function Theme10() {
             key={layer.p.id}
             product={layer.p} info={layer.info} isAr={isAr} t={t} money={money} productById={productById}
             lidText={displayName} closing={closing} toast={toast}
+            draft={boxDrafts.current[layer.p.id]} onDraft={(d) => { boxDrafts.current[layer.p.id] = d; }}
             priceOf={(sel) => unitPrice(layer.p, layer.cat, layer.info.options, sel)}
             onClose={closeLayer}
             onAdd={({ selection, qty, unit }) => {
@@ -600,6 +614,7 @@ export default function Theme10() {
               }
               const first = Object.entries(selection.groups || {}).flatMap(([gid, picks]) => Object.keys(picks).map((id) => layer.info.itemOf(gid, id)))
                 .find((it) => it?.imageUrl);
+              delete boxDrafts.current[layer.p.id];
               addLine(layer.p, layer.info.options, selection, qty, unit, "", first?.imageUrl || "");
             }}
           />
@@ -639,7 +654,8 @@ export default function Theme10() {
 
       {canOrder && (
         <ThemeProvider theme={cartTheme}>
-          <CartPopup restaurant={restaurant} showPopup={cartOpen ? "cart" : null} popupHandler={cartPopupHandler} />
+          <CartPopup restaurant={restaurant} showPopup={cartOpen ? "cart" : null} popupHandler={cartPopupHandler}
+            compact brandName={brandName} orderTitle={`Welcome to ${brandName} - New Order`} />
         </ThemeProvider>
       )}
     </>

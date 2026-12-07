@@ -33,7 +33,7 @@ export const BlurOverlay = styled.div`
 -webkit-backdrop-filter: ${props=>props.showPopup?"blur(5px)":"blur(0px)"};
 transition: all 1s ease-in-out;
 
-    pointer-events: none; /* Allows pointer events to go through the overlay */
+    pointer-events: ${props=>props.showPopup?"auto":"none"}; /* while a popup is open, a tap outside it lands here and closes it */
 `;
 
 export const DetailsBtn = styled.div`

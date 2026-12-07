@@ -155,7 +155,7 @@ function classicClear(data) {
   const ts = getTimestamp();
 
   let msg = "";
-  msg += `\u{1F4CB} *${restaurantName} \u2014 New Order*\n`;
+  msg += `\u{1F4CB} *${data.orderTitle || `${restaurantName} \u2014 New Order`}*\n`;
   msg += `\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n`;
   msg += `\u{1F4CC} *Type:* ${orderType}\n`;
   msg += `\u{1F550} *Time:* ${ts}\n\n`;
@@ -371,6 +371,7 @@ export const TEMPLATE_VARIABLES = [
  * @param {string} [params.customWhatsappTemplate] - Custom template string
  * @param {string} [params.paymentMethod] - English payment method label, only when chosen
  * @param {string} [params.paymentMethodAr] - Arabic label, used by the bilingual template
+ * @param {string} [params.orderTitle] - Optional first line of the message (custom templates ignore it)
  * @returns {string} Formatted WhatsApp message
  */
 export function buildStyledMessage(templateId, params) {
@@ -400,7 +401,9 @@ export function buildStyledMessage(templateId, params) {
 
   const template = WHATSAPP_TEMPLATES.find((t) => t.id === templateId);
   const buildFn = template ? template.build : classicClear;
-  return buildFn(data);
+  const msg = buildFn(data);
+  // A theme's own opening line ("Welcome to X - New Order"); the classic template puts it in its header.
+  return data.orderTitle && buildFn !== classicClear ? `*${data.orderTitle}*\n\n${msg}` : msg;
 }
 
 /**

@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import {
+  Backdrop,
   Container,
-  Close,
   NoItems,
 } from "./styles";
 import Wizard from "./Wizard";
@@ -12,6 +12,9 @@ export default function CartPopup({
   restaurant,
   showPopup,
   popupHandler = () => {},
+  compact = false,
+  orderTitle,
+  brandName,
 }) {
   const { restaurantName: paramRestaurantName } = useParams();
   const hostname = window.location.hostname;
@@ -47,8 +50,9 @@ export default function CartPopup({
   };
 
   return (
-    <Container showPopup={showPopup}>
-      
+    <>
+    <Backdrop $open={showPopup === "cart"} onClick={handleClose} aria-hidden="true" />
+    <Container showPopup={showPopup} $compact={compact}>
       {isCartEmpty ? (
         <NoItems>
           {activeLanguage === "en"
@@ -56,8 +60,9 @@ export default function CartPopup({
             : "سلة المشتريات فارغة"}
         </NoItems>
       ) : (
-        <Wizard popupHandler={popupHandler} restaurant={restaurant} />
+        <Wizard popupHandler={popupHandler} restaurant={restaurant} compact={compact} orderTitle={orderTitle} brandName={brandName} />
       )}
     </Container>
+    </>
   );
 }

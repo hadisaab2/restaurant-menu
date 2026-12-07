@@ -11,6 +11,11 @@ export const WizardContainer = styled.div`
   overflow-y: auto;
   position: relative;
       margin-bottom: 50px;
+  ${(props) => props.$compact && `
+    min-height: 0;
+    margin-bottom: 0;
+    padding-bottom: 12px;
+  `}
 `;
 
 export const StepTitle = styled.h2`

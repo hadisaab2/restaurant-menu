@@ -24,17 +24,19 @@ const useDesktop = () => {
  */
 export default function Builder({
   product, info, isAr, t, money, productById, lidText, closing,
-  priceOf, onClose, onAdd, toast,
+  priceOf, onClose, onAdd, toast, draft, onDraft,
 }) {
   const desktop = useDesktop();
   const rootRef = useRef(null);
   const scrollRef = useRef(null);
   const { kinds, groupOf, itemOf } = info;
-  const [slots, setSlots] = useState(() => Array(kinds.length).fill(null));
-  const [target, setTarget] = useState(0);
+  // Picks survive closing the builder: it reopens with the box as the customer left it.
+  const [slots, setSlots] = useState(() => (draft?.slots?.length === kinds.length ? draft.slots : Array(kinds.length).fill(null)));
+  const [target, setTarget] = useState(() => Math.max(0, (draft?.slots || []).findIndex((s) => s == null)));
   const [swap, setSwap] = useState(null);
-  const [extras, setExtras] = useState(emptySelection);
-  const [qty, setQty] = useState(1);
+  const [extras, setExtras] = useState(() => draft?.extras || emptySelection());
+  const [qty, setQty] = useState(() => draft?.qty || 1);
+  useEffect(() => { onDraft?.({ slots, extras, qty }); }, [slots, extras, qty]); // eslint-disable-line react-hooks/exhaustive-deps
   const [err, setErr] = useState(false);
   const [stuck, setStuck] = useState(false);
   const [flight, setFlight] = useState(null); // { slot, from: HTMLImageElement }

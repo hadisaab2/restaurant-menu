@@ -14,8 +14,10 @@ max-height: 95vh;
 overflow-y: auto;
 background-color: ${props=>props.theme.popupbackgroundColor};
 width: 100%;
-transition: transform 0.8s ease-in-out;
 transform: translateY(${props=>props.showPopup=="cart"?"0%":"100%"});
+/* hidden once slid away, so its shadow doesn't show as a band along the bottom of the screen */
+visibility: ${props=>props.showPopup=="cart"?"visible":"hidden"};
+transition: transform 0.8s ease-in-out, visibility 0s linear ${props=>props.showPopup=="cart"?"0s":"0.8s"};
 border-top-right-radius: 60px;
 border-top-left-radius: 60px;
 box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.2);
@@ -23,7 +25,19 @@ display: flex;
 flex-direction: column;
 align-items: center;
 z-index: 1500;
-padding-bottom: 20px;
+padding-bottom: ${props=>props.$compact?"env(safe-area-inset-bottom, 0px)":"20px"};
+${props=>props.$compact?"min-height: 0;":""}
+`;
+
+/* Dims the page behind the open cart; tapping it closes the cart. */
+export const Backdrop = styled.div`
+position: fixed;
+inset: 0;
+z-index: 1499;
+background: rgba(0, 0, 0, 0.35);
+opacity: ${props=>props.$open?1:0};
+pointer-events: ${props=>props.$open?"auto":"none"};
+transition: opacity 0.4s ease;
 `;
 export const Close = styled(IoMdClose)`
 font-size: 20px;

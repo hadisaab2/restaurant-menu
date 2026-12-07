@@ -27,7 +27,7 @@ const T = {
     emptyText: "Start with a box, or browse the full menu.",
     viewOrder: "View order",
     searchPh: "Search the menu…", noResults: "Nothing found for “{q}”",
-    visitUs: "Visit us", poweredBy: "Menu by", call: "Call",
+    visitUs: "Visit us", poweredBy: "Powered by", call: "Call",
   },
   ar: {
     search: "بحث", yourOrder: "طلبك", close: "إغلاق",
@@ -56,7 +56,7 @@ const T = {
     emptyText: "ابدأ بعلبة، أو تصفّح القائمة كاملة.",
     viewOrder: "عرض الطلب",
     searchPh: "ابحث في القائمة…", noResults: "لا نتائج لـ «{q}»",
-    visitUs: "زورونا", poweredBy: "قائمة من", call: "اتصل",
+    visitUs: "زورونا", poweredBy: "مدعوم من", call: "اتصل",
   },
 };
 

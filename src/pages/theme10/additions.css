@@ -163,3 +163,12 @@
 .t10 .bd-stage .box__dips { margin-top: 2%; }
 .t10 .boxcard__meta { display: block; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--cream) 82%, var(--ink)); }
 .t10 .boxcard__meta + p { margin-top: 4px; }
+/* footer sign-off: © on one side, a quiet "Powered by Menugic" link on the other; centred and stacked on phones */
+.t10 .footer__fine { align-items: center; }
+.t10 .powered { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-3); text-decoration: none; }
+.t10 .powered img { width: 18px; height: 18px; border-radius: 5px; display: block; }
+.t10 .powered b { color: var(--ink); font-weight: 600; letter-spacing: .01em; }
+.t10 .powered:hover b, .t10 .powered:focus-visible b { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 759px) {
+  .t10 .footer__fine { flex-direction: column; justify-content: center; gap: 10px; text-align: center; }
+}

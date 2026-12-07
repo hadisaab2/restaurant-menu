@@ -324,6 +324,7 @@ export default function Wizard({ popupHandler, restaurant }) {
             restaurant={restaurant}
             errors={errors}
             setErrors={setErrors}
+            activeLanguage={activeLanguage}
           />
         );
       case 2:

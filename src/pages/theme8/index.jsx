@@ -492,6 +492,10 @@ export default function Theme8() {
       />
 
       {/* Popups from existing theme8 */}
+      {/* a tap outside an open popup closes it (the cart and About us bring their own backdrop) */}
+      {showPopup && showPopup !== "cart" && showPopup !== "about" && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 4 }} onClick={() => popupHandler(null)} aria-hidden="true" />
+      )}
       <LocationPopup restaurant={restaurant} showPopup={showPopup} popupHandler={popupHandler} />
       {features?.cart && <CartPopup restaurant={restaurant} showPopup={showPopup} popupHandler={popupHandler} />}
       <Share showPopup={showPopup} popupHandler={popupHandler} activeCategory={activeCategory} />

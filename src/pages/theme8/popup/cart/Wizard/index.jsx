@@ -38,7 +38,7 @@ const STEPS = [
   { id: "review", label: "Review", number: 4 },
 ];
 
-export default function Wizard({ popupHandler, restaurant }) {
+export default function Wizard({ popupHandler, restaurant, compact = false, orderTitle, brandName }) {
   const { restaurantName: paramRestaurantName } = useParams();
   const hostname = window.location.hostname;
   const subdomain = hostname.split(".")[0];
@@ -212,7 +212,8 @@ export default function Wizard({ popupHandler, restaurant }) {
 
     const parsedFeatures = (() => { try { return JSON.parse(restaurant.features || "{}"); } catch { return {}; } })();
     const message = buildStyledMessage(restaurant?.whatsapp_template_id, {
-      restaurantName: restaurant?.en_slogan || restaurantName,
+      restaurantName: brandName || restaurant?.en_slogan || restaurantName,
+      orderTitle,
       orderType: formData.deliveryType,
       cart,
       currencySymbol,
@@ -324,6 +325,7 @@ export default function Wizard({ popupHandler, restaurant }) {
             restaurant={restaurant}
             errors={errors}
             setErrors={setErrors}
+            activeLanguage={activeLanguage}
           />
         );
       case 2:
@@ -351,7 +353,7 @@ export default function Wizard({ popupHandler, restaurant }) {
   };
 
   return (
-    <WizardContainer>
+    <WizardContainer $compact={compact}>
       <StepHeader>
         <StepTitleText>{STEPS[currentStep].label}</StepTitleText>
         <StepCloseButton
