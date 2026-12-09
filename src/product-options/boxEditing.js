@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { ensureOptionIds } from "./schema";
+import { ensureOptionIds, normalizeBoxPrice } from "./schema";
 
 /**
  * Dashboard helpers for box products (template 10 "Pizza Box").
@@ -117,6 +117,31 @@ export function setBoxDips(options, n) {
   if (dips) builder.dips = dips;
   else delete builder.dips;
   return { ...options, builder };
+}
+
+/** Box price = the sum of what's inside (each item's "price inside a box") instead of the product price. */
+export function boxPricedByItems(options) {
+  return options?.builder?.priceBy === "items";
+}
+
+export function setBoxPricedByItems(options, on) {
+  const builder = { ...(options.builder || {}) };
+  if (on) builder.priceBy = "items";
+  else delete builder.priceBy;
+  return { ...options, builder };
+}
+
+/** "Price inside a box" of a non-box product (null = none set). */
+export function itemBoxPrice(options) {
+  return normalizeBoxPrice(options?.boxPrice);
+}
+
+export function setItemBoxPrice(options, value) {
+  const next = { ...options };
+  const price = normalizeBoxPrice(value);
+  if (price == null) delete next.boxPrice;
+  else next.boxPrice = price;
+  return next;
 }
 
 /**

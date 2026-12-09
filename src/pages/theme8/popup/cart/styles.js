@@ -16,8 +16,8 @@ background-color: ${props=>props.theme.popupbackgroundColor};
 width: 100%;
 transform: translateY(${props=>props.showPopup=="cart"?"0%":"100%"});
 /* hidden once slid away, so its shadow doesn't show as a band along the bottom of the screen */
-visibility: ${props=>props.showPopup=="cart"?"visible":"hidden"};
-transition: transform 0.8s ease-in-out, visibility 0s linear ${props=>props.showPopup=="cart"?"0s":"0.8s"};
+visibility: ${props=>props.showPopup==="cart"?"visible":"hidden"};
+transition: transform 0.8s ease-in-out, visibility 0s linear ${props=>props.showPopup==="cart"?"0s":"0.8s"};
 border-top-right-radius: 60px;
 border-top-left-radius: 60px;
 box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.2);

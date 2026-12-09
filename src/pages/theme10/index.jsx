@@ -9,7 +9,7 @@ import Builder from "./Builder";
 import ProductSheet from "./ProductSheet";
 import { makeT } from "./i18n";
 import {
-  boxInfo, byPriority, isTrue, listPrice, productImage, productOptions, splitHeadline, stripHtml, todaysHours, unitPrice,
+  boxInfo, boxListPrice, byPriority, isTrue, listPrice, productImage, productOptions, splitHeadline, stripHtml, todaysHours, unitPrice,
 } from "./model";
 import { changelanuage } from "../../redux/restaurant/restaurantActions";
 import { addToCart } from "../../redux/cart/cartActions";
@@ -336,7 +336,8 @@ export default function Theme10() {
     return it ? { img: it.imageUrl, name: LL(it) } : null;
   });
   const rectsOf = (b) => b.info.kinds.map((gid) => b.info.groupOf[gid]?.shape === "rect");
-  const boxPrice = (b) => listPrice(b.p, b.cat, b.info.options).price;
+  const boxPrice = (b) => boxListPrice(b.p, b.cat, b.info).price;
+  const fromTag = (b) => (b.info.byItems ? <span className="from">{t("from")}</span> : null);
   const heroPieces = featured
     ? piecesOf(featured)
     : sections.flatMap((s) => s.rows).map((r) => productImage(r.p)).filter(Boolean).slice(0, 3).map((img) => ({ img, name: "" }));
@@ -399,7 +400,7 @@ export default function Theme10() {
                   <Box pieces={piecesOf(b)} rects={rectsOf(b)} dips={b.info.dips} cls="box--static" t={t} />
                 </div>
                 <div className="boxcard__body">
-                  <div className="boxcard__row"><h3>{L(b.p)}</h3><span className="price">{money(boxPrice(b))}</span></div>
+                  <div className="boxcard__row"><h3>{L(b.p)}</h3><span className="price">{fromTag(b)}{money(boxPrice(b))}</span></div>
                   <span className="boxcard__meta">{boxMeta(b)}</span>
                   {stripHtml(L(b.p, "description")) && <p>{stripHtml(L(b.p, "description"))}</p>}
                   <span className="boxcard__go"><i><I.arrow /></i>{t("buildThis")}</span>
@@ -606,6 +607,7 @@ export default function Theme10() {
             lidText={displayName} closing={closing} toast={toast}
             draft={boxDrafts.current[layer.p.id]} onDraft={(d) => { boxDrafts.current[layer.p.id] = d; }}
             priceOf={(sel) => unitPrice(layer.p, layer.cat, layer.info.options, sel)}
+            fromPrice={boxPrice(layer)}
             onClose={closeLayer}
             onAdd={({ selection, qty, unit }) => {
               if (!canOrder || isTrue(layer.p.out_of_stock) || isTrue(layer.p.coming_soon) || isCategoryComingSoon(layer.cat)) {
@@ -641,7 +643,7 @@ export default function Theme10() {
                   }}>
                     {img ? <img src={img} alt="" /> : <span />}
                     <span><b>{L(entry.p)}</b><span>{L(entry.cat, "category")}</span></span>
-                    <span className="price">{money(entry.info ? boxPrice(entry) : listPrice(entry.p, entry.cat, entry.options).price)}</span>
+                    <span className="price">{entry.info && fromTag(entry)}{money(entry.info ? boxPrice(entry) : listPrice(entry.p, entry.cat, entry.options).price)}</span>
                   </button>
                 );
               })}

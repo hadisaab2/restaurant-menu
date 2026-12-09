@@ -7,7 +7,7 @@
  * category, so the box always shows that category's current pizzas.
  */
 import { resolveCustomerForm } from "../../product-options/resolveOptions";
-import { materializeLinkedGroups } from "../../product-options/linkedGroups";
+import { isPricedByItems, materializeLinkedGroups } from "../../product-options/linkedGroups";
 import { computeUnitPrice, sizeListPrice } from "../../product-options/pricing";
 import { getImageUrl } from "../../utilities/imageUrl";
 import { isComingSoonFlag } from "../../utilities/comingSoon";
@@ -79,7 +79,23 @@ export function boxInfo(p, cat, categories) {
     // Dip cups always served in the box (not a choice).
     dips: Math.min(6, Math.max(0, Math.floor(Number(options.builder.dips) || 0))),
     addons: full.addons || [],
+    // The box costs its own price + what goes in it (each item's "price inside a box").
+    byItems: isPricedByItems(options),
   };
+}
+
+/**
+ * Card / hero price of a box. A fixed box shows its price; a box priced by
+ * its contents shows "from": its price + the cheapest item in every spot.
+ */
+export function boxListPrice(p, cat, info) {
+  if (!info.byItems) return { ...listPrice(p, cat, info.options), from: false };
+  const cheapest = info.kinds.reduce((sum, gid) => {
+    const prices = (info.groupOf[gid]?.items || []).map((it) => Number(it.priceModifier) || 0);
+    return sum + (prices.length ? Math.min(...prices) : 0);
+  }, parseFloat(p.en_price) || 0);
+  const pct = discountOf(p, cat);
+  return { before: cheapest, price: applyDiscount(cheapest, pct), from: true, pct };
 }
 
 /** Cart selection for a box: spot picks are counted per group, plus extras. */

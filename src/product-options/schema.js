@@ -36,6 +36,13 @@ export const PRODUCT_OPTIONS_VERSION = 2;
 
 export const BUILDER_KINDS = ["burger", "pizza", "drink", "crepe", "box", "generic"];
 
+/** A price ≥ 0, or null when empty / invalid. */
+export function normalizeBoxPrice(value) {
+  if (value === "" || value == null) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+
 const positiveInt = (value) => (Number(value) > 0 ? Math.floor(Number(value)) : null);
 
 /** Valid `source` or null. */
@@ -121,6 +128,9 @@ export function ensureOptionIds(options) {
       return group;
     });
   }
+  // Price of this item when a customer puts it in a box priced by its contents (template 10).
+  const boxPrice = normalizeBoxPrice(options.boxPrice);
+  if (boxPrice != null) next.boxPrice = boxPrice;
   if (options.builder && typeof options.builder === "object") {
     next.builder = {
       ...options.builder,

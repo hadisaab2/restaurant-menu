@@ -24,7 +24,7 @@ const useDesktop = () => {
  */
 export default function Builder({
   product, info, isAr, t, money, productById, lidText, closing,
-  priceOf, onClose, onAdd, toast, draft, onDraft,
+  priceOf, fromPrice, onClose, onAdd, toast, draft, onDraft,
 }) {
   const desktop = useDesktop();
   const rootRef = useRef(null);
@@ -259,7 +259,7 @@ export default function Builder({
         <div className="bd-side">
           <div className="bd-top" style={order(0)}>
             <button className="icon-btn" type="button" onClick={onClose} aria-label={t("close")}><I.x /></button>
-            <div className="bd-top__title"><h2>{name}</h2><span>{money(unit)} · {meta}</span></div>
+            <div className="bd-top__title"><h2>{name}</h2><span>{info.byItems && filled < kinds.length ? <>{t("from")} {money(fromPrice)}</> : money(unit)} · {meta}</span></div>
           </div>
           <div className="bd-scroll" ref={scrollRef} style={order(2)} onScroll={(e) => setStuck(e.currentTarget.scrollTop > 4)}>
             <div className="bd-main">
@@ -273,7 +273,7 @@ export default function Builder({
                       {groupIds.length > 1 ? t("choose", { kind: LL(g) }) : t("chooseFlavours")}
                       <span className="label">{(g.items || []).some((it) => (Number(it.maxQty) || 1) > 1) ? t("repeatsOk") : t("flavourRule")}</span>
                     </h3>
-                    <div className="flavours">
+                    <div className={`flavours ${g.shape === "rect" ? "flavours--long" : "flavours--grid"}`}>
                       {(g.items || []).map((it) => {
                         const id = String(it.id);
                         const count = slots.filter((s, j) => s === id && kinds[j] === gid).length;
@@ -303,6 +303,7 @@ export default function Builder({
                                 {itDesc && <span className="flv__desc">{itDesc}</span>}
                                 {locked
                                   ? <span className="flv__lock">{t("inBox")}</span>
+                                  : info.byItems ? <span className="flv__price">{money(extra)}</span>
                                   : extra ? <span className="flv__price is-extra">+{money(extra)}</span> : null}
                               </span>
                             </button>
@@ -372,7 +373,7 @@ export default function Builder({
               <span className="label">{qty === 1 ? t("box") : t("boxesWord")}</span>
             </div>
             <button className="btn" type="button" disabled={!complete} onClick={add}>
-              <span>{footLabel}</span><span className="sep" aria-hidden="true" /><span className="price">{money(unit * qty)}</span>
+              <span>{footLabel}</span><span className="sep" aria-hidden="true" /><span className="price">{info.byItems && filled === 0 ? <>{t("from")} {money(fromPrice * qty)}</> : money(unit * qty)}</span>
             </button>
           </div>
         </div>

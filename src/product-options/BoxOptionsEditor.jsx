@@ -38,7 +38,12 @@ import {
   updateBoxPart,
   boxDips,
   setBoxDips,
+  boxPricedByItems,
+  setBoxPricedByItems,
+  itemBoxPrice,
+  setItemBoxPrice,
 } from "./boxEditing";
+import { boxPriceOf } from "./linkedGroups";
 
 const BOX_TEMPLATE_ID = 10;
 
@@ -56,7 +61,7 @@ function useCategoryProducts(categoryId) {
 const catName = (c, isAr) => (isAr ? c.ar_category || c.en_category : c.en_category || c.ar_category) || `#${c.id}`;
 const prodName = (p, isAr) => (isAr ? p.ar_name || p.en_name : p.en_name || p.ar_name) || `#${p.id}`;
 
-function BoxPart({ part, index, canRemove, categories, ownCategoryId, isAr, onPatch, onRemove }) {
+function BoxPart({ part, index, canRemove, categories, ownCategoryId, isAr, byItems, onPatch, onRemove }) {
   const categoryId = part.source?.categoryId || "";
   const { data, isLoading } = useCategoryProducts(categoryId);
   const products = Array.isArray(data) ? data.filter((p) => !p.is_deleted) : [];
@@ -126,9 +131,19 @@ function BoxPart({ part, index, canRemove, categories, ownCategoryId, isAr, onPa
       {categoryId !== "" && !isLoading && (
         <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
           {shown.length
-            ? `${isAr ? "يختار الزبون من" : "Customers choose from"}: ${shown.map((p) => prodName(p, isAr)).join(", ")}`
+            ? `${isAr ? "يختار الزبون من" : "Customers choose from"}: ${shown.map((p) => {
+              const price = boxPriceOf(p);
+              return byItems ? `${prodName(p, isAr)} (${price == null ? (isAr ? "بدون سعر" : "no box price") : price})` : prodName(p, isAr);
+            }).join(", ")}`
             : isAr ? "لا توجد منتجات ظاهرة في هذه الفئة." : "This category has no visible products yet."}
         </Typography>
+      )}
+      {byItems && !isLoading && shown.some((p) => boxPriceOf(p) == null) && (
+        <Alert severity="warning" sx={{ mt: 1 }}>
+          {isAr
+            ? "بعض المنتجات بدون \"السعر داخل العلبة\"، فتُحسب مجاناً. أضفه من خيارات كل منتج."
+            : "Some products have no \"Price inside a box\", so they count as free. Set it in each product's options."}
+        </Alert>
       )}
     </Box>
   );
@@ -198,6 +213,7 @@ export default function BoxOptionsEditor({ options, onChange, categories = [], o
   const isBox = isBoxProduct(options);
   const onBoxTheme = Number(templateId) === BOX_TEMPLATE_ID;
   if (!onBoxTheme && !isBox) return null;
+  const byItems = boxPricedByItems(options);
 
   const parts = boxParts(options);
   const extras = boxExtras(options);
@@ -211,8 +227,8 @@ export default function BoxOptionsEditor({ options, onChange, categories = [], o
           <Typography fontWeight={600} variant="subtitle1">{isAr ? "اصنع علبتك" : "Build your box"}</Typography>
           <Typography variant="caption" color="text.secondary" display="block">
             {isAr
-              ? "الزبون يملأ العلبة بمنتجات من فئة أخرى. سعر العلبة هو سعر المنتج."
-              : "Customers fill the box with products from another category. The box price is this product's price."}
+              ? `الزبون يملأ العلبة بمنتجات من فئة أخرى. ${byItems ? "سعر العلبة = سعر المنتج + مجموع ما بداخلها." : "سعر العلبة هو سعر المنتج."}`
+              : `Customers fill the box with products from another category. ${byItems ? "Box price = this product's price + the sum of what's inside." : "The box price is this product's price."}`}
           </Typography>
         </Box>
         <FormControlLabel
@@ -229,8 +245,36 @@ export default function BoxOptionsEditor({ options, onChange, categories = [], o
         </Alert>
       )}
 
+      {!isBox && onBoxTheme && (
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} sx={{ mt: 1.5 }}>
+          <TextField size="small" type="number" sx={{ width: 200 }} label={isAr ? "السعر داخل العلبة" : "Price inside a box"}
+            inputProps={{ min: 0, step: "0.01" }} value={itemBoxPrice(options) ?? ""}
+            onChange={(e) => onChange(setItemBoxPrice(options, e.target.value))} />
+          <Typography variant="caption" color="text.secondary">
+            {isAr
+              ? "يُستعمل عندما يختار الزبون هذا المنتج داخل علبة سعرها حسب محتواها (مثلاً ميني بيتزا). اتركه فارغاً إن لم يكن يدخل في علبة."
+              : "Used when a customer picks this item inside a box priced by what's inside (e.g. a mini pizza). Leave empty if it never goes in a box."}
+          </Typography>
+        </Stack>
+      )}
+
       {isBox && (
         <Stack spacing={1.5} sx={{ mt: 2 }}>
+          <Box>
+            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.75 }}>{isAr ? "سعر العلبة" : "Box price"}</Typography>
+            <ToggleButtonGroup size="small" exclusive value={byItems ? "items" : "fixed"}
+              onChange={(_, v) => v && onChange(setBoxPricedByItems(options, v === "items"))} aria-label="box price">
+              <ToggleButton value="fixed" sx={{ textTransform: "none" }}>{isAr ? "سعر ثابت (سعر المنتج)" : "Fixed (this product's price)"}</ToggleButton>
+              <ToggleButton value="items" sx={{ textTransform: "none" }}>{isAr ? "حسب ما بداخلها" : "Sum of what's inside"}</ToggleButton>
+            </ToggleButtonGroup>
+            {byItems && (
+              <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75 }}>
+                {isAr
+                  ? "كل منتج يُحسب بـ\"السعر داخل العلبة\" المحدد في خياراته. سعر هذا المنتج يُضاف كرسم ثابت (ضع ٠ إن لم يكن هناك رسم)."
+                  : "Each item counts at the \"Price inside a box\" set in its own options. This product's price is added as a fixed fee (set it to 0 for none)."}
+              </Typography>
+            )}
+          </Box>
           {parts.map((part, i) => (
             <BoxPart
               key={part.id}
@@ -240,6 +284,7 @@ export default function BoxOptionsEditor({ options, onChange, categories = [], o
               categories={categories}
               ownCategoryId={ownCategoryId}
               isAr={isAr}
+              byItems={byItems}
               onPatch={(patch) => onChange(updateBoxPart(options, part.id, patch))}
               onRemove={() => onChange(removeBoxPart(options, part.id))}
             />

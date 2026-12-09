@@ -1,5 +1,6 @@
 import { getImageUrl } from "../utilities/imageUrl";
 import { isComingSoonFlag, findCategoryById } from "../utilities/comingSoon";
+import { normalizeBoxPrice } from "./schema";
 
 /**
  * Box groups linked to a category (`group.source.categoryId`, template 10
@@ -36,14 +37,32 @@ function coverImage(product) {
   return cover?.url ? getImageUrl(cover.url) : "";
 }
 
-/** A category's product as a group item. Linked items are included in the box price. */
-export function productToGroupItem(product, group) {
+/** True when the box costs the sum of what's inside (each item's "price inside a box"). */
+export function isPricedByItems(options) {
+  return options?.builder?.priceBy === "items";
+}
+
+/** A product's "price inside a box" (its own options' `boxPrice`), or null when it has none. */
+export function boxPriceOf(product) {
+  let raw = product?.form_json;
+  if (!raw) return null;
+  if (typeof raw === "string") {
+    try { raw = JSON.parse(raw); } catch { return null; }
+  }
+  return raw && typeof raw === "object" ? normalizeBoxPrice(raw.boxPrice) : null;
+}
+
+/**
+ * A category's product as a group item. In a fixed-price box the item is
+ * included (0); in a box priced by its contents it costs its box price.
+ */
+export function productToGroupItem(product, group, byItems = false) {
   return {
     id: String(product.id),
     productId: product.id,
     labelEn: String(product.en_name ?? ""),
     labelAr: String(product.ar_name ?? ""),
-    priceModifier: 0,
+    priceModifier: byItems ? boxPriceOf(product) ?? 0 : 0,
     maxQty: Math.max(1, Number(group.count) || Number(group.max) || 1),
     imageUrl: coverImage(product),
   };
@@ -65,6 +84,7 @@ export function hasLinkedGroups(options) {
  */
 export function materializeLinkedGroups(options, categories) {
   if (!hasLinkedGroups(options)) return options;
+  const byItems = isPricedByItems(options);
   return {
     ...options,
     groups: options.groups.map((group) => {
@@ -72,7 +92,7 @@ export function materializeLinkedGroups(options, categories) {
       const category = findCategoryById(categories, group.source.categoryId);
       return {
         ...group,
-        items: linkableProducts(category, group.source.exclude).map((p) => productToGroupItem(p, group)),
+        items: linkableProducts(category, group.source.exclude).map((p) => productToGroupItem(p, group, byItems)),
       };
     }),
   };
