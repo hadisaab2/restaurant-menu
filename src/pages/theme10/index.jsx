@@ -337,11 +337,13 @@ export default function Theme10() {
   });
   const rectsOf = (b) => b.info.kinds.map((gid) => b.info.groupOf[gid]?.shape === "rect");
   const boxPrice = (b) => boxListPrice(b.p, b.cat, b.info).price;
-  const fromTag = (b) => (b.info.byItems ? <span className="from">{t("from")}</span> : null);
+  // a box priced by what's inside has no price of its own: it shows one only once the customer picks
+  const boxPriceTag = (b) => (b.info.byItems ? null : <span className="price">{money(boxPrice(b))}</span>);
   const heroPieces = featured
     ? piecesOf(featured)
     : sections.flatMap((s) => s.rows).map((r) => productImage(r.p)).filter(Boolean).slice(0, 3).map((img) => ({ img, name: "" }));
-  const minBox = allBoxes.length ? Math.min(...allBoxes.map(boxPrice)) : null;
+  const fixedBoxes = allBoxes.filter((b) => !b.info.byItems);
+  const minBox = fixedBoxes.length ? Math.min(...fixedBoxes.map(boxPrice)) : null;
   const flavourCount = featured ? (featured.info.slotGroups[0]?.items || []).length : 0;
   const boxMeta = (b) => [...b.info.slotGroups.map((g) => `${g.count || 1} ${LL(g)}`), b.info.dips > 0 && t("dipsN", { n: b.info.dips })].filter(Boolean).join(" + ");
   const firstSection = sections.find((s) => !s.boxes.length) || sections[0];
@@ -400,7 +402,7 @@ export default function Theme10() {
                   <Box pieces={piecesOf(b)} rects={rectsOf(b)} dips={b.info.dips} cls="box--static" t={t} />
                 </div>
                 <div className="boxcard__body">
-                  <div className="boxcard__row"><h3>{L(b.p)}</h3><span className="price">{fromTag(b)}{money(boxPrice(b))}</span></div>
+                  <div className="boxcard__row"><h3>{L(b.p)}</h3>{boxPriceTag(b)}</div>
                   <span className="boxcard__meta">{boxMeta(b)}</span>
                   {stripHtml(L(b.p, "description")) && <p>{stripHtml(L(b.p, "description"))}</p>}
                   <span className="boxcard__go"><i><I.arrow /></i>{t("buildThis")}</span>
@@ -463,7 +465,7 @@ export default function Theme10() {
                 <div className="hero__btns">
                   {featured && (
                     <button className="btn" type="button" onClick={() => openProduct(featured)}>
-                      {t("build")} <span className="sep" aria-hidden="true" /><span className="price">{t("from")} {money(boxPrice(featured))}</span>
+                      {t("build")}{!featured.info.byItems && <><span className="sep" aria-hidden="true" /><span className="price">{t("from")} {money(boxPrice(featured))}</span></>}
                     </button>
                   )}
                   {firstSection && (
@@ -607,7 +609,6 @@ export default function Theme10() {
             lidText={displayName} closing={closing} toast={toast}
             draft={boxDrafts.current[layer.p.id]} onDraft={(d) => { boxDrafts.current[layer.p.id] = d; }}
             priceOf={(sel) => unitPrice(layer.p, layer.cat, layer.info.options, sel)}
-            fromPrice={boxPrice(layer)}
             onClose={closeLayer}
             onAdd={({ selection, qty, unit }) => {
               if (!canOrder || isTrue(layer.p.out_of_stock) || isTrue(layer.p.coming_soon) || isCategoryComingSoon(layer.cat)) {
@@ -643,7 +644,7 @@ export default function Theme10() {
                   }}>
                     {img ? <img src={img} alt="" /> : <span />}
                     <span><b>{L(entry.p)}</b><span>{L(entry.cat, "category")}</span></span>
-                    <span className="price">{entry.info && fromTag(entry)}{money(entry.info ? boxPrice(entry) : listPrice(entry.p, entry.cat, entry.options).price)}</span>
+                    {entry.info ? boxPriceTag(entry) : <span className="price">{money(listPrice(entry.p, entry.cat, entry.options).price)}</span>}
                   </button>
                 );
               })}

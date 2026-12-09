@@ -172,22 +172,25 @@
 @media (max-width: 759px) {
   .t10 .footer__fine { flex-direction: column; justify-content: center; gap: 10px; text-align: center; }
 }
-/* builder: round pieces (pizzas) three to a row — photo on top, name, then price; long pieces keep the wide card */
-.t10 .flavours--grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* builder: pizzas and panuozzi four to a row — photo on top, name, then price */
+.t10 .flavours--grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .t10 .flavours--grid .flv {
   grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; align-items: start;
-  gap: 6px; min-height: 0; padding: 10px 6px 12px; text-align: center;
+  gap: 5px; min-height: 0; padding: 8px 4px 10px; text-align: center;
 }
-.t10[dir="rtl"] .flavours--grid .flv { padding: 10px 6px 12px; }
-.t10 .flavours--grid .flv.is-picked { padding-inline-end: 6px; }
-.t10 .flavours--grid .flv > img, .t10 .flavours--grid .flv > span:first-child { width: 68%; max-width: 76px; height: auto; aspect-ratio: 1; justify-self: center; }
+.t10[dir="rtl"] .flavours--grid .flv { padding: 8px 4px 10px; }
+.t10 .flavours--grid .flv.is-picked { padding-inline-end: 4px; }
+.t10 .flavours--grid .flv > img, .t10 .flavours--grid .flv > span:first-child { width: 72%; max-width: 76px; height: auto; aspect-ratio: 1; justify-self: center; }
+.t10 .flavours--grid .flv--pn > img, .t10 .flavours--grid .flv--pn > span:first-child { width: 90%; max-width: 96px; aspect-ratio: 4 / 3; border-radius: 8px; }
 .t10 .flavours--grid .flv > span:last-child { min-width: 0; width: 100%; }
-.t10 .flavours--grid .flv__name { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.t10 .flavours--grid .flv__name { display: block; font-size: 12px; line-height: 1.2; overflow-wrap: anywhere; }
 .t10 .flavours--grid .flv__desc { display: none; }
-.t10 .flavours--grid .flv__price, .t10 .flavours--grid .flv__lock { margin-top: 2px; }
-.t10 .flavours--grid .flv__count { top: 6px; inset-inline-start: 6px; }
-.t10 .flavours--grid .flv__minus { top: 4px; bottom: auto; inset-inline-end: 4px; width: 28px; height: 28px; }
+.t10 .flavours--grid .flv__price, .t10 .flavours--grid .flv__lock { margin-top: 2px; font-size: 12px; }
+.t10 .flavours--grid .flv__count { top: 4px; inset-inline-start: 4px; }
+.t10 .flavours--grid .flv__minus { top: 3px; bottom: auto; inset-inline-end: 3px; width: 24px; height: 24px; }
 @media (min-width: 900px) {
   .t10 .flavours--grid { gap: 10px; }
+  .t10 .flavours--grid .flv { padding: 10px 6px 12px; }
+  .t10 .flavours--grid .flv__name { font-size: 13px; }
   .t10 .flavours--grid .flv__desc { display: -webkit-box; font-size: 11px; }
 }
