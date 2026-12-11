@@ -51,7 +51,7 @@ export const TopBar = styled.div`
   align-items: center;
   justify-content: space-between;
   width: 92%;
-  flex-direction: ${(props) => (props.isRtl ? "row-reverse" : "row")};
+  flex-direction: row;
 `;
 
 export const MenuIconBtn = styled.button`

@@ -18,6 +18,8 @@ export const PRODUCT_OPTIONS_VERSION = 2;
  *   + 1× Pepperoni = 3). Repeats are allowed up to `count`.
  * - `source`: the group's items are the products of a category instead of its
  *   own `items` list (see linkedGroups.js). `exclude` hides some products.
+ * - `source.also`: [{ categoryId, shape? }] more categories for the same spots
+ *   (a spot that takes a pizza or a panuozzo); `shape` is that category's shape.
  * - `shape: "rect"`: the box draws this group's spots as rectangles (a
  *   sandwich such as a panuozzo) instead of round pizza wells.
  * @typedef {{ categoryId: number, exclude?: number[] }} GroupSource
@@ -53,7 +55,15 @@ export function normalizeGroupSource(source) {
   const exclude = Array.isArray(source.exclude)
     ? [...new Set(source.exclude.map(positiveInt).filter(Boolean))]
     : [];
-  return exclude.length ? { categoryId, exclude } : { categoryId };
+  const out = exclude.length ? { categoryId, exclude } : { categoryId };
+  // More categories the same spots take choices from (a spot for a pizza OR a panuozzo).
+  const seen = new Set([categoryId]);
+  const also = (Array.isArray(source.also) ? source.also : [])
+    .map((a) => ({ categoryId: positiveInt(a?.categoryId), shape: a?.shape === "rect" ? "rect" : undefined }))
+    .filter((a) => a.categoryId && !seen.has(a.categoryId) && seen.add(a.categoryId))
+    .map((a) => (a.shape ? a : { categoryId: a.categoryId }));
+  if (also.length) out.also = also;
+  return out;
 }
 
 export function emptyOptions() {

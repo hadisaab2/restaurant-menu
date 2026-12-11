@@ -120,7 +120,8 @@ export const CategoryName = styled.span`
 export const ArrowIcon = styled(MdOutlineChevronRight)`
   position: absolute;
   font-size: 22px;
-  right: 0px;
+  inset-inline-end: 0px;
+[dir="rtl"] & { transform: scaleX(-1); }
   color: ${(props) => props.theme.textColor};
   opacity: 0.6;
   cursor: pointer;

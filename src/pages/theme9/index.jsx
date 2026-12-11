@@ -7,6 +7,7 @@ import * as S from "./styles";
 import MacrosStrip from "../../product-macros/MacrosStrip";
 import { isProductComingSoon, isCategoryComingSoon, useProductComingSoon, comingSoonText } from "../../utilities/comingSoon";
 import { ComingSoonBadge, ComingSoonEmptyState } from "../../components/ComingSoon";
+import { getCurrencySymbol } from "../../utilities/getCurrencySymbol";
 
 const CHECK_SVG = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>;
 const CHEV_SVG = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>;
@@ -88,7 +89,7 @@ export default function Theme9() {
   const statItems = restaurant.statItems || [];
 
   const currency = restaurant.currency || "USD";
-  const sym = currency === "USD" ? "$" : currency === "LBP" ? "LBP " : currency;
+  const sym = currency === "USD" ? "$" : currency === "LBP" ? "LBP " : getCurrencySymbol(currency);
   const formatPrice = (p) => p == null ? "" : `${sym}${parseFloat(p).toFixed(2).replace(/\.00$/, "")}`;
 
   const featured = allProducts.filter((p) => p.featured || p.is_best_seller);
@@ -237,7 +238,7 @@ export default function Theme9() {
                       </S.CatIcon>
                       <S.CatName>{loc(c.en_category, c.ar_category)}</S.CatName>
                       {isCategoryComingSoon(c) && <ComingSoonBadge lang={lang} style={{ margin: "4px 0" }} />}
-                      <S.CatCount>{count} {count === 1 ? "service" : "services"}</S.CatCount>
+                      <S.CatCount>{count} {isAr ? (count === 1 ? "خدمة" : "خدمات") : count === 1 ? "service" : "services"}</S.CatCount>
                     </S.CatCard>
                   );
                 })}

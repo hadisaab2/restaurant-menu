@@ -82,7 +82,7 @@ export const T1TextContainer = styled.div`
   flex-direction: column;
   text-align: ${(p) => (p.$en ? "left" : "right")};
   position: relative;
-  align-items: ${(p) => (p.$en ? "flex-start" : "flex-end")};
+  align-items: flex-start;
   gap: 4px;
   min-height: 52px;
   margin-top: 4px;
@@ -124,7 +124,7 @@ export const T1PlateName = styled.span`
 export const T1PriceAndActionsRow = styled.div`
   width: 100%;
   display: flex;
-  flex-direction: ${(p) => (p.$en ? "row" : "row-reverse")};
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -140,7 +140,7 @@ export const T1PriceBlock = styled.div`
   flex-wrap: wrap;
   gap: 4px;
   align-items: center;
-  justify-content: ${(p) => (p.$en ? "flex-start" : "flex-end")};
+  justify-content: flex-start;
 `;
 
 export const T1PriceRow = styled.div`
@@ -235,12 +235,6 @@ export const SplitRoot = styled.div`
   min-height: calc(100vh - 120px);
   max-width: 100%;
   background: ${(p) => p.theme.backgroundColor || "#f8f9fa"};
-  ${(p) =>
-    p.$isRtl
-      ? `
-    flex-direction: row-reverse;
-  `
-      : ""}
 `;
 
 export const SidebarWrap = styled.aside`
@@ -290,7 +284,7 @@ export const CatItem = styled.button`
     p.$active
       ? `${p.theme.mainColor || "#2563eb"}18`
       : "transparent"};
-  border-left: ${(p) =>
+  border-inline-start: ${(p) =>
     p.$active
       ? `3px solid ${p.theme.mainColor || "#2563eb"}`
       : "3px solid transparent"};
@@ -423,7 +417,7 @@ export const CardBadgeRow = styled.div`
   flex-wrap: wrap;
   gap: 4px;
   max-width: 70%;
-  justify-content: ${(p) => (p.$isRtl ? "flex-start" : "flex-end")};
+  justify-content: flex-end;
   z-index: 2;
 `;
 
@@ -477,7 +471,7 @@ export const CardPriceRow = styled.div`
   gap: 8px;
   margin-top: auto;
   flex-wrap: wrap;
-  flex-direction: ${(p) => (p.$isRtl ? "row-reverse" : "row")};
+  flex-direction: row;
 `;
 
 export const PriceBlock = styled.div`

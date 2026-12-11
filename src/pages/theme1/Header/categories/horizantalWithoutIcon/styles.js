@@ -52,7 +52,7 @@ export const CarouselItem = styled.div`
   white-space: nowrap; /* Prevent wrapping of text */
   flex-shrink: 0; /* Prevent shrinking of the item */
   height: 100%;
-  margin-left: ${props=>props.index!=0 && "8px"};
+  margin-inline-start: ${props=>props.index!=0 && "8px"};
 
 `;
 
@@ -122,6 +122,7 @@ export const CategoryName = styled.span`
 export const ArrowIcon = styled(MdOutlineChevronRight)`
 position: absolute;
 font-size: 22px;
-right: 0px;
+inset-inline-end: 0px;
+[dir="rtl"] & { transform: scaleX(-1); }
 color:${props => props.theme.textColor};
 `;

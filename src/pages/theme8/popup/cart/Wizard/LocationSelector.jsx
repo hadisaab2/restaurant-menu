@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useTheme } from "styled-components";
 import { FaMapMarkerAlt, FaCrosshairs } from "react-icons/fa";
 import MapPicker from "../../../../../components/MapPicker";
+import { wizardText } from "../../../../../components/cartWizard/wizardText";
 import {
   LocationContainer,
   LocationButton,
@@ -40,16 +41,18 @@ export default function LocationSelector({
     onLocationSelect={onLocationSelect}
     selectedLocation={selectedLocation}
     hasError={hasError}
+    activeLanguage={activeLanguage}
   />;
 }
 
-function FallbackLocationSelector({ onLocationSelect, selectedLocation, hasError }) {
+function FallbackLocationSelector({ onLocationSelect, selectedLocation, hasError, activeLanguage }) {
+  const t = wizardText(activeLanguage).location;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
-      setError("Geolocation is not supported by your browser");
+      setError(t.unsupported);
       return;
     }
 
@@ -68,7 +71,7 @@ function FallbackLocationSelector({ onLocationSelect, selectedLocation, hasError
         setIsLoading(false);
       },
       () => {
-        setError("Unable to retrieve your location. Please try again.");
+        setError(t.failed);
         setIsLoading(false);
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -94,7 +97,7 @@ function FallbackLocationSelector({ onLocationSelect, selectedLocation, hasError
         variant="current"
       >
         <FaCrosshairs />
-        {isLoading ? "Getting Location..." : "Use Current Location"}
+        {isLoading ? t.locating : t.useCurrent}
       </LocationButton>
 
       <LocationButton
@@ -103,12 +106,12 @@ function FallbackLocationSelector({ onLocationSelect, selectedLocation, hasError
         variant="select"
       >
         <FaMapMarkerAlt />
-        {selectedLocation ? "View on Map" : "Select on Map"}
+        {selectedLocation ? t.view : t.select}
       </LocationButton>
 
       {selectedLocation && (
         <LocationDisplay>
-          <LocationText>Selected Location:</LocationText>
+          <LocationText>{t.selected}</LocationText>
           <LocationCoordinates>
             {selectedLocation.address || `${selectedLocation.latitude}, ${selectedLocation.longitude}`}
           </LocationCoordinates>
@@ -118,7 +121,7 @@ function FallbackLocationSelector({ onLocationSelect, selectedLocation, hasError
               target="_blank"
               rel="noopener noreferrer"
             >
-              Open in Google Maps
+              {t.openMaps}
             </MapLink>
           )}
         </LocationDisplay>
@@ -126,7 +129,7 @@ function FallbackLocationSelector({ onLocationSelect, selectedLocation, hasError
 
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {hasError && !selectedLocation && (
-        <ErrorMessage>Please select a location</ErrorMessage>
+        <ErrorMessage>{t.required}</ErrorMessage>
       )}
     </LocationContainer>
   );

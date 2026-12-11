@@ -56,7 +56,7 @@ justify-content: center;
 flex-direction: column;
 text-align: ${props=>props.activeLanuguage=="en"?"left":"right"};
 position: relative;
-align-items: ${props=>props.activeLanuguage=="en"?"flex-start":"flex-end"};
+align-items: flex-start;
 gap:5px;
 height: 10vh;
 margin-top: 5px;
@@ -81,9 +81,9 @@ display: -webkit-box;
 
 export const PriceContainer = styled.div`
   display: flex;
-  flex-direction: ${(props) => (props.$isRtl ? "row-reverse" : "row")};
+  flex-direction: row;
   gap: 5px;
-  justify-content: ${(props) => (props.$isRtl ? "flex-end" : "flex-start")};
+  justify-content: flex-start;
   text-align: ${(props) => (props.$isRtl ? "right" : "left")};
 `;
 

@@ -8,7 +8,7 @@ export const ReviewContainer = styled.div`
   gap: 20px;
   max-height: 440px;
   overflow-y: auto;
-  padding-right: 5px;
+  padding-inline-end: 5px;
   
   &::-webkit-scrollbar {
     width: 6px;
@@ -58,7 +58,7 @@ export const ReviewLabel = styled.div`
 export const ReviewValue = styled.div`
   font-size: 13px;
   color: ${(props) => props.theme.popupTextColor || "#00112b"};
-  text-align: right;
+  text-align: end;
   flex: 1;
   word-break: break-word;
 `;
@@ -99,6 +99,6 @@ export const TotalValue = styled.div`
   font-size: 18px;
   font-weight: 700;
   color: ${(props) => props.theme.mainColor || props.theme.maincolor || "#007bff"};
-  text-align: right;
+  text-align: end;
 `;
 

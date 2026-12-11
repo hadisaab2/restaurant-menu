@@ -68,6 +68,7 @@ function BoxPart({ part, index, canRemove, categories, ownCategoryId, isAr, byIt
   const excluded = new Set((part.source?.exclude || []).map(String));
   const choosable = categories.filter((c) => String(c.id) !== String(ownCategoryId));
   const shown = products.filter((p) => !excluded.has(String(p.id)) && !p.hide);
+  const also = part.source?.also || [];
 
   return (
     <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: "action.hover", border: "1px solid", borderColor: "divider" }}>
@@ -127,6 +128,43 @@ function BoxPart({ part, index, canRemove, categories, ownCategoryId, isAr, byIt
             )}
           />
         </Grid>
+        {categoryId !== "" && (
+          <Grid item xs={12}>
+            <Autocomplete
+              multiple size="small"
+              options={choosable.filter((c) => String(c.id) !== String(categoryId))}
+              getOptionLabel={(c) => catName(c, isAr)}
+              isOptionEqualToValue={(a, b) => String(a.id) === String(b.id)}
+              value={also.map((a) => choosable.find((c) => String(c.id) === String(a.categoryId))).filter(Boolean)}
+              onChange={(_, list) => onPatch({
+                also: list.map((c) => also.find((a) => String(a.categoryId) === String(c.id)) || { categoryId: Number(c.id) }),
+              })}
+              renderInput={(params) => (
+                <TextField {...params}
+                  label={isAr ? "أيضاً من فئات أخرى (اختياري)" : "Also from other categories (optional)"}
+                  helperText={isAr
+                    ? "كل مكان في العلبة يقبل منتجاً من أي من هذه الفئات، مثلاً بيتزا أو بانوزو."
+                    : "Each spot takes a product from any of these categories, e.g. a pizza or a panuozzo."} />
+              )}
+            />
+            {also.map((a) => {
+              const c = choosable.find((x) => String(x.id) === String(a.categoryId));
+              return (
+                <Stack key={a.categoryId} direction="row" alignItems="center" spacing={1} sx={{ mt: 1 }}>
+                  <Typography variant="body2" sx={{ minWidth: 120 }}>{c ? catName(c, isAr) : `#${a.categoryId}`}</Typography>
+                  <ToggleButtonGroup size="small" exclusive value={a.shape === "rect" ? "rect" : "round"}
+                    onChange={(_, v) => v && onPatch({
+                      also: also.map((x) => (x === a ? (v === "rect" ? { categoryId: x.categoryId, shape: "rect" } : { categoryId: x.categoryId }) : x)),
+                    })}
+                    aria-label="shape in the box">
+                    <ToggleButton value="round" sx={{ textTransform: "none" }}>{isAr ? "دائري" : "Round"}</ToggleButton>
+                    <ToggleButton value="rect" sx={{ textTransform: "none" }}>{isAr ? "طويل" : "Long"}</ToggleButton>
+                  </ToggleButtonGroup>
+                </Stack>
+              );
+            })}
+          </Grid>
+        )}
       </Grid>
       {categoryId !== "" && !isLoading && (
         <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>

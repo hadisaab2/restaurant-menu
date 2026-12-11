@@ -119,10 +119,13 @@ export default function CartPopup({
     return types;
   }, [features, activeLanguage]);
 
-  // Auto-select if only one type
-  useState(() => {
-    if (orderTypes.length === 1) setOrderType(orderTypes[0].key);
-  });
+  // Start on Delivery when it's offered (otherwise the only type on offer, if just one)
+  useEffect(() => {
+    if (orderType || !orderTypes.length) return;
+    const delivery = orderTypes.find((t) => t.key === "Delivery");
+    if (delivery) setOrderType("Delivery");
+    else if (orderTypes.length === 1) setOrderType(orderTypes[0].key);
+  }, [orderTypes, orderType]);
 
   const whatsappNumber = restaurant?.branches?.[0]?.whatsapp_number || "";
 

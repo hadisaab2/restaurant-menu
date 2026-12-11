@@ -53,10 +53,24 @@ export function boxPriceOf(product) {
 }
 
 /**
+ * The categories a linked group takes its choices from: its own
+ * `source.categoryId`, then any `source.also` ([{ categoryId, shape }]) — one
+ * box spot that can hold a pizza or a panuozzo. Each comes with the shape its
+ * products take in the box (the group's own shape for the main category).
+ */
+export function sourceCategories(group) {
+  const src = group?.source;
+  if (!src?.categoryId) return [];
+  const extra = (Array.isArray(src.also) ? src.also : []).filter((a) => a && a.categoryId);
+  return [{ categoryId: src.categoryId, shape: group.shape }, ...extra.map((a) => ({ categoryId: a.categoryId, shape: a.shape }))];
+}
+
+/**
  * A category's product as a group item. In a fixed-price box the item is
  * included (0); in a box priced by its contents it costs its box price.
+ * `shape` ("rect" for a panuozzo) is set when it differs from a round spot.
  */
-export function productToGroupItem(product, group, byItems = false) {
+export function productToGroupItem(product, group, byItems = false, shape) {
   return {
     id: String(product.id),
     productId: product.id,
@@ -65,6 +79,7 @@ export function productToGroupItem(product, group, byItems = false) {
     priceModifier: byItems ? boxPriceOf(product) ?? 0 : 0,
     maxQty: Math.max(1, Number(group.count) || Number(group.max) || 1),
     imageUrl: coverImage(product),
+    ...(shape === "rect" ? { shape: "rect" } : {}),
   };
 }
 
@@ -89,11 +104,12 @@ export function materializeLinkedGroups(options, categories) {
     ...options,
     groups: options.groups.map((group) => {
       if (!group.source?.categoryId) return group;
-      const category = findCategoryById(categories, group.source.categoryId);
-      return {
-        ...group,
-        items: linkableProducts(category, group.source.exclude).map((p) => productToGroupItem(p, group, byItems)),
-      };
+      const seen = new Set();
+      const items = sourceCategories(group).flatMap(({ categoryId, shape }) =>
+        linkableProducts(findCategoryById(categories, categoryId), group.source.exclude)
+          .filter((p) => !seen.has(String(p.id)) && seen.add(String(p.id)))
+          .map((p) => ({ ...productToGroupItem(p, group, byItems, shape), categoryId })));
+      return { ...group, items };
     }),
   };
 }

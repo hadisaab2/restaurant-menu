@@ -13,7 +13,7 @@ align-items: center;
 export const TextContainer = styled.div`
 width: 90%;
 display: flex;
-align-items: ${props=>props.activeLanuguage=="en"?"flex-start":"flex-end"};
+align-items: flex-start;
 flex-direction: column;
 margin-top: 8px;
 margin-bottom: 8px;

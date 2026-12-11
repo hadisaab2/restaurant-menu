@@ -385,7 +385,7 @@ export default function NavigationBar({
             {onHomeClick && (
               <>
                 <MobileMenuSection>
-                  <MobileMenuSectionHeader onClick={() => handleNavClick(onHomeClick)}>
+                  <MobileMenuSectionHeader activeLanguage={activeLanguage} onClick={() => handleNavClick(onHomeClick)}>
                     <MobileMenuSectionIcon>
                       <FaHome />
                     </MobileMenuSectionIcon>
@@ -400,7 +400,7 @@ export default function NavigationBar({
             {/* Categories Section - Collapsible */}
             <>
               <MobileMenuSection>
-                <MobileMenuSectionHeader onClick={() => setCategoriesExpanded(!categoriesExpanded)}>
+                <MobileMenuSectionHeader activeLanguage={activeLanguage} onClick={() => setCategoriesExpanded(!categoriesExpanded)}>
                   <MobileMenuSectionIcon>
                     <FaList />
                   </MobileMenuSectionIcon>
@@ -412,13 +412,13 @@ export default function NavigationBar({
                   </MobileMenuCollapsibleIcon>
                 </MobileMenuSectionHeader>
                 {categoriesExpanded && (
-                  <MobileMenuSectionContent>
+                  <MobileMenuSectionContent activeLanguage={activeLanguage}>
                     <MobileMenuCategoryList>
                       {categories
                         ?.sort((a, b) => b.priority - a.priority)
                         .map((category, index) => {
                           return (
-                            <MobileMenuCategoryItem
+                            <MobileMenuCategoryItem activeLanguage={activeLanguage}
                               key={index}
                               onClick={() => handleCategoryItemClick(category.id, index)}
                               active={activeCategory === category.id}
@@ -430,7 +430,7 @@ export default function NavigationBar({
                                   alt={activeLanguage === "en" ? category.en_category : category.ar_category}
                                 />
                               )}
-                              <MobileMenuCategoryText>
+                              <MobileMenuCategoryText activeLanguage={activeLanguage}>
                                 {activeLanguage === "en" ? category.en_category : category.ar_category}
                                 {isCategoryComingSoon(category) && <ComingSoonBadge lang={activeLanguage} style={{ marginInlineStart: 6 }} />}
                               </MobileMenuCategoryText>
@@ -446,7 +446,7 @@ export default function NavigationBar({
             {/* Feedback Section */}
             <>
               <MobileMenuSection>
-                <MobileMenuSectionHeader onClick={handleFeedbackClick}>
+                <MobileMenuSectionHeader activeLanguage={activeLanguage} onClick={handleFeedbackClick}>
                   <MobileMenuSectionIcon>
                     <FaCommentAlt />
                   </MobileMenuSectionIcon>
@@ -459,7 +459,7 @@ export default function NavigationBar({
 
             {/* Orders — under Feedback */}
             <MobileMenuSection>
-              <MobileMenuSectionHeader onClick={handleMobileOrdersClick}>
+              <MobileMenuSectionHeader activeLanguage={activeLanguage} onClick={handleMobileOrdersClick}>
                 <MobileMenuSectionIcon>
                   <FaClipboardList />
                 </MobileMenuSectionIcon>
@@ -470,7 +470,7 @@ export default function NavigationBar({
             </MobileMenuSection>
 
             <MobileMenuSection>
-              <MobileMenuSectionHeader onClick={handleMobileWishlistClick}>
+              <MobileMenuSectionHeader activeLanguage={activeLanguage} onClick={handleMobileWishlistClick}>
                 <MobileMenuSectionIcon>
                   <WishlistHeartIcon style={{ fill: "none", stroke: "currentColor" }} />
                 </MobileMenuSectionIcon>
@@ -483,7 +483,7 @@ export default function NavigationBar({
             {/* About us Section */}
             {onAboutClick && (
               <MobileMenuSection>
-                <MobileMenuSectionHeader onClick={handleAboutClick}>
+                <MobileMenuSectionHeader activeLanguage={activeLanguage} onClick={handleAboutClick}>
                   <MobileMenuSectionIcon>
                     <FaInfoCircle />
                   </MobileMenuSectionIcon>
@@ -497,7 +497,7 @@ export default function NavigationBar({
             {/* Branches Section */}
             <>
               <MobileMenuSection>
-                <MobileMenuSectionHeader onClick={handleBranchesClick}>
+                <MobileMenuSectionHeader activeLanguage={activeLanguage} onClick={handleBranchesClick}>
                   <MobileMenuSectionIcon>
                     <FaAddressBook />
                   </MobileMenuSectionIcon>
@@ -511,7 +511,7 @@ export default function NavigationBar({
             {/* Contact Us Section */}
             <>
               <MobileMenuSection>
-                <MobileMenuSectionHeader onClick={handleContactFormClick}>
+                <MobileMenuSectionHeader activeLanguage={activeLanguage} onClick={handleContactFormClick}>
                   <MobileMenuSectionIcon>
                     <FaQuestionCircle />
                   </MobileMenuSectionIcon>
@@ -560,7 +560,9 @@ export default function NavigationBar({
 
             {/* Copyright */}
             <MobileMenuCopyright activeLanguage={activeLanguage}>
-              MENUGIC © Copyright {new Date().getFullYear()} - All rights reserved. Created by "MENUGIC".
+              {activeLanguage === "ar"
+                ? `© ${new Date().getFullYear()} جميع الحقوق محفوظة - صُمّم بواسطة MENUGIC`
+                : `MENUGIC © Copyright ${new Date().getFullYear()} - All rights reserved. Created by "MENUGIC".`}
             </MobileMenuCopyright>
           </MobileMenu>
         </>

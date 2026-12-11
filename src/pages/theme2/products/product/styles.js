@@ -54,7 +54,7 @@ justify-content: center;
 flex-direction: column;
 text-align: ${props=>props.activeLanuguage=="en"?"left":"right"};
 position: relative;
-align-items: ${props=>props.activeLanuguage=="en"?"flex-start":"flex-end"};
+align-items: flex-start;
 gap:3px;
 height: 8vh;
 margin-top: 3px;

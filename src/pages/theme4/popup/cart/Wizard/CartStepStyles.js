@@ -22,7 +22,7 @@ export const ItemsList = styled.div`
   padding-bottom: 12px;
   flex: 1;
   min-height: 0;
-  padding-right: 4px;
+  padding-inline-end: 4px;
   scrollbar-gutter: stable;
 
   &::-webkit-scrollbar {

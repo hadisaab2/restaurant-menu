@@ -267,8 +267,8 @@ export default function ProductCard({ product, activeLanguage, currency, onProdu
           <div>
             <PriceWrap>
               {hasOptions && <FromLabel>{t("product.from", lang)}</FromLabel>}
-              {hasDiscount && <OldPrice>{sym}{convertPrice(basePrice)}</OldPrice>}
-              <Price $sale={hasDiscount}>{sym}{convertPrice(hasDiscount ? salePrice : basePrice)}</Price>
+              {hasDiscount && <OldPrice>{convertPrice(basePrice, sym)}</OldPrice>}
+              <Price $sale={hasDiscount}>{convertPrice(hasDiscount ? salePrice : basePrice, sym)}</Price>
             </PriceWrap>
             <Meta>
               {hasOptions && <CustomizeLabel>{t("product.customize", lang)}</CustomizeLabel>}

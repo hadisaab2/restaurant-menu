@@ -79,7 +79,8 @@ export function removeBoxPart(options, partId) {
 
 /**
  * @param {object} patch any of labelEn, labelAr, count, shape ("round"|"rect"),
- *   categoryId (resets exclude), exclude (product ids)
+ *   categoryId (resets exclude), exclude (product ids),
+ *   also ([{ categoryId, shape? }]: more categories the same spots take, e.g. panuozzi next to pizzas)
  */
 export function updateBoxPart(options, partId, patch) {
   const parts = boxParts(options).map((p) => {
@@ -93,8 +94,14 @@ export function updateBoxPart(options, partId, patch) {
       else delete next.shape;
     }
     if ("categoryId" in patch) {
-      next.source = patch.categoryId ? { categoryId: patch.categoryId } : null;
+      const also = (p.source?.also || []).filter((a) => String(a.categoryId) !== String(patch.categoryId));
+      next.source = patch.categoryId ? { categoryId: patch.categoryId, ...(also.length ? { also } : {}) } : null;
       if (!next.source) next.boxPart = true;
+    }
+    if ("also" in patch && next.source) {
+      const also = (patch.also || []).filter((a) => a && a.categoryId && String(a.categoryId) !== String(next.source.categoryId));
+      const { also: _old, ...rest } = next.source;
+      next.source = also.length ? { ...rest, also } : rest;
     }
     if ("exclude" in patch && next.source) {
       next.source = { ...next.source, exclude: patch.exclude };

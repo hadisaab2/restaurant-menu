@@ -14,7 +14,7 @@ background-color: ${props=>props.theme.backgroundColor};
 export const TextContainer = styled.div`
 width: 90%;
 display: flex;
-align-items: ${props=>props.activeLanuguage=="en"?"flex-start":"flex-end"};
+align-items: flex-start;
 flex-direction: column;
 margin-top: 30px;
 margin-bottom: 30px;

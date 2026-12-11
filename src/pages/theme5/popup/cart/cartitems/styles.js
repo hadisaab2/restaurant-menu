@@ -34,7 +34,7 @@ export const ItemsWrap = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-right: 4px;
+  padding-inline-end: 4px;
 
   &::-webkit-scrollbar {
     width: 4px;

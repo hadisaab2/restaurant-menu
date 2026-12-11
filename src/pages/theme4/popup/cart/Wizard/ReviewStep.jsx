@@ -5,6 +5,7 @@ import { convertPrice } from "../../../../../utilities/convertPrice";
 import { getImageUrl } from "../../../../../utilities/imageUrl";
 import { getCurrencySymbol } from "../../../../../utilities/getCurrencySymbol";
 import { getPaymentMethodLabel } from "../../../../../utilities/checkoutSettings";
+import { wizardText } from "../../../../../components/cartWizard/wizardText";
 import {
   ReviewContainer,
   ReviewSection,
@@ -36,14 +37,16 @@ export default function ReviewStep({ formData, restaurant, activeLanguage }) {
   }, 0);
 
   const currencySymbol = getCurrencySymbol(restaurant?.currency);
+  const tx = wizardText(activeLanguage);
+  const r = tx.review;
 
   return (
     <ReviewContainer>
-      <SectionTitle>Review Your Order</SectionTitle>
+      <SectionTitle>{r.title}</SectionTitle>
 
       <ReviewSection>
         <SectionTitle style={{ fontSize: "18px", marginBottom: "15px" }}>
-          Order Items
+          {r.items}
         </SectionTitle>
         <ItemsList>
           {cart.map((item) => (
@@ -68,7 +71,7 @@ export default function ReviewStep({ formData, restaurant, activeLanguage }) {
         </ItemsList>
         <Divider />
         <ReviewItem>
-          <ReviewLabel>Total:</ReviewLabel>
+          <ReviewLabel>{r.total}</ReviewLabel>
           <TotalValue>
             {convertPrice(totalPrice, currencySymbol)}
           </TotalValue>
@@ -77,27 +80,27 @@ export default function ReviewStep({ formData, restaurant, activeLanguage }) {
 
       <ReviewSection>
         <SectionTitle style={{ fontSize: "18px", marginBottom: "15px" }}>
-          Order Details
+          {r.details}
         </SectionTitle>
         <ReviewItem>
-          <ReviewLabel>Order Type:</ReviewLabel>
-          <ReviewValue>{formData.deliveryType}</ReviewValue>
+          <ReviewLabel>{r.orderType}</ReviewLabel>
+          <ReviewValue>{tx.orderTypes[formData.deliveryType] || formData.deliveryType}</ReviewValue>
         </ReviewItem>
         {formData.selectedBranch && (
           <ReviewItem>
-            <ReviewLabel>Branch:</ReviewLabel>
+            <ReviewLabel>{r.branch}</ReviewLabel>
             <ReviewValue>{formData.selectedBranch.name}</ReviewValue>
           </ReviewItem>
         )}
         {formData.selectedRegion && (
           <ReviewItem>
-            <ReviewLabel>Region:</ReviewLabel>
+            <ReviewLabel>{r.region}</ReviewLabel>
             <ReviewValue>{formData.selectedRegion}</ReviewValue>
           </ReviewItem>
         )}
         {formData.paymentMethod && (
           <ReviewItem>
-            <ReviewLabel>Payment:</ReviewLabel>
+            <ReviewLabel>{r.payment}</ReviewLabel>
             <ReviewValue>{getPaymentMethodLabel(formData.paymentMethod, activeLanguage, formData.deliveryType)}</ReviewValue>
           </ReviewItem>
         )}
@@ -105,31 +108,31 @@ export default function ReviewStep({ formData, restaurant, activeLanguage }) {
 
       <ReviewSection>
         <SectionTitle style={{ fontSize: "18px", marginBottom: "15px" }}>
-          Contact Information
+          {r.contact}
         </SectionTitle>
         <ReviewItem>
-          <ReviewLabel>Name:</ReviewLabel>
+          <ReviewLabel>{r.name}</ReviewLabel>
           <ReviewValue>{formData.fullName}</ReviewValue>
         </ReviewItem>
         <ReviewItem>
-          <ReviewLabel>Phone:</ReviewLabel>
+          <ReviewLabel>{r.phone}</ReviewLabel>
           <ReviewValue>{formData.phoneNumber}</ReviewValue>
         </ReviewItem>
         {formData.deliveryType === "Delivery" && formData.fullAddress && (
           <ReviewItem>
-            <ReviewLabel>Address:</ReviewLabel>
+            <ReviewLabel>{r.address}</ReviewLabel>
             <ReviewValue>{formData.fullAddress}</ReviewValue>
           </ReviewItem>
         )}
         {formData.deliveryType === "DineIn" && formData.tableNumber && (
           <ReviewItem>
-            <ReviewLabel>Table Number:</ReviewLabel>
+            <ReviewLabel>{r.table}</ReviewLabel>
             <ReviewValue>{formData.tableNumber}</ReviewValue>
           </ReviewItem>
         )}
         {formData.note && (
           <ReviewItem>
-            <ReviewLabel>Notes:</ReviewLabel>
+            <ReviewLabel>{r.notes}</ReviewLabel>
             <ReviewValue>{formData.note}</ReviewValue>
           </ReviewItem>
         )}

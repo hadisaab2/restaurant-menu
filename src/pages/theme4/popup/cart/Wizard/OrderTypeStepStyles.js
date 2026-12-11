@@ -85,6 +85,12 @@ export const Select = styled.select`
   background-size: 12px;
   padding-right: 36px;
 
+  [dir="rtl"] & {
+    background-position: left 16px center;
+    padding-right: 14px;
+    padding-left: 36px;
+  }
+
   &:focus {
     box-shadow: 0 0 0 3px
       ${(props) =>

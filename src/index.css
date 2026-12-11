@@ -12,6 +12,13 @@ body {
   color: #1d1d1f;
 }
 
+/* Bootstrap 4 (public/index.html) sets body { text-align: left }, so Arabic menus inherited
+   left-aligned text everywhere. Menu themes set <html dir>; align to the language's start
+   there (left in English, right in Arabic). Pages without dir (dashboards) are untouched. */
+html[dir] body {
+  text-align: start;
+}
+
 html,body{
   margin:0;
   padding:0;

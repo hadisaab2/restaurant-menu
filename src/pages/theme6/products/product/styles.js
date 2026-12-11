@@ -87,7 +87,7 @@ export const TextContainer = styled.div`
   display: flex;
   flex-direction: column;
   text-align: ${(props) => (props.activeLanuguage === "en" ? "left" : "right")};
-  align-items: ${(props) => (props.activeLanuguage === "en" ? "flex-start" : "flex-end")};
+  align-items: flex-start;
   gap: 4px;
   padding: 10px 12px 12px;
   box-sizing: border-box;

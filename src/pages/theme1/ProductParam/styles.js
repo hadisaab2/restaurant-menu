@@ -212,6 +212,8 @@ export const BackIcon = styled(IoIosArrowBack)`
 
   padding: 4px;
   border-radius: 50%;
+  /* "back" points right in Arabic */
+  [dir="rtl"] & { transform: scaleX(-1); }
 `;
 
 export const CarouselBack = styled(IoIosArrowBack)`
@@ -337,7 +339,7 @@ export const InfoContainer = styled.div`
 export const ItemInfo = styled.div`
   width: 90%;
   display: ${(props) => (props.CloseAnimation ? "flex" : "none")};
-  align-items: ${props => props.activeLanguage == "en" ? "flex-start" : "flex-end"};;
+  align-items: flex-start;
   flex-direction: column;
   position: relative;
   margin-top: 20px;
@@ -538,7 +540,7 @@ export const InstructionContainer = styled.span`
   flex-direction: column;
   gap:10px;
   margin-top: 40px;
-  align-items: ${props => props.activeLanguage == "en" ? "flex-start" : "flex-end"};;
+  align-items: flex-start;
 
 `;
 

@@ -177,7 +177,7 @@ export default function SearchOverlay({ show, onClose, categories, activeLanguag
                   <ResultName>{name}</ResultName>
                   <ResultCat>{p.categoryName}</ResultCat>
                 </ResultInfo>
-                <ResultPrice>{sym}{convertPrice(price)}</ResultPrice>
+                <ResultPrice>{convertPrice(price, sym)}</ResultPrice>
               </ResultItem>
             );
           })

@@ -194,3 +194,11 @@
   .t10 .flavours--grid .flv__name { font-size: 13px; }
   .t10 .flavours--grid .flv__desc { display: -webkit-box; font-size: 11px; }
 }
+
+/* builder: one spot type taking pizzas OR panuozzi — each category under its own small heading */
+.t10 .bd-sub {
+  margin: 14px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--ink-3);
+}
+.t10 .bd-section h3 + .bd-sub { margin-top: 2px; }
+.t10[dir="rtl"] .bd-sub { letter-spacing: 0; text-transform: none; font-size: 13px; }

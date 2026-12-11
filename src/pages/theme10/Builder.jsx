@@ -23,7 +23,7 @@ const useDesktop = () => {
  * goes into a spot of its own group. The cart gets the picks as group counts.
  */
 export default function Builder({
-  product, info, isAr, t, money, productById, lidText, closing,
+  product, info, isAr, t, money, productById, catLabel, lidText, closing,
   priceOf, onClose, onAdd, toast, draft, onDraft,
 }) {
   const desktop = useDesktop();
@@ -73,7 +73,26 @@ export default function Builder({
     const text = rest.join(isAr ? "، " : ", ");
     return isAr ? text : text.charAt(0).toUpperCase() + text.slice(1);
   };
-  const rects = kinds.map((gid) => groupOf[gid]?.shape === "rect");
+  // A spot is long when it holds a panuozzo (or, empty, when its group's spots are long).
+  const rects = kinds.map((gid, i) => {
+    const it = slots[i] && itemOf(gid, slots[i]);
+    return it ? it.shape === "rect" : groupOf[gid]?.shape === "rect";
+  });
+
+  // A group taking choices from several categories (pizza OR panuozzo) lists each under its category name.
+
+  const itemBlocks = (g) => {
+
+    const items = g.items || [];
+
+    const cats = [...new Set(items.map((it) => it.categoryId).filter(Boolean))];
+
+    if (cats.length < 2) return [{ key: "all", title: "", items }];
+
+    return cats.map((c) => ({ key: String(c), title: catLabel ? catLabel(c) : "", items: items.filter((it) => it.categoryId === c) }));
+
+  };
+
 
   const filled = slots.filter(Boolean).length;
   const firstEmpty = (list, gid) => {
@@ -273,8 +292,11 @@ export default function Builder({
                       {groupIds.length > 1 ? t("choose", { kind: LL(g) }) : t("chooseFlavours")}
                       <span className="label">{(g.items || []).some((it) => (Number(it.maxQty) || 1) > 1) ? t("repeatsOk") : t("flavourRule")}</span>
                     </h3>
+                    {itemBlocks(g).map((block) => (
+                    <React.Fragment key={block.key}>
+                    {block.title && <h4 className="bd-sub">{block.title}</h4>}
                     <div className="flavours flavours--grid">
-                      {(g.items || []).map((it) => {
+                      {block.items.map((it) => {
                         const id = String(it.id);
                         const count = slots.filter((s, j) => s === id && kinds[j] === gid).length;
                         const repeat = (Number(it.maxQty) || 1) > 1;
@@ -286,7 +308,7 @@ export default function Builder({
                         return (
                           <div style={{ position: "relative" }} key={id}>
                             <button
-                              className={`flv ${g.shape === "rect" ? "flv--pn" : ""} ${count ? "is-picked" : ""} ${locked ? "is-locked" : ""}`}
+                              className={`flv ${it.shape === "rect" ? "flv--pn" : ""} ${count ? "is-picked" : ""} ${locked ? "is-locked" : ""}`}
                               type="button"
                               data-pick={id}
                               aria-disabled={dis && !count ? "true" : undefined}
@@ -319,6 +341,8 @@ export default function Builder({
                         );
                       })}
                     </div>
+                    </React.Fragment>
+                    ))}
                   </section>
                 );
               })}

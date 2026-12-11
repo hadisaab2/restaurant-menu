@@ -17,7 +17,7 @@ export const Container = styled.div`
 export const TextContainer = styled.div`
   width: 90%;
   display: flex;
-  align-items: ${(props) => (props.activeLanuguage === "en" ? "flex-start" : "flex-end")};
+  align-items: flex-start;
   flex-direction: column;
   margin-top: 20px;
   margin-bottom: 20px;
@@ -35,7 +35,6 @@ export const SearchWapper = styled.div`
   align-items: center;
   margin: 10px auto 14px;
   gap: 10px;
-  direction: ltr;
 `;
 
 export const SearchContainer = styled.div`

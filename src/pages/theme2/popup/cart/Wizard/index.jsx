@@ -17,13 +17,12 @@ import OrderTypeStep from "./OrderTypeStep";
 import DetailsStep from "./DetailsStep";
 import ReviewStep from "./ReviewStep";
 import { getCurrencySymbol } from "../../../../../utilities/getCurrencySymbol";
+import WizardProgress from "../../../../../components/cartWizard/WizardProgress";
+import { wizardText, wizardSteps, defaultOrderType } from "../../../../../components/cartWizard/wizardText";
 import PaymentMethodStep from "../../../../../components/PaymentMethodStep";
 import StripeCardForm from "../../../../../components/StripeCardForm";
 import {
   WizardContainer,
-  ProgressBar,
-  ProgressStep,
-  StepIndicator,
   StepContent,
   NavigationButtons,
   NavButton,
@@ -49,6 +48,8 @@ export default function Wizard({ popupHandler, restaurant }) {
   const dispatch = useDispatch();
 
   const [currentStep, setCurrentStep] = useState(0);
+  const [furthest, setFurthest] = useState(0);
+  useEffect(() => setFurthest((f) => Math.max(f, currentStep)), [currentStep]);
   const [formData, setFormData] = useState({
     deliveryType: "",
     selectedBranch: restaurant?.branches?.[0] || null,
@@ -80,20 +81,11 @@ export default function Wizard({ popupHandler, restaurant }) {
   try { features = JSON.parse(restaurant?.features || "{}"); } catch { features = {}; }
   const hasOnlinePayment = features.online_payment === true;
 
-  const STEPS = hasOnlinePayment
-    ? [
-        { id: "cart", label: "Cart", number: 1 },
-        { id: "orderType", label: "Order Type", number: 2 },
-        { id: "details", label: "Details", number: 3 },
-        { id: "payment", label: "Payment", number: 4 },
-        { id: "review", label: "Review", number: 5 },
-      ]
-    : [
-        { id: "cart", label: "Cart", number: 1 },
-        { id: "orderType", label: "Order Type", number: 2 },
-        { id: "details", label: "Details", number: 3 },
-        { id: "review", label: "Review", number: 4 },
-      ];
+  const tx = wizardText(activeLanguage);
+  const STEPS = wizardSteps(
+    hasOnlinePayment ? ["cart", "orderType", "details", "payment", "review"] : ["cart", "orderType", "details", "review"],
+    activeLanguage
+  );
 
   const { handleApiCallAsync: handleAddOrderAsync, isPending } = useAddOrderQuery({
     onSuccess: () => {
@@ -122,23 +114,10 @@ export default function Wizard({ popupHandler, restaurant }) {
     loadCustomerProfile();
   }, [restaurantName]);
 
+  // Start on Delivery when the restaurant offers it (otherwise its only order type, if just one)
   useEffect(() => {
-    if (restaurant?.features) {
-      const features = JSON.parse(restaurant.features);
-      const enabledTypes = Object.entries(features)
-        .filter(([key, value]) => value === true)
-        .map(([key]) => {
-          if (key === "delivery_order") return "Delivery";
-          if (key === "takeaway_order") return "TakeAway";
-          if (key === "dinein_order") return "DineIn";
-          return null;
-        })
-        .filter(Boolean);
-
-      if (enabledTypes.length === 1) {
-        setFormData((prev) => ({ ...prev, deliveryType: enabledTypes[0] }));
-      }
-    }
+    const type = defaultOrderType(restaurant?.features);
+    if (type) setFormData((prev) => (prev.deliveryType ? prev : { ...prev, deliveryType: type }));
   }, [restaurant]);
 
   const updateFormData = (updates) => {
@@ -160,14 +139,14 @@ export default function Wizard({ popupHandler, restaurant }) {
     if (stepIndex === 1) {
       // Validate Order Type step
       if (!formData.deliveryType) {
-        newErrors.deliveryType = "Order Type is required.";
+        newErrors.deliveryType = tx.errors.deliveryType;
       }
       if (!formData.selectedBranch && restaurant?.branches?.length > 1) {
         const hasOnlineBranch = restaurant?.branches?.some(
           (branch) => branch.is_online
         );
         if (!hasOnlineBranch) {
-          newErrors.branch = "Branch is required.";
+          newErrors.branch = tx.errors.branch;
         }
       }
       if (
@@ -177,24 +156,24 @@ export default function Wizard({ popupHandler, restaurant }) {
         formData.regions.length > 0 &&
         !formData.selectedRegion
       ) {
-        newErrors.region = "Region is required.";
+        newErrors.region = tx.errors.region;
       }
     } else if (stepIndex === 2) {
       // Validate Details step
       if (!formData.fullName) {
-        newErrors.fullName = "Full Name is required.";
+        newErrors.fullName = tx.errors.fullName;
       }
       if (!formData.phoneNumber) {
-        newErrors.phoneNumber = "Phone Number is required.";
+        newErrors.phoneNumber = tx.errors.phoneNumber;
       }
       if (formData.deliveryType === "Delivery" && !formData.fullAddress) {
-        newErrors.fullAddress = "Full Address is required for delivery.";
+        newErrors.fullAddress = tx.errors.fullAddress;
       }
       if (formData.deliveryType === "DineIn" && !formData.tableNumber) {
-        newErrors.tableNumber = "Table Number is required.";
+        newErrors.tableNumber = tx.errors.tableNumber;
       }
       if (paymentMethods.length > 0 && !formData.paymentMethod) {
-        newErrors.paymentMethod = activeLanguage === "ar" ? "يرجى اختيار طريقة الدفع." : "Please choose a payment method.";
+        newErrors.paymentMethod = tx.errors.paymentMethod;
       }
     }
 
@@ -214,6 +193,30 @@ export default function Wizard({ popupHandler, restaurant }) {
         setCurrentStep(currentStep + 1);
       }
     }
+  };
+
+  // Tapping a step circle: earlier steps open directly; a later one passes each step's
+  // checks on the way and stops on the first that still needs something.
+  const goToStep = (wanted) => {
+    // never past the step after the furthest one reached: a step's own screen loads what its
+    // checks need (e.g. a branch's delivery regions), so it can't be skipped unseen
+    const target = Math.min(wanted, furthest + 1, STEPS.length - 1);
+    if (target === currentStep) return;
+    if (target < currentStep) {
+      setErrors({});
+      setCurrentStep(target);
+      return;
+    }
+    for (let s = currentStep; s < target; s++) {
+      if (!validateStep(s)) {
+        setCurrentStep(s);
+        return;
+      }
+    }
+    if (currentStep === 0 && restaurant?.id) {
+      trackCheckoutStart(restaurant.id, formData.selectedBranch?.id || null, formData.deliveryType || null);
+    }
+    setCurrentStep(target);
   };
 
   const handleBack = () => {
@@ -435,36 +438,24 @@ export default function Wizard({ popupHandler, restaurant }) {
         <StepTitleText>{STEPS[currentStep].label}</StepTitleText>
         <StepCloseButton
           onClick={() => popupHandler(null)}
-          aria-label="Close cart"
+          aria-label={tx.close}
         >
           ✕
         </StepCloseButton>
       </StepHeader>
-      <ProgressBar>
-        {STEPS.map((step, index) => (
-          <ProgressStep key={step.id} active={index <= currentStep}>
-            <StepIndicator
-              active={index <= currentStep}
-              completed={index < currentStep}
-            >
-              {index < currentStep ? "✓" : step.number}
-            </StepIndicator>
-            <span>{step.label}</span>
-          </ProgressStep>
-        ))}
-      </ProgressBar>
+      <WizardProgress steps={STEPS} current={currentStep} onSelect={goToStep} lang={activeLanguage} />
 
       <StepContent>{renderStepContent()}</StepContent>
 
       <NavigationButtons>
         {currentStep > 0 && (
           <NavButton onClick={handleBack} variant="secondary">
-            Back
+            {tx.back}
           </NavButton>
         )}
         {currentStep < STEPS.length - 1 ? (
           <NavButton onClick={handleNext} variant="primary">
-            Next
+            {tx.next}
           </NavButton>
         ) : (
           <NavButton
@@ -472,7 +463,7 @@ export default function Wizard({ popupHandler, restaurant }) {
             variant="primary"
             disabled={isPending}
           >
-            {isPending ? "Submitting..." : "Submit Order"}
+            {isPending ? tx.submitting : tx.submit}
           </NavButton>
         )}
       </NavigationButtons>

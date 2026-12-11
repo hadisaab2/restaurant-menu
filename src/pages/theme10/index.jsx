@@ -20,6 +20,7 @@ import { getImageUrl } from "../../utilities/imageUrl";
 import { isCategoryComingSoon } from "../../utilities/comingSoon";
 import { emptySelection, hasAnyOptions, serializeOptions } from "../../product-options/schema";
 import { cartItemFormDataToLines } from "../../product-options/cartLabels";
+import { sourceCategories } from "../../product-options/linkedGroups";
 import { AnnouncementBar } from "../../components/announcement";
 import CartPopup from "../theme8/popup/cart";
 import axios from "axios";
@@ -137,8 +138,8 @@ export default function Theme10() {
   const allBoxes = useMemo(() => sections.flatMap((s) => s.boxes), [sections]);
   const featured = useMemo(() => allBoxes.find((b) => isTrue(b.p.is_best_seller) || isTrue(b.p.featured)) || allBoxes[0] || null, [allBoxes]);
   // Categories whose products fill a round spot in a box (the pizzas) are shown round everywhere.
-  const roundCats = useMemo(() => new Set(allBoxes.flatMap((b) => b.info.slotGroups)
-    .filter((g) => g.source?.categoryId && g.shape !== "rect").map((g) => String(g.source.categoryId))), [allBoxes]);
+  const roundCats = useMemo(() => new Set(allBoxes.flatMap((b) => b.info.slotGroups).flatMap(sourceCategories)
+    .filter((c) => c.shape !== "rect").map((c) => String(c.categoryId))), [allBoxes]);
   const productById = useMemo(() => {
     const m = {};
     categories.forEach((c) => (c.products || []).forEach((p) => { m[p.id] = p; }));
@@ -335,7 +336,11 @@ export default function Theme10() {
     const it = id && b.info.itemOf(b.info.kinds[i], id);
     return it ? { img: it.imageUrl, name: LL(it) } : null;
   });
-  const rectsOf = (b) => b.info.kinds.map((gid) => b.info.groupOf[gid]?.shape === "rect");
+  // Long spots on cards: the previewed item's shape (a panuozzo), else the group's.
+  const rectsOf = (b) => b.info.kinds.map((gid, i) => {
+    const it = b.info.preview[i] != null && b.info.itemOf(gid, b.info.preview[i]);
+    return it ? it.shape === "rect" : b.info.groupOf[gid]?.shape === "rect";
+  });
   const boxPrice = (b) => boxListPrice(b.p, b.cat, b.info).price;
   // a box priced by what's inside has no price of its own: it shows one only once the customer picks
   const boxPriceTag = (b) => (b.info.byItems ? null : <span className="price">{money(boxPrice(b))}</span>);
@@ -344,7 +349,6 @@ export default function Theme10() {
     : sections.flatMap((s) => s.rows).map((r) => productImage(r.p)).filter(Boolean).slice(0, 3).map((img) => ({ img, name: "" }));
   const fixedBoxes = allBoxes.filter((b) => !b.info.byItems);
   const minBox = fixedBoxes.length ? Math.min(...fixedBoxes.map(boxPrice)) : null;
-  const flavourCount = featured ? (featured.info.slotGroups[0]?.items || []).length : 0;
   const boxMeta = (b) => [...b.info.slotGroups.map((g) => `${g.count || 1} ${LL(g)}`), b.info.dips > 0 && t("dipsN", { n: b.info.dips })].filter(Boolean).join(" + ");
   const firstSection = sections.find((s) => !s.boxes.length) || sections[0];
   const socials = (restaurant.socialMedia || []).filter((s) => s && (s.link || s.url));
@@ -474,11 +478,7 @@ export default function Theme10() {
                     </button>
                   )}
                 </div>
-                {(flavourCount > 0 || (canOrder && types.length > 0)) && (
-                  <p className="hero__note">
-                    {[flavourCount > 0 && t("flavoursCount", { n: flavourCount }), ...(canOrder ? types : [])].filter(Boolean).join(" · ")}
-                  </p>
-                )}
+                {canOrder && types.length > 0 && <p className="hero__note">{types.join(" · ")}</p>}
               </div>
             </div>
           </section>
@@ -606,6 +606,7 @@ export default function Theme10() {
           <Builder
             key={layer.p.id}
             product={layer.p} info={layer.info} isAr={isAr} t={t} money={money} productById={productById}
+            catLabel={(id) => L(categories.find((c) => String(c.id) === String(id)), "category")}
             lidText={displayName} closing={closing} toast={toast}
             draft={boxDrafts.current[layer.p.id]} onDraft={(d) => { boxDrafts.current[layer.p.id] = d; }}
             priceOf={(sel) => unitPrice(layer.p, layer.cat, layer.info.options, sel)}
