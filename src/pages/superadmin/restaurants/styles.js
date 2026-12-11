@@ -68,6 +68,10 @@ export const UploadImageText = styled.p`
 
 export const AddRestaurantForm = styled.div`
   display: flex;
+  /* Owner dashboard tab: only the tabs (and the back arrow) stay. */
+  &[data-owner-view="true"] > :not(.owner-keep) {
+    display: none !important;
+  }
   gap: 16px;
   flex-wrap: wrap;
   position: relative;
@@ -266,4 +270,29 @@ export const FeaturesBlock = styled.div`
   position: relative;
   transition: all 0.4s ease-in-out;
   gap: 10px;
+`;
+
+export const EditTabs = styled.div`
+  width: 100%;
+  border-bottom: 1px solid ${T.cardBorder};
+`;
+
+export const OwnerDashboardFrame = styled.div`
+  padding-top: 12px;
+
+  p {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: #475569;
+  }
+
+  iframe {
+    display: block;
+    width: 100%;
+    height: calc(100vh - 220px);
+    min-height: 560px;
+    border: 1px solid ${T.cardBorder};
+    border-radius: ${T.radius};
+    background: #fff;
+  }
 `;

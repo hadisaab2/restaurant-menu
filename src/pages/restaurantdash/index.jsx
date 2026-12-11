@@ -44,7 +44,9 @@ const ClinicManager = lazy(() => import("../superadmin/clinic"));
 
 
 
-export default function RestaurantDash() {
+// embedded: shown inside the superadmin's restaurant editor (pages/ownerView),
+// where signing out would mean nothing, so the logout buttons are hidden.
+export default function RestaurantDash({ embedded = false }) {
   const [section, setSection] = useState("Dashboard");
   const [products, setProducts] = useState([]);
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
@@ -228,6 +230,7 @@ export default function RestaurantDash() {
           <ProfileIcon />
           <Username>{userInformation?.username || "user"}</Username>
 
+          {!embedded && (
           <LogoutMobile
             onClick={() => {
               localStorage.removeItem("isLoggedIn");
@@ -239,7 +242,7 @@ export default function RestaurantDash() {
             
           >
             Logout
-          </LogoutMobile>
+          </LogoutMobile>)}
         </SidebarBottom>
 
       </MobileSidebar>
@@ -311,6 +314,7 @@ export default function RestaurantDash() {
       <Content>
         <Header>
           <Path>Admin / {sectionLabelMap[section] || section}</Path>
+          {!embedded && (
           <Logout
             onClick={() => {
               localStorage.removeItem("isLoggedIn");
@@ -322,7 +326,7 @@ export default function RestaurantDash() {
             
           >
             Logout
-          </Logout>
+          </Logout>)}
 
 
           <BurgerIcon onClick={onClickBurger} aria-label="Open menu" aria-expanded={showMobileSidebar}>

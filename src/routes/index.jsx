@@ -5,7 +5,7 @@ import {
   Routes as RoutesWrapper,
   Navigate,
 } from "react-router-dom";
-import { ADMINSIGNIN, HOME, HOME_V2, HOME_V3, HOME_V4, NOTFOUND, RESTAURANT, RESTAURANTDASH, SUPERADMIN, NOTSUBSCRIBED, SALESDASH } from "./URLs";
+import { ADMINSIGNIN, HOME, HOME_V2, HOME_V3, HOME_V4, NOTFOUND, RESTAURANT, RESTAURANTDASH, SUPERADMIN, OWNERVIEW, NOTSUBSCRIBED, SALESDASH } from "./URLs";
 import Template from "../HOC/Template";
 import SubDomainTemplate from "../HOC/SubDomainTemplate";
 
@@ -42,6 +42,9 @@ const SuperAdminPage = lazy(() =>
     default: layoutMod.default(adminMod.default, 1),
   }))
 );
+
+// A restaurant's own dashboard opened by a superadmin; checks the role itself.
+const OwnerViewPage = lazy(() => import("../pages/ownerView"));
 
 const SalesDashPage = lazy(() =>
   Promise.all([
@@ -84,6 +87,7 @@ export default function ApplicationRoutes() {
               <Route path={ADMINSIGNIN} element={<AdminSigninPage />} />
               <Route path={RESTAURANTDASH} element={<RestaurantDashPage />} />
               <Route path={SUPERADMIN} element={<SuperAdminPage />} />
+              <Route path={OWNERVIEW} element={<OwnerViewPage />} />
             </>
           )}
         </RoutesWrapper>

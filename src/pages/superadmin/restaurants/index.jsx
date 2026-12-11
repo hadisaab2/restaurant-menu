@@ -2,6 +2,8 @@ import React, { useRef } from "react";
 import {
   AddRestaurant,
   AddRestaurantForm,
+  EditTabs,
+  OwnerDashboardFrame,
   Arrow,
   BackIcon,
   ColorsBlock,
@@ -86,6 +88,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
   // salesUserId: when set, the user can only edit restaurants they created (created_by === salesUserId)
   const isSalesMode = !!salesUserId;
   const [isEditMode, setIsEditMode] = useState(false);
+  // Edit screen tab: the restaurant's settings, or its owner's own dashboard.
+  const [editTab, setEditTab] = useState("settings");
   const [isViewOnly, setIsViewOnly] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [showAddComponent, setShowAddComponent] = useState(false);
@@ -690,6 +694,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
       whatsapp_template_id,
     });
     setIsEditMode(true);
+    setEditTab("settings");
     setTemplate(template_id);
     setValue("template_id", template_id);
     setValue("username", username);
@@ -1424,10 +1429,12 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
         </>
       ) : (
         <>
-          <AddRestaurantForm>
+          <AddRestaurantForm data-owner-view={editTab === "owner" ? "true" : undefined}>
             {console.log(selectedProduct?.features)}
             <BackIcon
+              className="owner-keep"
               onClick={() => {
+                setEditTab("settings");
                 reset();
                 setSelectedIdForAction(null);
                 setSelectedProduct(null);
@@ -1440,6 +1447,31 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 setSearchParams({});
               }}
             />
+            {isEditMode && !readOnly && !isSalesMode && selectedProduct?.id && (
+              <EditTabs className="owner-keep">
+                <Tabs
+                  value={editTab}
+                  onChange={(e, value) => setEditTab(value)}
+                  sx={{ "& .MuiTabs-indicator": { backgroundColor: "#5eabb1" }, "& .Mui-selected": { color: "#3d8f95 !important" } }}
+                >
+                  <Tab value="settings" label="Restaurant settings" sx={{ textTransform: "none", fontWeight: 600 }} />
+                  <Tab value="owner" label="Owner dashboard" sx={{ textTransform: "none", fontWeight: 600 }} />
+                </Tabs>
+                {editTab === "owner" && (
+                  <OwnerDashboardFrame>
+                    <p>
+                      Everything the owner of <b>{selectedProduct?.name}</b> sees, signed in as them: products, categories,
+                      logo and every other section. Changes save straight to the restaurant.
+                    </p>
+                    <iframe
+                      key={selectedProduct.id}
+                      title={`Owner dashboard of ${selectedProduct?.name || "this restaurant"}`}
+                      src={`/superadmin/owner/${selectedProduct.id}`}
+                    />
+                  </OwnerDashboardFrame>
+                )}
+              </EditTabs>
+            )}
             {studioNotice && (
               <div role="status" style={{
                 background: "#fff4e0",
