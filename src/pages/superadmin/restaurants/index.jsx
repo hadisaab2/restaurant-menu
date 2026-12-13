@@ -2020,7 +2020,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 />
               </FormControl>
             </Box>
-            {!readOnly && !isSalesMode && selectedProduct?.id && <BillingPanel restaurantId={selectedProduct.id} />}
+            {!readOnly && !isSalesMode && selectedProduct?.restaurant_id && <BillingPanel restaurantId={selectedProduct.restaurant_id} />}
             <FormSectionHeader>Slogan & Slogan Subtext</FormSectionHeader>
             <SloganSection onClick={() => setViewSloganSection(!viewSloganSection)}>
               {viewSloganSection ? "▼ Collapse" : "▶ Expand"} Slogan fields
