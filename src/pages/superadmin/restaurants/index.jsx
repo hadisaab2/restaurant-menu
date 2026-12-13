@@ -1447,7 +1447,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 setSearchParams({});
               }}
             />
-            {isEditMode && !readOnly && !isSalesMode && selectedProduct?.id && (
+            {isEditMode && !readOnly && !isSalesMode && selectedProduct?.restaurant_id && (
               <EditTabs className="owner-keep">
                 <Tabs
                   value={editTab}
@@ -1460,13 +1460,13 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 {editTab === "owner" && (
                   <OwnerDashboardFrame>
                     <p>
-                      Everything the owner of <b>{selectedProduct?.name}</b> sees, signed in as them: products, categories,
+                      Everything the owner of <b>{watch("name") || "this restaurant"}</b> sees, signed in as them: products, categories,
                       logo and every other section. Changes save straight to the restaurant.
                     </p>
                     <iframe
-                      key={selectedProduct.id}
-                      title={`Owner dashboard of ${selectedProduct?.name || "this restaurant"}`}
-                      src={`/superadmin/owner/${selectedProduct.id}`}
+                      key={selectedProduct.restaurant_id}
+                      title={`Owner dashboard of ${watch("name") || "this restaurant"}`}
+                      src={`/superadmin/owner/${selectedProduct.restaurant_id}`}
                     />
                   </OwnerDashboardFrame>
                 )}
