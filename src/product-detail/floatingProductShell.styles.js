@@ -16,7 +16,7 @@ const popupExpand = keyframes`
   0% {
     width: 0%;
     height: 3px;
-    top: 50%;
+    top: calc(50% - var(--browser-bottom, 0px) / 2);
     left: 50%;
     transform: translate(-50%, -50%) scale(0.8);
     border-radius: 0px;
@@ -28,15 +28,15 @@ const popupExpand = keyframes`
   40% {
     width: 92%;
     height: 3px;
-    top: 50%;
+    top: calc(50% - var(--browser-bottom, 0px) / 2);
     left: 50%;
     transform: translate(-50%, -50%) scale(1);
     border-radius: 24px;
   }
   100% {
     width: 92%;
-    height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
-    top: 50%;
+    height: calc(calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
+    top: calc(50% - var(--browser-bottom, 0px) / 2);
     left: 50%;
     transform: translate(-50%, -50%) scale(1);
     border-radius: 24px;
@@ -69,8 +69,8 @@ const popupExpand = keyframes`
 const popupCollapse = keyframes`
   0% {
     width: 92%;
-    height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
-    top: 50%;
+    height: calc(calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
+    top: calc(50% - var(--browser-bottom, 0px) / 2);
     left: 50%;
     transform: translate(-50%, -50%) scale(1);
     border-radius: 24px;
@@ -79,7 +79,7 @@ const popupCollapse = keyframes`
   60% {
     width: 92%;
     height: 3px;
-    top: 50%;
+    top: calc(50% - var(--browser-bottom, 0px) / 2);
     left: 50%;
     transform: translate(-50%, -50%) scale(1);
     border-radius: 24px;
@@ -91,7 +91,7 @@ const popupCollapse = keyframes`
   100% {
     width: 0%;
     height: 3px;
-    top: 50%;
+    top: calc(50% - var(--browser-bottom, 0px) / 2);
     left: 50%;
     transform: translate(-50%, -50%) scale(0.8);
     border-radius: 0px;
@@ -142,16 +142,16 @@ export const SearchProductContainer = styled.div`
   position: fixed;
   width: 92%;
   height: calc(
-    100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px
+    calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px
   );
   max-height: calc(
-    100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px
+    calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px
   );
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  top: 50%;
+  top: calc(50% - var(--browser-bottom, 0px) / 2);
   left: 50%;
   transform: translate(-50%, -50%);
   color: ${(props) => props.theme.textColor};

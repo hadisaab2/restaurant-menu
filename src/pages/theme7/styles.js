@@ -31,7 +31,7 @@ export const PageWrapper = styled.div`
    Overlay
    ═══════════════════════════════════════ */
 export const Overlay = styled.div`
-  position: fixed; inset: 0; z-index: 100;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100;
   background: rgba(0,0,0,0.45);
   animation: ${fadeIn} 250ms ease;
 `;
@@ -235,7 +235,7 @@ export const Sidebar = styled.aside`
   @media(min-width:1024px){
     display: block; flex-shrink: 0; width: 200px;
     position: sticky; top: calc(64px + 16px);
-    max-height: calc(100vh - 64px - 32px); overflow-y: auto;
+    max-height: calc(calc(var(--app-vh, 1vh) * 100) - 64px - 32px); overflow-y: auto;
     scrollbar-width: none; &::-webkit-scrollbar { display: none; }
   }
 `;
@@ -315,7 +315,7 @@ export const CardImage = styled.div`
   background: #F4F2ED; position: relative;
   @media(min-width:480px){ width: 100%; height: 0; padding-bottom: 75%; }
   img { width: 100%; height: 100%; object-fit: cover; display: block;
-    @media(min-width:480px){ position: absolute; inset: 0; }
+    @media(min-width:480px){ position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
   }
 `;
 
@@ -437,7 +437,7 @@ export const FooterBottom = styled.div`
    BOTTOM NAV (mobile)
    ═══════════════════════════════════════ */
 export const BNavWrap = styled.nav`
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 90;
+  position: fixed; bottom: var(--browser-bottom, 0px); left: 0; right: 0; z-index: 90;
   height: calc(56px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: ${p => p.theme.bottomTabBarBackgroundColor || "#fff"};
@@ -502,7 +502,7 @@ export const CartBarTotal = styled.span`
    SEARCH OVERLAY (mobile)
    ═══════════════════════════════════════ */
 export const SearchOvWrap = styled.div`
-  position: fixed; inset: 0; z-index: 200;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200;
   background: ${p => p.theme.backgroundColor || "#FAFAF8"};
   animation: ${fadeIn} 200ms ease;
   display: flex; flex-direction: column;
@@ -563,9 +563,9 @@ export const SearchEmpty = styled.div`
    MORE SHEET (bottom sheet)
    ═══════════════════════════════════════ */
 export const SheetWrap = styled.div`
-  position: fixed; inset-inline: 0; bottom: 0; z-index: 110;
+  position: fixed; left: 0; right: 0; bottom: var(--browser-bottom, 0px); z-index: 110;
   background: ${p => p.theme.popupbackgroundColor || "#fff"};
-  border-radius: 20px 20px 0 0; max-height: 70vh; overflow-y: auto;
+  border-radius: 20px 20px 0 0; max-height: calc(var(--app-vh, 1vh) * 70); overflow-y: auto;
   padding: 12px 0 calc(16px + env(safe-area-inset-bottom, 0px));
   animation: ${slideUp} 400ms cubic-bezier(0.16,1,0.3,1);
   box-shadow: 0 -8px 30px rgba(0,0,0,0.1);
@@ -591,20 +591,20 @@ export const SheetItem = styled.button`
    PRODUCT DETAIL DRAWER
    ═══════════════════════════════════════ */
 export const PdOverlay = styled.div`
-  position: fixed; inset: 0; z-index: 110;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 110;
   display: flex; align-items: flex-end; justify-content: center;
   background: rgba(0,0,0,0.45); animation: ${fadeIn} 250ms;
   @media(min-width:1024px){ align-items: center; }
 `;
 
 export const PdDrawer = styled.div`
-  position: relative; width: 100%; max-height: 92vh;
+  position: relative; width: 100%; max-height: calc(var(--app-vh, 1vh) * 92);
   background: ${p => p.theme.popupbackgroundColor || "#fff"};
   border-radius: 20px 20px 0 0; overflow: hidden;
   display: flex; flex-direction: column;
   animation: ${slideUp} 400ms cubic-bezier(0.16,1,0.3,1);
   @media(min-width:1024px){
-    max-width: 560px; max-height: 85vh;
+    max-width: 560px; max-height: calc(var(--app-vh, 1vh) * 85);
     border-radius: 20px;
   }
 `;
@@ -720,7 +720,7 @@ export const AddToCartBtn = styled.button`
    CART DRAWER (slides from right/left)
    ═══════════════════════════════════════ */
 export const CartOvWrap = styled.div`
-  position: fixed; inset: 0; z-index: 110;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 110;
   display: flex; justify-content: ${p => p.$rtl ? "flex-start" : "flex-end"};
   background: rgba(0,0,0,0.45); animation: ${fadeIn} 200ms;
 `;
@@ -904,18 +904,18 @@ export const WhatsAppBtn = styled.button`
    contact, feedback, share, location)
    ═══════════════════════════════════════ */
 export const PopupWrap = styled.div`
-  position: fixed; inset-inline: 0; bottom: 0; z-index: 110;
+  position: fixed; left: 0; right: 0; bottom: var(--browser-bottom, 0px); z-index: 110;
   background: ${p => p.theme.popupbackgroundColor || "#fff"};
-  border-radius: 20px 20px 0 0; max-height: 80vh; overflow-y: auto;
+  border-radius: 20px 20px 0 0; max-height: calc(var(--app-vh, 1vh) * 80); overflow-y: auto;
   padding: 0 0 calc(16px + env(safe-area-inset-bottom, 0px));
   animation: ${slideUp} 400ms cubic-bezier(0.16,1,0.3,1);
   box-shadow: 0 -8px 30px rgba(0,0,0,0.1);
   @media(min-width:1024px){
-    max-width: 480px; inset-inline: auto;
+    max-width: 480px; left: auto; right: auto;
     left: 50%; top: 50%;
     transform: translate(-50%, -50%);
     bottom: auto;
-    border-radius: 20px; max-height: 85vh;
+    border-radius: 20px; max-height: calc(var(--app-vh, 1vh) * 85);
   }
 `;
 

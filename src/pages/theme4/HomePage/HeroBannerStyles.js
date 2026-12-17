@@ -14,7 +14,7 @@ export const HeroRoot = styled.section`
 
 export const HeroBgImage = styled.div`
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   width: 100%;
   height: 100%;
   cursor: ${(p) => (p.$clickable ? "pointer" : "default")};
@@ -22,7 +22,7 @@ export const HeroBgImage = styled.div`
 
 export const HeroBgImageSlide = styled.div`
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   width: 100%;
   height: 100%;
   opacity: ${(p) => (p.$active ? 1 : 0)};
@@ -31,7 +31,7 @@ export const HeroBgImageSlide = styled.div`
 
   & img {
     position: absolute;
-    inset: 0;
+    top: 0; right: 0; bottom: 0; left: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -41,7 +41,7 @@ export const HeroBgImageSlide = styled.div`
 
 export const HeroImagePopupBackdrop = styled.div`
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   background: rgba(0, 0, 0, 0.9);
   z-index: 2000;
   display: flex;
@@ -91,7 +91,7 @@ export const HeroImagePopupClose = styled.button`
 
 export const HeroGradient = styled.div`
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   background: linear-gradient(
     to top,
     rgba(0, 0, 0, 0.9) 0%,

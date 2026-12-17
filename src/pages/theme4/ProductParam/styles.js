@@ -38,7 +38,7 @@ const popupExpand = keyframes`
   }
   100% {
     width: 92%;
-    height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
+    height: calc(calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%) scale(1);
@@ -73,7 +73,7 @@ const popupExpand = keyframes`
 const popupCollapse = keyframes`
   0% {
     width: 92%;
-    height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
+    height: calc(calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%) scale(1);
@@ -145,8 +145,8 @@ export const Backdrop = styled.div`
 export const SearchProductContainer = styled.div`
   position: fixed;
   width: 92%;
-  height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
-  max-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
+  height: calc(calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
+  max-height: calc(calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -201,24 +201,24 @@ export const SearchProductContainer = styled.div`
 
 const ImageAnimation = keyframes`
  0% { 
-    height:20vh;
+    height:calc(var(--app-vh, 1vh) * 20);
     top:0px;
 }
 
  100% { 
-    height:45vh;
+    height:calc(var(--app-vh, 1vh) * 45);
     top:80px;
 
     }
 `;
 const ImageAnimationScreen = keyframes`
  0% { 
-    height:30vh;
+    height:calc(var(--app-vh, 1vh) * 30);
     top:0px;
 }
 
  100% { 
-    height:70vh;
+    height:calc(var(--app-vh, 1vh) * 70);
     top:80px;
 
     }
@@ -226,7 +226,7 @@ const ImageAnimationScreen = keyframes`
 
 export const ImagesContainer = styled.div`
   width: 100%;
-  height: ${(props) => (props.squareDimension ? "55vh" : "70vh")};
+  height: ${(props) => (props.squareDimension ? "calc(var(--app-vh, 1vh) * 55)" : "calc(var(--app-vh, 1vh) * 70)")};
   margin-top: 5px;
   padding: 10px 0;
   display: flex;
@@ -505,14 +505,14 @@ export const Category = styled.span`
 
 export const FakeContainer = styled.div`
   width:90%;
-  height: 45vh;
+  height: calc(var(--app-vh, 1vh) * 45);
   margin-top: 80px;
   display: flex;
   overflow: hidden;
   transition: all 1s;
   animation: ${ImageAnimation} 0.8s;
   @media (min-width: 1024px) {
-    height: ${(props) => (props.CloseAnimation ? "70vh" : "30vh")};
+    height: ${(props) => (props.CloseAnimation ? "calc(var(--app-vh, 1vh) * 70)" : "calc(var(--app-vh, 1vh) * 30)")};
     }
 `;
 
@@ -849,7 +849,7 @@ export const MagnifyBtn = styled.button`
 
 export const ZoomOverlay = styled.div`
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   z-index: 9999;
   background: rgba(0,0,0,0.92);
   display: flex;

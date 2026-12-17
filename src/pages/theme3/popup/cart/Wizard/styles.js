@@ -6,8 +6,8 @@ export const WizardContainer = styled.div`
   flex-direction: column;
   align-items: center;
   padding: 16px;
-  min-height: 60vh;
-  max-height: 85vh;
+  min-height: calc(var(--app-vh, 1vh) * 60);
+  max-height: calc(var(--app-vh, 1vh) * 85);
   overflow-y: auto;
   position: relative;
       margin-bottom: 50px;
@@ -150,12 +150,12 @@ export const StepContent = styled.div`
   padding: 16px 0;
   min-height: 260px;
   overflow-y: auto;
-  max-height: calc(85vh - 230px);
+  max-height: calc(calc(var(--app-vh, 1vh) * 85) - 230px);
   
   @media (max-width: 768px) {
     padding: 12px 0;
     min-height: 220px;
-    max-height: calc(85vh - 200px);
+    max-height: calc(calc(var(--app-vh, 1vh) * 85) - 200px);
   }
 `;
 

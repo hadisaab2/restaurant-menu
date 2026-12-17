@@ -6,16 +6,17 @@ import { MdOutlineDelete } from "react-icons/md";
 
 export const Container = styled.div`
 position: fixed;
-bottom: 0;
+bottom: var(--browser-bottom, 0px);
 left: 0;
 right: 0;
-min-height: 45vh;
-max-height: 95vh;
+min-height: calc(var(--app-vh, 1vh) * 45);
+max-height: calc(var(--app-vh, 1vh) * 95);
 overflow-y: auto;
 background-color: ${props=>props.theme.popupbackgroundColor};
 width: 100%;
-transition: transform 0.8s ease-in-out;
+transition: transform 0.8s ease-in-out, visibility 0.8s ease-in-out;
 transform: translateY(${props=>props.showPopup=="cart"?"0%":"100%"});
+visibility: ${props=>props.showPopup=="cart"?"visible":"hidden"};
 border-top-right-radius: 60px;
 border-top-left-radius: 60px;
 box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.2);
@@ -74,14 +75,14 @@ margin-top:10px;
 
 `;
 export const ItemsWrap = styled.div`
-max-height: 35vh;
+max-height: calc(var(--app-vh, 1vh) * 35);
 width: 100%;
 overflow: scroll;
 margin-top: 20px;
 
 `;
 export const NoItems = styled.div`
-height: 35vh;
+height: calc(var(--app-vh, 1vh) * 35);
 width: 100%;
 display: flex;
 justify-content: center;
@@ -94,8 +95,8 @@ export const ItemsContainer = styled.div`
 width: 100%;
 display: flex;
 flex-direction: row;
-height: 11vh;
-margin-top: 1vh;
+height: calc(var(--app-vh, 1vh) * 11);
+margin-top: calc(var(--app-vh, 1vh) * 1);
 position: relative;
 
 `;

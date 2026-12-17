@@ -12,7 +12,8 @@ import { IoIosArrowDown } from "react-icons/io";
 
 export const Container = styled.div`
 position: fixed;
-bottom: ${props=>props.showPopup=="location"?"0%":"-100%"};
+bottom: ${props=>props.showPopup=="location"?"var(--browser-bottom, 0px)":"-100%"};
+visibility: ${props=>props.showPopup=="location"?"visible":"hidden"};
 background-color: ${props=>props.theme.popupbackgroundColor};
 width: 100%;
 transition: all 0.8s ease-in-out;
@@ -23,7 +24,7 @@ display: flex;
 flex-direction: column;
 align-items: center;
 z-index: 5;
-padding-bottom: 12vh;
+padding-bottom: calc(var(--app-vh, 1vh) * 12);
 `;
 export const Title = styled.span`
 font-size: 26px;
@@ -45,7 +46,7 @@ display: flex;
 flex-direction: column;
 gap:5px;
 justify-content: flex-end;
-height: 8vh;
+height: calc(var(--app-vh, 1vh) * 8);
 `;
 
 

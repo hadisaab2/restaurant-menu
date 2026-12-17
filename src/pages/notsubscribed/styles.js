@@ -79,7 +79,7 @@ export const IconBadge = styled.div`
   &::after {
     content: "";
     position: absolute;
-    inset: 0;
+    top: 0; right: 0; bottom: 0; left: 0;
     border-radius: 50%;
     border: 2px solid ${ACCENT};
     animation: ${pulseRing} 2.6s ease-out infinite;

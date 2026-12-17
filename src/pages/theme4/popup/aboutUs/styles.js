@@ -30,7 +30,7 @@ const fadeInUp = keyframes`
 
 export const Backdrop = styled.div`
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -49,7 +49,7 @@ export const Panel = styled.div`
   /* Fit all phone heights: use min() so small screens get top/bottom margin and content scrolls */
   max-height: min(
     calc(100dvh - env(safe-area-inset-top, 0) - env(safe-area-inset-bottom, 0) - 24px),
-    calc(100vh - env(safe-area-inset-top, 0) - env(safe-area-inset-bottom, 0) - 24px)
+    calc(calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top, 0) - env(safe-area-inset-bottom, 0) - 24px)
   );
   min-height: 200px;
   background: ${(p) => p.theme?.backgroundColor || "#fff"};
@@ -63,7 +63,7 @@ export const Panel = styled.div`
   direction: ${(p) => (p.$rtl ? "rtl" : "ltr")};
 
   @media (min-width: 768px) {
-    max-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);
+    max-height: calc(calc(var(--app-vh, 1vh) * 100) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);
     border-radius: 32px;
   }
 `;

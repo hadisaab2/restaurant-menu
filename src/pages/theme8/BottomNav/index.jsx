@@ -4,7 +4,7 @@ import { t } from "../i18n";
 
 const Nav = styled.nav`
   position: fixed;
-  bottom: 0;
+  bottom: var(--browser-bottom, 0px);
   left: 0;
   right: 0;
   z-index: 90;

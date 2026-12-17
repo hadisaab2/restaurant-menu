@@ -273,7 +273,7 @@ export const CardCover = styled.div`
   &::after {
     content: '';
     position: absolute;
-    inset: 0;
+    top: 0; right: 0; bottom: 0; left: 0;
     background: linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.08) 50%, transparent 100%);
   }
   @media (min-width: 375px) and (max-width: 639px) { height: ${p => p.$single ? '220px' : '180px'}; }

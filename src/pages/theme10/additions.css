@@ -117,7 +117,7 @@
 .t10 .flv.is-picked { background: color-mix(in srgb, var(--brand) 5%, var(--paper)); box-shadow: inset 0 0 0 2px var(--brand); }
 .t10 .flv__count { background: var(--brand); color: var(--on-brand); }
 /* small remove buttons keep their size but get a finger-sized hit area */
-.t10 .slot__x::before, .t10 .flv__minus::before { content: ""; position: absolute; inset: -9px; }
+.t10 .slot__x::before, .t10 .flv__minus::before { content: ""; position: absolute; top: -9px; right: -9px; bottom: -9px; left: -9px; }
 .t10 .flv__minus { width: 30px; height: 30px; box-shadow: 0 0 0 1px var(--line-2); }
 /* "Pick 3 more" reads as the next step, not as a broken grey button */
 .t10 .bd-foot .btn:disabled { background: color-mix(in srgb, var(--brand) 14%, var(--cream)); color: color-mix(in srgb, var(--brand) 70%, var(--ink)); }
@@ -203,22 +203,22 @@
 .t10 .bd-section h3 + .bd-sub { margin-top: 2px; }
 .t10[dir="rtl"] .bd-sub { letter-spacing: 0; text-transform: none; font-size: 13px; }
 
-/* builder: "What's in your box" once every spot is filled */
-.t10 .bd-contents { padding: 14px; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--line); animation: t10-contentsIn .35s var(--ease-out); }
+/* builder: "What's in your box" once every spot is filled — compact, so it fits under the box without scrolling */
+.t10 .bd-contents { padding: 10px 12px 8px; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--line); animation: t10-contentsIn .35s var(--ease-out); }
 @keyframes t10-contentsIn { from { opacity: 0; transform: translateY(6px); } }
-.t10 .bd-contents ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.t10 .bdc { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 8px 4px; border: 0; border-radius: var(--radius-s); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-@media (hover: hover) { .t10 button.bdc:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
-.t10 .bdc img, .t10 .bdc__ph { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--cream-2); }
-.t10 .bdc img.is-rect { border-radius: 8px; }
-.t10 .bdc__text { min-width: 0; display: grid; gap: 2px; }
-.t10 .bdc__text b { font-weight: 700; font-size: 14px; }
-.t10 .bdc__text span { color: var(--ink-3); font-size: 12.5px; line-height: 1.35; }
-.t10 .bdc__n { color: var(--brand) !important; font-size: 14px !important; font-weight: 800; margin-inline-end: 6px; }
-.t10 .bdc .price { font-weight: 700; font-size: 13px; white-space: nowrap; }
-.t10 .bdc--dips { cursor: default; }
-.t10 .bdc--dips .bdc__ph { background: color-mix(in srgb, var(--brand) 14%, var(--cream-2)); }
-.t10 .bdc__hint { margin: 8px 4px 0; color: var(--ink-3); font-size: 12px; }
+.t10 .bd-contents h3 { margin: 0 0 2px; font-size: 14px; }
+.t10 .bd-contents h3 .label { font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.t10 .bd-contents ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.t10 .bd-contents li + li { border-top: 1px solid var(--line); }
+.t10 .bdc { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 6px 2px; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+@media (hover: hover) { .t10 button.bdc:hover b { color: var(--brand); } }
+.t10 .bdc img, .t10 .bdc__ph { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--cream-2); }
+.t10 .bdc img.is-rect { border-radius: 6px; }
+.t10 .bdc__text { min-width: 0; display: grid; gap: 1px; }
+.t10 .bdc__text b { font-weight: 700; font-size: 13.5px; line-height: 1.25; }
+.t10 .bdc__text > span { color: var(--ink-3); font-size: 12px; line-height: 1.3; }
+.t10 .bdc__n { color: var(--brand); font-weight: 800; margin-inline-end: 5px; }
+.t10 .bdc .price { font-weight: 700; font-size: 12.5px; white-space: nowrap; }
 
 /* floating WhatsApp button, bottom-right in both directions; sits above the order bar on phones */
 .t10 .wa-fab {

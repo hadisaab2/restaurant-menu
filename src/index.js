@@ -3,9 +3,13 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import { installPreviewGuards } from './utilities/preview/previewMode';
+import { installViewportVars } from './utilities/viewportVars';
 
 // Studio / preview links only (?studio or ?preview in the URL): block orders, tracking and saves
 installPreviewGuards();
+
+// --app-vh / --browser-bottom: the screen area really visible (older Samsung Internet draws its toolbar over the page)
+installViewportVars();
 
 // Avoid "ResizeObserver loop completed with undelivered notifications" (benign; often from MUI/layout)
 if (typeof window !== 'undefined' && window.ResizeObserver) {

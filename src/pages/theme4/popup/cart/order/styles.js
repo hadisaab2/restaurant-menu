@@ -8,7 +8,7 @@ export const Wrapper = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height:40vh
+  min-height:calc(var(--app-vh, 1vh) * 40)
 `;
 
 export const Input = styled.input`

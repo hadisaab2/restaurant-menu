@@ -6,11 +6,11 @@ import { MdOutlineDelete } from "react-icons/md";
 
 export const Container = styled.div`
 position: fixed;
-bottom: 0;
+bottom: var(--browser-bottom, 0px);
 left: 0;
 right: 0;
-min-height: 45vh;
-max-height: 95vh;
+min-height: calc(var(--app-vh, 1vh) * 45);
+max-height: calc(var(--app-vh, 1vh) * 95);
 overflow-y: auto;
 background-color: ${props=>props.theme.popupbackgroundColor};
 width: 100%;
@@ -32,7 +32,7 @@ ${props=>props.$compact?"min-height: 0;":""}
 /* Dims the page behind the open cart; tapping it closes the cart. */
 export const Backdrop = styled.div`
 position: fixed;
-inset: 0;
+top: 0; right: 0; bottom: 0; left: 0;
 z-index: 1499;
 background: rgba(0, 0, 0, 0.35);
 opacity: ${props=>props.$open?1:0};
@@ -88,14 +88,14 @@ margin-top:10px;
 
 `;
 export const ItemsWrap = styled.div`
-max-height: 35vh;
+max-height: calc(var(--app-vh, 1vh) * 35);
 width: 100%;
 overflow: scroll;
 margin-top: 20px;
 
 `;
 export const NoItems = styled.div`
-height: 35vh;
+height: calc(var(--app-vh, 1vh) * 35);
 width: 100%;
 display: flex;
 justify-content: center;
@@ -108,8 +108,8 @@ export const ItemsContainer = styled.div`
 width: 100%;
 display: flex;
 flex-direction: row;
-height: 11vh;
-margin-top: 1vh;
+height: calc(var(--app-vh, 1vh) * 11);
+margin-top: calc(var(--app-vh, 1vh) * 1);
 position: relative;
 
 `;

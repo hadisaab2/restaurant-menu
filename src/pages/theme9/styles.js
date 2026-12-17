@@ -938,7 +938,7 @@ export const MobileBarItem = styled.button`
 // ── Overlay / Detail Panel ──
 export const OverlayBackdrop = styled.div`
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   background: rgba(0,0,0,0.4);
   z-index: 100;
   animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -954,10 +954,10 @@ export const DetailPanel = styled.div`
   box-shadow: 0 8px 32px rgba(0,0,0,0.08);
 
   /* Mobile: bottom sheet */
-  bottom: 0;
+  bottom: var(--browser-bottom, 0px);
   left: 0;
   right: 0;
-  max-height: 92vh;
+  max-height: calc(var(--app-vh, 1vh) * 92);
   border-radius: 20px 20px 0 0;
   animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -970,7 +970,7 @@ export const DetailPanel = styled.div`
     left: auto;
     right: auto;
     width: 520px;
-    max-height: 100vh;
+    max-height: calc(var(--app-vh, 1vh) * 100);
     border-radius: 20px 0 0 20px;
     animation: slideInEnd 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     @keyframes slideInEnd { from { transform: translateX(100%); } to { transform: translateX(0); } }

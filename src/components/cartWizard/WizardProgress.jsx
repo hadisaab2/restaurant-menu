@@ -74,7 +74,7 @@ const Rail = styled.div`
 
 const Fill = styled.span`
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   background: ${main};
   transform-origin: left center;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);

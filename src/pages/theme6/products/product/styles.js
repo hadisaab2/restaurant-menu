@@ -159,7 +159,7 @@ export const LoaderWrapper = styled.div`
   position: absolute;
   justify-content: center;
   align-items: center;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   z-index: 3;
   background-color: ${(props) => props.theme.categoryUnActive || "#f0f0f0"};
   border-radius: 22px 22px 0 0;

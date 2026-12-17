@@ -193,7 +193,7 @@ export const UserMenuItem = styled.button`
 /* —— Modal shell —— */
 export const Overlay = styled.div`
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   width: 100vw;
   max-width: 100%;
   min-height: 100vh;
@@ -221,7 +221,7 @@ export const ModalCard = styled.div`
   border-radius: 20px;
   width: min(400px, calc(100vw - 40px));
   max-width: 100%;
-  max-height: min(90vh, 640px);
+  max-height: min(calc(var(--app-vh, 1vh) * 90), 640px);
   margin: auto;
   overflow: hidden;
   overflow-y: auto;

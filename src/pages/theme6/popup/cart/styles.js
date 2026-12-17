@@ -4,16 +4,17 @@ import { MdOutlineDelete } from "react-icons/md";
 
 export const Container = styled.div`
   position: fixed;
-  bottom: 0;
+  bottom: var(--browser-bottom, 0px);
   left: 0;
   right: 0;
-  min-height: 55vh;
-  max-height: 92vh;
+  min-height: calc(var(--app-vh, 1vh) * 55);
+  max-height: calc(var(--app-vh, 1vh) * 92);
   overflow-y: auto;
   background-color: ${(props) => props.theme.popupbackgroundColor};
   width: 100%;
-  transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), visibility 0.42s cubic-bezier(0.32, 0.72, 0, 1);
   transform: translateY(${(props) => (props.showPopup === "cart" ? "0%" : "100%")});
+  visibility: ${(props) => (props.showPopup === "cart" ? "visible" : "hidden")};
   border-top-right-radius: 28px;
   border-top-left-radius: 28px;
   box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.18);
@@ -87,7 +88,7 @@ export const Border = styled.div`
 `;
 
 export const ItemsWrap = styled.div`
-  max-height: 38vh;
+  max-height: calc(var(--app-vh, 1vh) * 38);
   width: 100%;
   overflow-y: auto;
   margin-top: 16px;
@@ -101,7 +102,7 @@ export const ItemsWrap = styled.div`
 `;
 
 export const NoItems = styled.div`
-  height: 42vh;
+  height: calc(var(--app-vh, 1vh) * 42);
   width: 100%;
   display: flex;
   flex-direction: column;

@@ -3,9 +3,10 @@ import { IoMdClose } from "react-icons/io";
 
 export const Container = styled.div`
   position: fixed;
-  bottom: ${(props) => (props.showPopup === "contact" ? "0px" : "-100%")};
-  min-height: 60vh;
-  max-height: 90vh;
+  bottom: ${(props) => (props.showPopup === "contact" ? "var(--browser-bottom, 0px)" : "-100%")};
+  visibility: ${(props) => (props.showPopup === "contact" ? "visible" : "hidden")};
+  min-height: calc(var(--app-vh, 1vh) * 60);
+  max-height: calc(var(--app-vh, 1vh) * 90);
   background-color: ${(props) => props.theme?.popupbackgroundColor || "#ffffff"};
   width: 100%;
   transition: all 0.8s ease-in-out;

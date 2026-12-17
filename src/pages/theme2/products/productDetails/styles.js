@@ -20,7 +20,7 @@ const slideAnimationScreen = (x, y, width) => keyframes`
     left: ${x}px;
     top:${y}px;
     width:${width}px;
-    height:30vh;
+    height:calc(var(--app-vh, 1vh) * 30);
     border-radius: 10px;
     
 }
@@ -28,7 +28,7 @@ const slideAnimationScreen = (x, y, width) => keyframes`
     left: 0;
     top:0;
     width:100%;
-    height: 100vh;
+    height: calc(var(--app-vh, 1vh) * 100);
     border-radius: 0px;
 
 }
@@ -37,7 +37,7 @@ const slideAnimationScreen = (x, y, width) => keyframes`
 export const Wrapper = styled.div`
   
 position: fixed;
-height: 100vh;
+height: calc(var(--app-vh, 1vh) * 100);
 width: 100%;
 align-items: center;
 justify-content: center;
@@ -57,7 +57,7 @@ padding-bottom:150px;
   }
   @media (min-width: 1024px) {
     /* animation: ${({ x, y, width }) => slideAnimationScreen(x, y, width)} 0.8s;
-    height: ${(props) => (props.CloseAnimation ? "100vh" : `30vh`)}; */
+    height: ${(props) => (props.CloseAnimation ? "calc(var(--app-vh, 1vh) * 100)" : `calc(var(--app-vh, 1vh) * 30)`)}; */
 
     }
 
@@ -68,24 +68,24 @@ padding-bottom:150px;
 
 const ImageAnimation = keyframes`
  0% {
-    height:20vh;
+    height:calc(var(--app-vh, 1vh) * 20);
     top:0px;
 }
 
  100% {
-    height:45vh;
+    height:calc(var(--app-vh, 1vh) * 45);
     top:10px;
 
     }
 `;
 const ImageAnimationScreen = keyframes`
  0% {
-    height:30vh;
+    height:calc(var(--app-vh, 1vh) * 30);
     top:0px;
 }
 
  100% {
-    height:70vh;
+    height:calc(var(--app-vh, 1vh) * 70);
     top:10px;
 
     }
@@ -93,8 +93,8 @@ const ImageAnimationScreen = keyframes`
 
 export const ImagesContainer = styled.div`
   width: 100%;
-  height: ${(props) => (props.isNormalCarousel ? "auto" : (props.squareDimension ? "55vh" : "70vh"))};
-  min-height: ${(props) => (props.isNormalCarousel ? (props.squareDimension ? "45vh" : "60vh") : "unset")};
+  height: ${(props) => (props.isNormalCarousel ? "auto" : (props.squareDimension ? "calc(var(--app-vh, 1vh) * 55)" : "calc(var(--app-vh, 1vh) * 70)"))};
+  min-height: ${(props) => (props.isNormalCarousel ? (props.squareDimension ? "calc(var(--app-vh, 1vh) * 45)" : "calc(var(--app-vh, 1vh) * 60)") : "unset")};
   margin-top: 10px !important;
   padding: ${(props) => (props.isNormalCarousel ? "0 5%" : "10px 0")};
   transition: all 0.8s;
@@ -105,7 +105,7 @@ export const ImagesContainer = styled.div`
   overflow: visible;
   position: relative;
   @media (min-width: 1024px) {
-    min-height: ${(props) => (props.isNormalCarousel ? (props.squareDimension ? "50vh" : "65vh") : "unset")};
+    min-height: ${(props) => (props.isNormalCarousel ? (props.squareDimension ? "calc(var(--app-vh, 1vh) * 50)" : "calc(var(--app-vh, 1vh) * 65)") : "unset")};
     margin-top: 0;
   }
 `;
@@ -304,8 +304,8 @@ export const Category = styled.span`
 
 export const FakeContainer = styled.div`
   width:90%;
-  /* height: ${(props) => (props.CloseAnimation ? "45vh" : "25vh")}; */
-  height: ${(props)=>props.squareDimension?"45vh":"60vh"};
+  /* height: ${(props) => (props.CloseAnimation ? "calc(var(--app-vh, 1vh) * 45)" : "calc(var(--app-vh, 1vh) * 25)")}; */
+  height: ${(props)=>props.squareDimension?"calc(var(--app-vh, 1vh) * 45)":"calc(var(--app-vh, 1vh) * 60)"};
 
   border-radius:40px;
   margin-top: 0px;
@@ -314,7 +314,7 @@ export const FakeContainer = styled.div`
   transition: all 1s;
   animation: ${ImageAnimation} 0.4s;
   @media (min-width: 1024px) {
-    height: 70vh;
+    height: calc(var(--app-vh, 1vh) * 70);
     }
   /* background-color: red; */
 `;
@@ -359,7 +359,7 @@ export const ItemInfo = styled.div`
   /* align-items: center; */
   position: relative;
   margin-top: 20px;
-  padding-bottom: 10vh;
+  padding-bottom: calc(var(--app-vh, 1vh) * 10);
   color: ${(props) => props.theme.textColor};
   @media (min-width: 1024px) {
         width: 50%;
@@ -627,7 +627,7 @@ export const MagnifyBtn = styled.button`
 
 export const ZoomOverlay = styled.div`
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   z-index: 9999;
   background: rgba(0, 0, 0, 0.92);
   display: flex;
@@ -659,7 +659,7 @@ export const ZoomCloseBtn = styled.button`
 
 export const ZoomImage = styled.img`
   max-width: 95vw;
-  max-height: 90vh;
+  max-height: calc(var(--app-vh, 1vh) * 90);
   object-fit: contain;
   border-radius: 8px;
   pointer-events: none;

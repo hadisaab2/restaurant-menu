@@ -43,7 +43,7 @@ const ImgWrap = styled.div`
 `;
 
 const ImgInner = styled.div`
-  ${p => p.$vertical ? `position: absolute; inset: 0;` : `width: 100%; height: 100%;`}
+  ${p => p.$vertical ? `position: absolute; top: 0; right: 0; bottom: 0; left: 0;` : `width: 100%; height: 100%;`}
   display: flex;
   align-items: center;
   justify-content: center;

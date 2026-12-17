@@ -86,7 +86,7 @@ export const LogoContainer = styled.div`
   &::before {
     content: "";
     position: absolute;
-    inset: -12px;
+    top: -12px; right: -12px; bottom: -12px; left: -12px;
     border-radius: 32px;
     background: ${({ theme }) =>
       `linear-gradient(135deg, ${theme.mainColor || "#4a90d9"}44, transparent 60%)`};

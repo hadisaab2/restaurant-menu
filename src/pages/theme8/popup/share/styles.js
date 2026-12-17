@@ -7,7 +7,8 @@ import styled, { keyframes } from "styled-components";
 
 export const Container = styled.div`
 position: fixed;
-bottom: ${props => props.showPopup == "share" ? "0%" : "-100%"};
+bottom: ${props => props.showPopup == "share" ? "var(--browser-bottom, 0px)" : "-100%"};
+visibility: ${props => props.showPopup == "share" ? "visible" : "hidden"};
 background-color: ${props => props.theme.popupbackgroundColor};
 width: 100%;
 transition: all 0.8s ease-in-out;
@@ -18,7 +19,7 @@ display: flex;
 flex-direction: column;
 align-items: center;
 z-index: 5;
-padding-bottom: 10vh;
+padding-bottom: calc(var(--app-vh, 1vh) * 10);
 `;
 
 export const ShareWrapper = styled.div`

@@ -245,6 +245,9 @@ export default function Builder({
     wasFull.current = full;
   }, [filled, kinds.length]);
 
+  // Ingredients only: a trailing size ("· 30–35 cm") is the whole pizza's, not what's in the box.
+  const ingredientsOf = (it) => descOf(it).replace(/\s*[·•|]\s*[^·•|]*(cm|سم)[^·•|]*$/i, "").trim();
+
   const left = kinds.length - filled;
   const extraError = Object.keys(errors).find((k) => info.extraGroups.some((g) => `group_${g.id}` === k));
   const missingExtra = extraError ? info.extraGroups.find((g) => `group_${g.id}` === extraError) : null;
@@ -306,10 +309,13 @@ export default function Builder({
             <div className="bd-main">
               {contents.length > 0 && swap == null && (
                 <section className="bd-section bd-contents" aria-labelledby="bdContents">
-                  <h3 id="bdContents">{t("inYourBox")}</h3>
+                  <h3 id="bdContents">
+                    {t("inYourBox")}
+                    <span className="label">{info.dips > 0 ? `+ ${t("dipsN", { n: info.dips })}` : t("tapToSwap")}</span>
+                  </h3>
                   <ul>
                     {contents.map((c) => {
-                      const full = descOf(c.it);
+                      const full = ingredientsOf(c.it);
                       return (
                         <li key={`${c.gid}-${c.id}`}>
                           <button type="button" className="bdc" onClick={() => onSlot(c.slot)} aria-label={`${LL(c.it)}, ${t("swapThis")}`}>
@@ -323,9 +329,7 @@ export default function Builder({
                         </li>
                       );
                     })}
-                    {info.dips > 0 && <li className="bdc bdc--dips"><span className="bdc__ph" aria-hidden="true" /><span className="bdc__text"><b>{t("dipsN", { n: info.dips })}</b></span></li>}
                   </ul>
-                  <p className="bdc__hint">{t("tapToSwap")}</p>
                 </section>
               )}
               {groupIds.map((gid) => {

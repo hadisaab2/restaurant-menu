@@ -4,11 +4,12 @@ import { FaStar } from "react-icons/fa";
 
 export const Container = styled.div`
   position: ${(props) => (props.isPage ? "relative" : "fixed")};
-  bottom: ${(props) =>
-    props.isPage ? "auto" : props.showPopup === "feedback" ? "0%" : "-100%"};
+  bottom: ${(props) => props.isPage ? "auto" : props.showPopup === "feedback" ? "var(--browser-bottom, 0px)" : "-100%"};
+  visibility: ${(props) => props.isPage ? "visible" : props.showPopup === "feedback" ? "visible" : "hidden"};
   left: ${(props) => (props.isPage ? "auto" : "0")};
   right: ${(props) => (props.isPage ? "auto" : "0")};
-  min-height: ${(props) => (props.isPage ? "100vh" : "70vh")};
+  min-height: ${(props) => (props.isPage ? "calc(var(--app-vh, 1vh) * 100)" : "calc(var(--app-vh, 1vh) * 70)")};
+  max-height: ${(props) => (props.isPage ? "none" : "calc(var(--app-vh, 1vh) * 90)")};
   background-color: ${(props) => props.theme?.popupbackgroundColor || "#ffffff"};
   width: 100%;
   transition: ${(props) => (props.isPage ? "none" : "all 0.8s ease-in-out")};

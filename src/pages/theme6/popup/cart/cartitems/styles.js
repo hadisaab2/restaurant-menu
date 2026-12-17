@@ -27,7 +27,7 @@ export const Border = styled.div`
 `;
 
 export const ItemsWrap = styled.div`
-  max-height: 38vh;
+  max-height: calc(var(--app-vh, 1vh) * 38);
   width: 100%;
   overflow-y: auto;
   margin-top: 14px;
@@ -49,7 +49,7 @@ export const ItemsWrap = styled.div`
 `;
 
 export const NoItems = styled.div`
-  height: 35vh;
+  height: calc(var(--app-vh, 1vh) * 35);
   width: 100%;
   display: flex;
   justify-content: center;

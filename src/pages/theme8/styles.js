@@ -118,7 +118,7 @@ export const ProductsArea = styled.div`
 
 export const Overlay = styled.div`
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   z-index: 100;
   display: ${p => p.$show ? "flex" : "none"};
   align-items: flex-end;
@@ -127,7 +127,7 @@ export const Overlay = styled.div`
 
 export const Backdrop = styled.div`
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   background: var(--c-overlay);
   animation: ${fadeIn} var(--dur-normal) var(--ease-out);
 `;

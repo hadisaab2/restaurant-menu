@@ -2,7 +2,7 @@ import styled from "styled-components";
 
 export const TabBarContainer = styled.nav`
   position: fixed;
-  bottom: 0;
+  bottom: var(--browser-bottom, 0px);
   left: 0;
   right: 0;
   width: 100%;
