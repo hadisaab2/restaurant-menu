@@ -42,6 +42,8 @@ import {
   setBoxPricedByItems,
   itemBoxPrice,
   setItemBoxPrice,
+  itemBoxOnly,
+  setItemBoxOnly,
 } from "./boxEditing";
 import { boxPriceOf } from "./linkedGroups";
 
@@ -294,6 +296,13 @@ export default function BoxOptionsEditor({ options, onChange, categories = [], o
               : "Used when a customer picks this item inside a box priced by what's inside (e.g. a mini pizza). Leave empty if it never goes in a box."}
           </Typography>
         </Stack>
+      )}
+
+      {!isBox && onBoxTheme && (
+        <FormControlLabel sx={{ mt: 1 }}
+          control={<Switch checked={itemBoxOnly(options)} onChange={(e) => onChange(setItemBoxOnly(options, e.target.checked))} />}
+          label={isAr ? "داخل العلب فقط (لا يظهر وحده في القائمة)" : "Only inside boxes (not shown on its own in the menu)"}
+        />
       )}
 
       {isBox && (

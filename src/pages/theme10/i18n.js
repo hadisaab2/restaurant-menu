@@ -28,6 +28,7 @@ const T = {
     viewOrder: "View order",
     searchPh: "Search the menu…", noResults: "Nothing found for “{q}”",
     visitUs: "Visit us", poweredBy: "Powered by", call: "Call",
+    inYourBox: "What's in your box", tapToSwap: "Tap a flavour to swap it.", swapThis: "tap to swap", whatsapp: "Chat with us on WhatsApp",
   },
   ar: {
     search: "بحث", yourOrder: "طلبك", close: "إغلاق",
@@ -57,6 +58,7 @@ const T = {
     viewOrder: "عرض الطلب",
     searchPh: "ابحث في القائمة…", noResults: "لا نتائج لـ «{q}»",
     visitUs: "زورونا", poweredBy: "مدعوم من", call: "اتصل",
+    inYourBox: "ما في علبتك", tapToSwap: "اضغط على نكهة لتبديلها.", swapThis: "اضغط للتبديل", whatsapp: "تواصل معنا عبر واتساب",
   },
 };
 

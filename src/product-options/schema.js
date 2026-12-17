@@ -141,6 +141,8 @@ export function ensureOptionIds(options) {
   // Price of this item when a customer puts it in a box priced by its contents (template 10).
   const boxPrice = normalizeBoxPrice(options.boxPrice);
   if (boxPrice != null) next.boxPrice = boxPrice;
+  // Offered only inside boxes (e.g. a mini pizza): template 10 leaves it out of the menu.
+  if (options.boxOnly === true) next.boxOnly = true;
   if (options.builder && typeof options.builder === "object") {
     next.builder = {
       ...options.builder,

@@ -151,6 +151,18 @@ export function setItemBoxPrice(options, value) {
   return next;
 }
 
+/** True when the item is offered only inside boxes, not on its own in the menu. */
+export function itemBoxOnly(options) {
+  return options?.boxOnly === true;
+}
+
+export function setItemBoxOnly(options, on) {
+  const next = { ...options };
+  if (on) next.boxOnly = true;
+  else delete next.boxOnly;
+  return next;
+}
+
 /**
  * What still blocks saving a box product, as short sentences for the owner.
  * Empty for products that aren't boxes.

@@ -20,7 +20,7 @@ import { getImageUrl } from "../../utilities/imageUrl";
 import { isCategoryComingSoon } from "../../utilities/comingSoon";
 import { emptySelection, hasAnyOptions, serializeOptions } from "../../product-options/schema";
 import { cartItemFormDataToLines } from "../../product-options/cartLabels";
-import { sourceCategories } from "../../product-options/linkedGroups";
+import { isBoxOnly, sourceCategories } from "../../product-options/linkedGroups";
 import { AnnouncementBar } from "../../components/announcement";
 import CartPopup from "../theme8/popup/cart";
 import axios from "axios";
@@ -123,7 +123,8 @@ export default function Theme10() {
   const sections = useMemo(() => {
     const all = categories;
     return [...all].sort(byPriority).map((cat) => {
-      const products = (cat.products || []).filter((p) => !isTrue(p.is_deleted) && !isTrue(p.hide)).sort(byPriority);
+      // Box-only items (mini pizzas) are offered inside boxes, not on their own.
+      const products = (cat.products || []).filter((p) => !isTrue(p.is_deleted) && !isTrue(p.hide) && !isBoxOnly(p)).sort(byPriority);
       const rows = [];
       const boxes = [];
       products.forEach((p) => {
@@ -352,6 +353,10 @@ export default function Theme10() {
   const boxMeta = (b) => [...b.info.slotGroups.map((g) => `${g.count || 1} ${LL(g)}`), b.info.dips > 0 && t("dipsN", { n: b.info.dips })].filter(Boolean).join(" + ");
   const firstSection = sections.find((s) => !s.boxes.length) || sections[0];
   const socials = (restaurant.socialMedia || []).filter((s) => s && (s.link || s.url));
+  // Floating WhatsApp: the first branch's WhatsApp number, else a WhatsApp social link.
+  const waNumber = String((restaurant.branches || []).find((b) => b.whatsapp_number)?.whatsapp_number || "").replace(/\D/g, "");
+  const waSocial = socials.find((s) => /whats|wa\.me/i.test(`${s.platform || s.name || ""} ${s.link || s.url}`));
+  const waLink = waNumber ? `https://wa.me/${waNumber}` : waSocial ? (waSocial.link || waSocial.url) : "";
 
   const row = (entry) => {
     const { p, cat, options } = entry;
@@ -651,6 +656,12 @@ export default function Theme10() {
               })}
             </div>
           </div>
+        )}
+
+        {waLink && !layer && !cartOpen && (
+          <a className="wa-fab" href={waLink.startsWith("http") ? waLink : `https://${waLink}`} target="_blank" rel="noopener noreferrer" aria-label={t("whatsapp")} title={t("whatsapp")}>
+            <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.3.6 4.54 1.74 6.52L3 29l6.65-1.74A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3Zm0 23.8c-2 0-3.95-.54-5.65-1.55l-.4-.24-3.95 1.03 1.05-3.85-.26-.4A10.77 10.77 0 0 1 5.2 16c0-5.97 4.86-10.82 10.84-10.82 5.96 0 10.8 4.85 10.8 10.82 0 5.96-4.84 10.8-10.8 10.8Zm5.93-8.1c-.33-.16-1.93-.95-2.23-1.06-.3-.11-.52-.16-.73.17-.22.32-.84 1.05-1.03 1.27-.19.22-.38.24-.7.08-.33-.16-1.38-.51-2.62-1.62-.97-.86-1.62-1.93-1.81-2.25-.19-.33-.02-.5.14-.66.15-.15.33-.38.49-.57.16-.19.22-.33.33-.54.1-.22.05-.41-.03-.57-.08-.16-.73-1.77-1-2.42-.27-.64-.54-.55-.73-.56h-.63c-.22 0-.57.08-.87.41-.3.32-1.14 1.11-1.14 2.72 0 1.6 1.17 3.15 1.33 3.37.16.22 2.3 3.5 5.56 4.91.78.34 1.38.54 1.86.69.78.25 1.49.21 2.05.13.63-.1 1.93-.79 2.2-1.55.27-.76.27-1.41.19-1.55-.08-.14-.3-.22-.62-.38Z"/></svg>
+          </a>
         )}
 
         <div className={`toast ${toastOn ? "show" : ""}`} role="status" aria-live="polite"><I.check /><span>{toastMsg}</span></div>

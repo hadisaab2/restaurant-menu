@@ -42,14 +42,24 @@ export function isPricedByItems(options) {
   return options?.builder?.priceBy === "items";
 }
 
-/** A product's "price inside a box" (its own options' `boxPrice`), or null when it has none. */
-export function boxPriceOf(product) {
+function rawOptions(product) {
   let raw = product?.form_json;
   if (!raw) return null;
   if (typeof raw === "string") {
     try { raw = JSON.parse(raw); } catch { return null; }
   }
-  return raw && typeof raw === "object" ? normalizeBoxPrice(raw.boxPrice) : null;
+  return raw && typeof raw === "object" ? raw : null;
+}
+
+/** A product's "price inside a box" (its own options' `boxPrice`), or null when it has none. */
+export function boxPriceOf(product) {
+  const raw = rawOptions(product);
+  return raw ? normalizeBoxPrice(raw.boxPrice) : null;
+}
+
+/** True when the product is offered only inside boxes (its options' `boxOnly`), not on its own. */
+export function isBoxOnly(product) {
+  return rawOptions(product)?.boxOnly === true;
 }
 
 /**

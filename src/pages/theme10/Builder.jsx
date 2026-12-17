@@ -223,6 +223,28 @@ export default function Builder({
     onAdd({ selection, qty, unit });
   };
 
+  // Once every spot is filled: what's in the box, each flavour once with its count and full ingredients.
+  const contents = [];
+  if (filled === kinds.length) {
+    slots.forEach((id, i) => {
+      const row = contents.find((c) => c.id === id && c.gid === kinds[i]);
+      if (row) { row.count += 1; return; }
+      const it = itemOf(kinds[i], id);
+      if (it) contents.push({ id, gid: kinds[i], it, count: 1, slot: i });
+    });
+  }
+
+  // The moment the last spot fills, bring the contents into view (the list is usually scrolled down to the flavours).
+  const wasFull = useRef(filled === kinds.length);
+  useEffect(() => {
+    const full = filled === kinds.length;
+    if (full && !wasFull.current) {
+      const sc = scrollRef.current;
+      if (sc) setTimeout(() => sc.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" }), reduceMotion() ? 0 : 560);
+    }
+    wasFull.current = full;
+  }, [filled, kinds.length]);
+
   const left = kinds.length - filled;
   const extraError = Object.keys(errors).find((k) => info.extraGroups.some((g) => `group_${g.id}` === k));
   const missingExtra = extraError ? info.extraGroups.find((g) => `group_${g.id}` === extraError) : null;
@@ -282,6 +304,30 @@ export default function Builder({
           </div>
           <div className="bd-scroll" ref={scrollRef} style={order(2)} onScroll={(e) => setStuck(e.currentTarget.scrollTop > 4)}>
             <div className="bd-main">
+              {contents.length > 0 && swap == null && (
+                <section className="bd-section bd-contents" aria-labelledby="bdContents">
+                  <h3 id="bdContents">{t("inYourBox")}</h3>
+                  <ul>
+                    {contents.map((c) => {
+                      const full = descOf(c.it);
+                      return (
+                        <li key={`${c.gid}-${c.id}`}>
+                          <button type="button" className="bdc" onClick={() => onSlot(c.slot)} aria-label={`${LL(c.it)}, ${t("swapThis")}`}>
+                            {c.it.imageUrl ? <img className={c.it.shape === "rect" ? "is-rect" : ""} src={c.it.imageUrl} alt="" /> : <span className="bdc__ph" />}
+                            <span className="bdc__text">
+                              <b>{c.count > 1 && <span className="bdc__n">{c.count}×</span>}{LL(c.it)}</b>
+                              {full && <span>{full}</span>}
+                            </span>
+                            {info.byItems && Number(c.it.priceModifier) > 0 && <span className="price">{money(Number(c.it.priceModifier) * c.count)}</span>}
+                          </button>
+                        </li>
+                      );
+                    })}
+                    {info.dips > 0 && <li className="bdc bdc--dips"><span className="bdc__ph" aria-hidden="true" /><span className="bdc__text"><b>{t("dipsN", { n: info.dips })}</b></span></li>}
+                  </ul>
+                  <p className="bdc__hint">{t("tapToSwap")}</p>
+                </section>
+              )}
               {groupIds.map((gid) => {
                 const g = groupOf[gid];
                 const full = kindFull(gid) && swap == null;
