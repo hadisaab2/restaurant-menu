@@ -69,6 +69,11 @@ function themeVars(th = {}) {
   set("--header", head);
   if (isHex(th.mainColor)) v["--on-brand"] = readableOn(th.mainColor);
   if (isHex(head)) v["--on-header"] = readableOn(head);
+  // Brand-coloured words on the dark sections: a very dark brand (e.g. #041D15)
+  // would vanish there, so lighten it towards the cream until it reads.
+  if (isHex(th.mainColor) && contrast(th.mainColor, isHex(head) ? head : "#1C1714") < 3) {
+    v["--brand-on-dark"] = `color-mix(in srgb, ${th.mainColor} 35%, ${isHex(th.backgroundColor) ? th.backgroundColor : "#F8F4EB"})`;
+  }
   return v;
 }
 
@@ -412,9 +417,13 @@ export default function Theme10() {
                 </div>
                 <div className="boxcard__body">
                   <div className="boxcard__row"><h3>{L(b.p)}</h3>{boxPriceTag(b)}</div>
-                  <span className="boxcard__meta">{boxMeta(b)}</span>
+                  {LL({ labelEn: b.info.tagline && b.info.tagline.en, labelAr: b.info.tagline && b.info.tagline.ar }) ? (
+                    <span className="boxcard__tagline">{LL({ labelEn: b.info.tagline.en, labelAr: b.info.tagline.ar })}</span>
+                  ) : (
+                    <span className="boxcard__meta">{boxMeta(b)}</span>
+                  )}
                   {stripHtml(L(b.p, "description")) && <p>{stripHtml(L(b.p, "description"))}</p>}
-                  <span className="boxcard__go"><i><I.arrow /></i>{t("buildThis")}</span>
+                  <span className="boxcard__go">{t("buildThis")}</span>
                 </div>
               </button>
             ))}

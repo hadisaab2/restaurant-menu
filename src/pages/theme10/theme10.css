@@ -341,7 +341,7 @@
   margin: 6px 0 0; font-family: var(--f-display); font-weight: 400;
   font-size: clamp(30px, 7.4vw, 48px); line-height: 1;
 }
-.t10 .signature h2 em { font-style: italic; color: color-mix(in srgb, var(--brand) 75%, var(--cream)); }
+.t10 .signature h2 em { font-style: italic; color: var(--brand-on-dark, color-mix(in srgb, var(--brand) 75%, var(--cream))); }
 .t10[dir="rtl"] .signature h2 { font-weight: 700; line-height: 1.3; }
 .t10[dir="rtl"] .signature h2 em { font-style: normal; }
 .t10 .boxes {
@@ -411,7 +411,7 @@
 .t10 .section--boxes .signature { margin-inline: calc(var(--gutter) * -1); }
 .t10 .section--boxes .signature__in { --gutter: 28px; padding: 30px var(--gutter) 34px; }
 .t10 .section--boxes .boxes { scroll-padding-inline: var(--gutter); }
-.t10 .signature__num { color: color-mix(in srgb, var(--brand) 65%, var(--cream)); margin-inline-end: 10px; }
+.t10 .signature__num { color: var(--brand-on-dark, color-mix(in srgb, var(--brand) 65%, var(--cream))); margin-inline-end: 10px; }
 .t10 .flavours-rail__list + .flavours-rail__head { margin-top: 20px; }
 .t10 .fchip--pn img { width: 84px; height: 56px; object-fit: cover; border-radius: 8px; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
 .t10 .fchip--pn:hover img { transform: translateY(-3px); }
