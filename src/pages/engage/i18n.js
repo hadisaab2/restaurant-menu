@@ -1,0 +1,113 @@
+/** English / Arabic for the customer pages and the staff screen. */
+const T = {
+  en: {
+    loading: "Loading…",
+    notFound: "We couldn't find this page. Check the link you were sent.",
+    retry: "Try again",
+    langSwitch: "عربي",
+    // order page
+    order: "Order",
+    received: "Received",
+    preparing: "Preparing",
+    ready: "Ready",
+    onTheWay: "On the way",
+    completed: "Done",
+    delivered: "Delivered",
+    cancelled: "Cancelled",
+    orderCancelled: "This order was cancelled. Contact the restaurant if this is a mistake.",
+    readyHeadline: "Your order is ready",
+    onTheWayHeadline: "Your order is on the way",
+    preparingHeadline: "We're preparing your order",
+    receivedHeadline: "We've got your order",
+    completedHeadline: "Enjoy your order!",
+    branch: "Branch",
+    items: "Items",
+    total: "Total",
+    updatesLive: "This page updates by itself.",
+    // card
+    yourCard: "Your loyalty card",
+    stampsOf: (a, b) => `${a} of ${b} stamps`,
+    toGo: (n, reward) => `${n} more for ${reward}`,
+    rewardReady: "Reward ready",
+    showAtCounter: "Show this screen at the counter",
+    memberCode: "Member code",
+    recentVisits: "Recent visits",
+    noVisits: "No visits yet.",
+    offersLabel: "Send me offers on WhatsApp",
+    offersHelp: "Card and order updates always come. Offers are optional.",
+    deleteCard: "Delete my card",
+    deleteConfirm: "Delete your card and stamps? This can't be undone.",
+    deleteYes: "Yes, delete it",
+    cancel: "Cancel",
+    deleted: "Your card was deleted.",
+    saved: "Saved",
+    // my rewards
+    myRewards: "My rewards",
+    enterPhone: "Your phone number",
+    sendCode: "Send me a code on WhatsApp",
+    enterCode: "Enter the 6-digit code",
+    open: "Open my card",
+    codeSent: "If this number has a card, a code is on its way on WhatsApp.",
+    devCode: (c) => `Staging test code: ${c}`,
+  },
+  ar: {
+    loading: "جارٍ التحميل…",
+    notFound: "لم نجد هذه الصفحة. تأكّد من الرابط الذي وصلك.",
+    retry: "حاول مجددًا",
+    langSwitch: "English",
+    order: "الطلب",
+    received: "استلمنا",
+    preparing: "قيد التحضير",
+    ready: "جاهز",
+    onTheWay: "بالطريق",
+    completed: "تمّ",
+    delivered: "وصل",
+    cancelled: "أُلغي",
+    orderCancelled: "تم إلغاء هذا الطلب. تواصل مع المطعم إذا كان ذلك خطأ.",
+    readyHeadline: "طلبك جاهز",
+    onTheWayHeadline: "طلبك بالطريق إليك",
+    preparingHeadline: "نحضّر طلبك الآن",
+    receivedHeadline: "وصلنا طلبك",
+    completedHeadline: "بالهنا والشفا!",
+    branch: "الفرع",
+    items: "الأصناف",
+    total: "المجموع",
+    updatesLive: "هذه الصفحة تتحدّث تلقائيًا.",
+    yourCard: "بطاقة الولاء",
+    stampsOf: (a, b) => `${a} من ${b} طوابع`,
+    toGo: (n, reward) => `باقي ${n} لـ${reward}`,
+    rewardReady: "مكافأتك جاهزة",
+    showAtCounter: "أبرز هذه الشاشة عند الصندوق",
+    memberCode: "رمز العضوية",
+    recentVisits: "آخر الزيارات",
+    noVisits: "لا زيارات بعد.",
+    offersLabel: "أرسلوا لي العروض على واتساب",
+    offersHelp: "تحديثات البطاقة والطلبات تصلك دائمًا. العروض اختيارية.",
+    deleteCard: "احذف بطاقتي",
+    deleteConfirm: "حذف بطاقتك وطوابعك؟ لا يمكن التراجع.",
+    deleteYes: "نعم، احذفها",
+    cancel: "إلغاء",
+    deleted: "تم حذف بطاقتك.",
+    saved: "تم الحفظ",
+    myRewards: "مكافآتي",
+    enterPhone: "رقم هاتفك",
+    sendCode: "أرسلوا لي رمزًا على واتساب",
+    enterCode: "أدخل الرمز المؤلف من ٦ أرقام",
+    open: "افتح بطاقتي",
+    codeSent: "إذا كان لهذا الرقم بطاقة، سيصلك رمز على واتساب.",
+    devCode: (c) => `رمز تجربة: ${c}`,
+  },
+};
+
+export const t = (lang) => T[lang === "ar" ? "ar" : "en"];
+
+export const formatMoney = (amount, currency) => {
+  const n = Number(amount || 0);
+  if (currency === "lb") return `${Math.round(n).toLocaleString("en-US")} L.L.`;
+  return `$${n.toFixed(n % 1 ? 2 : 0)}`;
+};
+
+export const formatDate = (d, lang, opts = { day: "numeric", month: "short" }) =>
+  d ? new Intl.DateTimeFormat(lang === "ar" ? "ar-LB" : "en-GB", { timeZone: "Asia/Beirut", ...opts }).format(new Date(d)) : "";
+
+export const formatTime = (d, lang) => formatDate(d, lang, { hour: "2-digit", minute: "2-digit" });

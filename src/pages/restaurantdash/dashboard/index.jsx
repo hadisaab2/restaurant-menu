@@ -331,7 +331,7 @@ export default function Dashboard({ userInformation, setSection }) {
     queryFn: async () => {
       const { data } = await axios.get(
         GET_RESTAURANT_VISIT_COUNT_URL(restaurantId, VISIT_RANGE_START, VISIT_RANGE_END),
-        VISIT_ANALYTICS_AXIOS
+        { headers: { ...VISIT_ANALYTICS_AXIOS.headers, ...authHeaders().headers } }
       );
       return Number(data?.totalVisits ?? 0);
     },
@@ -354,7 +354,7 @@ export default function Dashboard({ userInformation, setSection }) {
   const feedbacksQuery = useQuery({
     queryKey: ["dashboard", "feedbacks-count", restaurantId],
     queryFn: async () => {
-      const { data } = await axios.get(GET_FEEDBACKS_URL(restaurantId));
+      const { data } = await axios.get(GET_FEEDBACKS_URL(restaurantId), authHeaders());
       const list = data?.data;
       return Array.isArray(list) ? list.length : 0;
     },
@@ -397,7 +397,7 @@ export default function Dashboard({ userInformation, setSection }) {
     queryFn: async () => {
       const { data } = await axios.get(
         GET_RESTAURANT_VISIT_DAILY_SERIES_URL(restaurantId, dateRange.start, dateRange.end),
-        VISIT_ANALYTICS_AXIOS
+        { headers: { ...VISIT_ANALYTICS_AXIOS.headers, ...authHeaders().headers } }
       );
       return Array.isArray(data?.data) ? data.data : [];
     },
@@ -422,7 +422,8 @@ export default function Dashboard({ userInformation, setSection }) {
           dateRange.start,
           dateRange.end,
           topRankLimit
-        )
+        ),
+        authHeaders()
       );
       return Array.isArray(data?.data) ? data.data : [];
     },
@@ -448,7 +449,7 @@ export default function Dashboard({ userInformation, setSection }) {
           dateRange.end,
           topRankLimit
         ),
-        VISIT_ANALYTICS_AXIOS
+        { headers: { ...VISIT_ANALYTICS_AXIOS.headers, ...authHeaders().headers } }
       );
       return Array.isArray(data?.data) ? data.data : [];
     },

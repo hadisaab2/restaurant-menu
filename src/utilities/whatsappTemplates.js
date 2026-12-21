@@ -1,3 +1,4 @@
+import { trackingLine } from "./orderTracking";
 import { convertPrice } from "./convertPrice";
 import { formatCartItemOptionsForOrderMessage } from "../product-options/cartLabels";
 
@@ -374,6 +375,12 @@ export const TEMPLATE_VARIABLES = [
  * @param {string} [params.orderTitle] - Optional first line of the message (custom templates ignore it)
  * @returns {string} Formatted WhatsApp message
  */
+// "Follow your order: <link>" when the restaurant has order tracking on (utilities/orderTracking).
+const withTracking = (msg, activeLanguage) => {
+  const line = trackingLine(activeLanguage);
+  return line ? `${msg}\n\n${line}` : msg;
+};
+
 export function buildStyledMessage(templateId, params) {
   const {
     cart,
@@ -396,14 +403,15 @@ export function buildStyledMessage(templateId, params) {
   };
 
   if (templateId === "custom" && customWhatsappTemplate) {
-    return buildCustomMessage(customWhatsappTemplate, data);
+    return withTracking(buildCustomMessage(customWhatsappTemplate, data), activeLanguage);
   }
 
   const template = WHATSAPP_TEMPLATES.find((t) => t.id === templateId);
   const buildFn = template ? template.build : classicClear;
   const msg = buildFn(data);
   // A theme's own opening line ("Welcome to X - New Order"); the classic template puts it in its header.
-  return data.orderTitle && buildFn !== classicClear ? `*${data.orderTitle}*\n\n${msg}` : msg;
+  const full = data.orderTitle && buildFn !== classicClear ? `*${data.orderTitle}*\n\n${msg}` : msg;
+  return withTracking(full, activeLanguage);
 }
 
 /**

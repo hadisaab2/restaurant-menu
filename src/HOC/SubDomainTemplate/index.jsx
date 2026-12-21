@@ -11,6 +11,7 @@ import Loading from "./loading";
 import { initRestaurantPixel } from "../../utilities/analytics/metaPixel";
 import usePreviewData from "../../utilities/preview/usePreviewData";
 import { isPreview } from "../../utilities/preview/previewMode";
+import { configureOrderTracking } from "../../utilities/orderTracking";
 
 // Lazy load themes — only the one needed for this restaurant will be downloaded
 const Theme1 = lazy(() => import("../../pages/theme1"));
@@ -75,6 +76,7 @@ export default function SubDomainTemplate({ restaurantName }) {
   useEffect(() => {
     if (!isLoading && response?.data) {
       dispatch(addmenu(data));
+      configureOrderTracking(response.data, restaurantName);
       document.title = response.data.name;
       // document.body.style.fontFamily = `"${response.data.font}", "Noto Kufi Arabic"`;
 

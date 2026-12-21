@@ -118,6 +118,12 @@ export const ALL_FEATURES = [
   { key: "google_maps_integrated", label: "Google Maps", defaultValue: false, showsField: "google_maps_api_key" },
   { key: "meta_pixel", label: "Meta Pixel", defaultValue: false, showsField: "meta_pixel_id" },
   { key: "quick_add_requires_options", label: "Quick Add Opens Options (if available)", defaultValue: false },
+  // Engagement (loyalty plan): order status page, stamp card + counter screen, WhatsApp, campaigns, appointments
+  { key: "order_tracking", label: "Order Status Page + Staff Order Steps", defaultValue: false },
+  { key: "loyalty", label: "Loyalty Stamp Card + Counter Screen", defaultValue: false },
+  { key: "whatsapp_auto", label: "Automatic WhatsApp Messages (paid)", defaultValue: false },
+  { key: "campaigns", label: "WhatsApp Campaigns (credits)", defaultValue: false },
+  { key: "appointments", label: "Appointments + Reminders", defaultValue: false },
 ];
 
 export const DEFAULT_FEATURES = Object.fromEntries(

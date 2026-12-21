@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkrestaurant_menu=self.webpackChunkrestaurant_menu||[]).push([[3927],{23927:(e,u,n)=>{n.r(u),n.d(u,{default:()=>t});n(56053);var r=n(31121);function t(){return(0,r.jsx)("div",{children:"Not Found"})}}}]);

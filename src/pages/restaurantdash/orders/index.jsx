@@ -1,359 +1,339 @@
-import React, { useEffect, useState, useMemo } from "react";
-import {
-  Container, Hero, HeroTitle, HeroSubtitle,
-  KPIGrid, KPICard, KPILabel, KPIValue, KPIHint,
-  StatusPills, StatusPill, PillCount,
-  FiltersCard, FiltersRow, FilterGroup, FilterLabel, FilterSelect, FilterDateInput,
-  TableCard, TableCount, Table, THead, THCell, TRow, TCell,
-  StatusBadge, ViewBtn, EmptyState, LoadingState, ErrorState,
-  ModalWrap, ModalOverlay, ModalContent, ModalHeader, ModalTitle, ModalClose,
-  ModalBody, DetailSection, DetailSectionTitle, DetailGrid, DetailItem, DetailLabel, DetailValue,
-  ItemsList, ItemRow, ItemName, ItemQty, ItemPrice,
-  TotalBar, TotalLabel, TotalValue, StatusSelect,
-} from "./styles";
+/**
+ * Owner → Orders (VIP). Search (order number, name, phone, item), filters,
+ * period, server-side sort and pages, totals that skip cancelled orders and
+ * keep currencies apart, a new-order alert, CSV/Excel export, and an order
+ * panel with items + options, timeline, customer history, next-step actions,
+ * WhatsApp and receipt printing.
+ */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCookie } from "../../../utilities/manageCookies";
-import axios from "axios";
-import { CUSTOMERS_REGISTERED_URL } from "../../../apis/URLs";
-import { getPaymentMethodLabel } from "../../../utilities/checkoutSettings";
+import {
+  adminGet, adminSend, useDebounced, money, moneyMap, dateTime, timeOnly, StatusPill, STATUS, rangeOf, DateRange,
+  Kpi, KpiGrid, DataTable, ExportButtons, SidePanel, Section, Button, Card, H1, H2, Input, Muted, Notice, Row, Select, Spinner, TabBtn, Tabs, pct,
+} from "../kit";
+import { printReceipt } from "./receipt";
 
-const BASE_URL = process.env.REACT_APP_BASE_URL;
-
-const STATUSES = [
-  { value: "", label: "All", color: "#64748b" },
-  { value: "pending", label: "Pending", color: "#f59e0b" },
-  { value: "confirmed", label: "Confirmed", color: "#3b82f6" },
-  { value: "preparing", label: "Preparing", color: "#8b5cf6" },
-  { value: "ready", label: "Ready", color: "#10b981" },
-  { value: "completed", label: "Completed", color: "#10b981" },
-  { value: "cancelled", label: "Cancelled", color: "#ef4444" },
-];
-
-const getStatusColor = (status) => {
-  return STATUSES.find((s) => s.value === status)?.color || "#64748b";
+const NEXT = { pending: "preparing", confirmed: "preparing", preparing: "ready", ready: "completed" };
+const POLL_MS = 15000;
+const nextLabel = (o) => {
+  const to = NEXT[o.status];
+  if (to === "preparing") return "Start preparing";
+  if (to === "ready") return o.type === "Delivery" ? "On the way" : "Ready";
+  if (to === "completed") return o.type === "Delivery" ? "Delivered" : "Completed";
+  return null;
 };
 
-export default function Orders() {
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [branchFilter, setBranchFilter] = useState("");
-  const [customerFilter, setCustomerFilter] = useState("");
-  const [registeredCustomers, setRegisteredCustomers] = useState([]);
+// A short two-tone chime (Web Audio; only plays after the owner has clicked on the page).
+const chime = () => {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1320].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + i * 0.18 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.18 + 0.3);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + i * 0.18);
+      o.stop(ctx.currentTime + i * 0.18 + 0.32);
+    });
+  } catch (e) {
+    /* no audio */
+  }
+};
 
-  const userInfo = (() => {
-    try { return JSON.parse(getCookie("userInfo") || "{}"); } catch { return {}; }
-  })();
-  const restaurantId = userInfo?.restaurant_id;
-  const branches = userInfo?.branches || [];
+const restaurantLabel = () => {
+  try {
+    const u = JSON.parse(getCookie("userInfo") || "{}");
+    return String(u.restaurant_name || "").split("-").map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" ");
+  } catch (e) {
+    return "";
+  }
+};
 
+function OrderPanel({ id, onClose, onChanged }) {
+  const [o, setO] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [follow, setFollow] = useState(null);
+  const [cancelArm, setCancelArm] = useState(false);
+
+  const load = useCallback(() => adminGet(`/orders/admin/${id}`).then((d) => setO(d.order)).catch((e) => setError(e.message)), [id]);
   useEffect(() => {
-    if (!restaurantId) return;
-    (async () => {
-      try {
-        const token = getCookie("accessToken");
-        const { data } = await axios.get(CUSTOMERS_REGISTERED_URL, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setRegisteredCustomers(data.data || []);
-      } catch { setRegisteredCustomers([]); }
-    })();
-  }, [restaurantId]);
+    load();
+  }, [load]);
 
-  useEffect(() => {
-    if (!restaurantId) return;
-    fetchOrders();
-  }, [restaurantId, startDate, endDate, statusFilter, branchFilter, customerFilter]);
-
-  const fetchOrders = async () => {
-    setLoading(true);
-    setError("");
+  const move = async (to) => {
+    setBusy(true);
+    setCancelArm(false);
     try {
-      const token = getCookie("accessToken");
-      let url = `${BASE_URL}/orders/restaurant/${restaurantId}`;
-      const params = new URLSearchParams();
-      if (startDate) params.append("start_date", startDate);
-      if (endDate) params.append("end_date", endDate);
-      if (statusFilter) params.append("status", statusFilter);
-      if (branchFilter) params.append("branch_id", branchFilter);
-      if (customerFilter) params.append("customer_user_id", customerFilter);
-      if (params.toString()) url += `?${params.toString()}`;
-      const { data } = await axios.get(url, { headers: { Authorization: `Bearer ${token}` } });
-      setOrders(data.orders || []);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to fetch orders");
+      const r = await adminSend("patch", `/orders/${id}/status`, { status: to });
+      setFollow(r.order || null);
+      await load();
+      onChanged();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!o) return <SidePanel onClose={onClose} label="Order">{error ? <Notice $tone="bad">{error}</Notice> : <Spinner />}</SidePanel>;
+  const statusUrl = o.status_url;
+  const wa = o.customer_phone ? `https://wa.me/${o.customer_phone.replace(/\D/g, "")}` : null;
+
+  return (
+    <SidePanel onClose={onClose} label={`Order ${o.number}`}>
+      <Row $between>
+        <div>
+          <H1>{o.number}</H1>
+          <Muted>{dateTime(o.date)} · {o.type_label}{o.table_number ? ` · table ${o.table_number}` : ""}{o.branch ? ` · ${o.branch}` : ""}</Muted>
+        </div>
+        <Button $variant="ghost" onClick={onClose} aria-label="Close">✕</Button>
+      </Row>
+
+      <Card>
+        <Row $between $wrap>
+          <StatusPill status={o.status} delivery={o.type === "Delivery"} />
+          {o.prep_minutes != null && <Muted $small>Ready in {o.prep_minutes} min</Muted>}
+        </Row>
+        {NEXT[o.status] && (
+          <Row $wrap>
+            <Button $big disabled={busy} onClick={() => move(NEXT[o.status])}>{nextLabel(o)}</Button>
+            {cancelArm ? (
+              <Button $variant="danger" disabled={busy} onClick={() => move("cancelled")}>Confirm cancel</Button>
+            ) : (
+              <Button $variant="ghost" disabled={busy} onClick={() => setCancelArm(true)}>Cancel order</Button>
+            )}
+          </Row>
+        )}
+        {follow && follow.whatsapp_link && !follow.queued && (
+          <Button $variant="whatsapp" onClick={() => window.open(follow.whatsapp_link, "_blank", "noopener")}>Tell the customer on WhatsApp</Button>
+        )}
+        {follow && follow.auto_stamp && (
+          <Notice $tone={follow.auto_stamp.ok ? "ok" : "warn"}>{follow.auto_stamp.ok ? `Loyalty stamp added (${follow.auto_stamp.stamps}/${follow.auto_stamp.needed}).` : `No loyalty stamp: ${follow.auto_stamp.message}.`}</Notice>
+        )}
+        <Row $wrap $gap="6px">
+          <Button $variant="ghost" onClick={() => printReceipt(o, o.branch || restaurantLabel(), "80mm")}>Print receipt</Button>
+          <Button $variant="ghost" onClick={() => printReceipt(o, o.branch || restaurantLabel(), "a4")}>Print A4</Button>
+          {wa && <Button $variant="ghost" onClick={() => window.open(wa, "_blank", "noopener")}>WhatsApp customer</Button>}
+          {statusUrl && <Button $variant="ghost" onClick={() => window.open(statusUrl, "_blank", "noopener")}>Status page</Button>}
+        </Row>
+      </Card>
+
+      <Card>
+        <H2>Items</H2>
+        {o.items.map((i, n) => (
+          <div key={n} style={{ borderBottom: "1px solid var(--line)", paddingBottom: 8 }}>
+            <Row $between>
+              <strong>{i.quantity} × {i.name}</strong>
+              <span style={{ fontVariantNumeric: "tabular-nums" }}>{money(i.line_total, o.currency)}</span>
+            </Row>
+            {i.options.map((opt) => <Muted key={opt} $small>{opt}</Muted>)}
+          </div>
+        ))}
+        {Number(o.subtotal) > 0 && Number(o.subtotal) !== Number(o.total) && <Row $between><Muted>Subtotal</Muted><span>{money(o.subtotal, o.currency)}</span></Row>}
+        <Row $between><strong>Total</strong><strong>{money(o.total, o.currency)}</strong></Row>
+        <Muted $small>Payment: {o.payment_method || "—"} · {o.payment_status || "—"}{o.paid_at ? ` · paid ${dateTime(o.paid_at)}` : ""}</Muted>
+        {o.note && <Notice>Note: {o.note}</Notice>}
+      </Card>
+
+      <Card>
+        <H2>Customer</H2>
+        <strong>{o.customer_name || "—"}</strong>
+        {o.customer_phone && <Muted dir="ltr">{o.customer_phone}</Muted>}
+        {o.customer_address && <Muted>{o.customer_address}</Muted>}
+        {o.map_url && <Button $variant="link" onClick={() => window.open(o.map_url, "_blank", "noopener")}>Open location on the map</Button>}
+        {o.customer && (
+          <Muted $small>
+            {o.customer.orders} order{o.customer.orders === 1 ? "" : "s"} in total · spent {moneyMap(o.customer.spent, "revenue")} · customer since {dateTime(o.customer.first_order)}
+          </Muted>
+        )}
+      </Card>
+
+      <Card>
+        <H2>Timeline</H2>
+        {o.timeline.map((t, n) => (
+          <Row key={n} $between>
+            <span>{t.status === "received" ? "Order received" : (STATUS[t.status] || { label: t.status }).label}{t.by ? <Muted as="span" $small> · {t.by}</Muted> : null}</span>
+            <Muted $small>{dateTime(t.at)}</Muted>
+          </Row>
+        ))}
+      </Card>
+      {error && <Notice $tone="bad">{error}</Notice>}
+    </SidePanel>
+  );
+}
+
+const STATUS_TABS = ["", "pending", "confirmed", "preparing", "ready", "completed", "cancelled"];
+
+export default function Orders() {
+  const [range, setRange] = useState(rangeOf("30d"));
+  const [status, setStatus] = useState("");
+  const [type, setType] = useState("");
+  const [branch, setBranch] = useState("");
+  const [payment, setPayment] = useState("");
+  const [search, setSearch] = useState("");
+  const q = useDebounced(search, 300);
+  const [sort, setSort] = useState({ sort: "date", dir: "desc" });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [openId, setOpenId] = useState(null);
+  const [fresh, setFresh] = useState(new Set());
+  const lastSeen = useRef(null);
+
+  const params = useMemo(
+    () => ({ from: range.from, to: range.to, status: status || undefined, type: type || undefined, branch_id: branch || undefined, payment: payment || undefined, q: q || undefined, sort: sort.sort, dir: sort.dir, page, page_size: pageSize }),
+    [range, status, type, branch, payment, q, sort, page, pageSize]
+  );
+  useEffect(() => setPage(1), [range, status, type, branch, payment, q, sort, pageSize]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setData(await adminGet("/orders/admin/list", params));
+      setError(null);
+    } catch (e) {
+      setError(e.message);
     } finally {
       setLoading(false);
     }
-  };
+  }, [params]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  // KPI calculations
-  const kpis = useMemo(() => {
-    const total = orders.length;
-    const revenue = orders.reduce((s, o) => s + parseFloat(o.total || 0), 0);
-    const avg = total > 0 ? revenue / total : 0;
-    const pending = orders.filter((o) => o.status === "pending").length;
-    const completed = orders.filter((o) => o.status === "completed").length;
-    const cancelled = orders.filter((o) => o.status === "cancelled").length;
-    return { total, revenue, avg, pending, completed, cancelled };
-  }, [orders]);
+  // New-order alert: watch today's newest order id.
+  useEffect(() => {
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const today = rangeOf("today");
+        const r = await adminGet("/orders/admin/list", { from: today.from, to: today.to, sort: "date", dir: "desc", page: 1, page_size: 25 });
+        const ids = r.orders.map((o) => o.id);
+        const max = Math.max(0, ...ids);
+        if (lastSeen.current != null && max > lastSeen.current) {
+          const newOnes = ids.filter((x) => x > lastSeen.current);
+          setFresh((s) => new Set([...s, ...newOnes]));
+          document.title = `(${newOnes.length}) New order · Menugic`;
+          chime();
+          load();
+        }
+        lastSeen.current = Math.max(lastSeen.current || 0, max);
+      } catch (e) {
+        /* keep polling */
+      }
+    };
+    check();
+    const t = setInterval(check, POLL_MS);
+    const reset = () => {
+      document.title = "Menugic";
+    };
+    window.addEventListener("focus", reset);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("focus", reset);
+    };
+  }, [load]);
 
-  // Status counts for pills
-  const statusCounts = useMemo(() => {
-    const counts = { "": orders.length };
-    STATUSES.forEach((s) => {
-      if (s.value) counts[s.value] = orders.filter((o) => o.status === s.value).length;
-    });
-    return counts;
-  }, [orders]);
+  const s = data && data.summary;
+  const counts = (data && data.status_counts) || {};
+  const all = Object.values(counts).reduce((a, b) => a + b, 0);
+  const exportParams = { ...params, page: undefined, page_size: undefined, sort: undefined, dir: undefined };
 
-  const formatDate = (d) => {
-    if (!d) return "";
-    return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  };
-
-  const formatCurrency = (amount, currency) => {
-    if (!amount) return "0";
-    const sym = currency === "dollar" ? "$" : currency === "lb" ? "L.L." : currency === "gram" ? "g" : currency === "kilogram" ? "kg" : "";
-    return `${parseFloat(amount).toFixed(2)} ${sym}`;
-  };
-
-  const handleStatusChange = async (orderId, newStatus) => {
-    try {
-      const token = getCookie("accessToken");
-      await axios.patch(`${BASE_URL}/orders/${orderId}/status`, { status: newStatus }, { headers: { Authorization: `Bearer ${token}` } });
-      fetchOrders();
-      if (selectedOrder?.id === orderId) setSelectedOrder({ ...selectedOrder, status: newStatus });
-    } catch {
-      alert("Failed to update order status");
-    }
-  };
-
-  if (loading && orders.length === 0) return <Container><LoadingState>Loading orders...</LoadingState></Container>;
+  const columns = [
+    { key: "number", label: "Order", sort: "number", render: (o) => <strong>{o.number}</strong> },
+    { key: "date", label: "Time", sort: "date", render: (o) => dateTime(o.date) },
+    { key: "customer", label: "Customer", sort: "customer", render: (o) => <div><div>{o.customer_name || "—"}</div><Muted $small dir="ltr">{o.customer_phone || ""}</Muted></div> },
+    { key: "type", label: "Type", sort: "type", render: (o) => <div><div>{o.type_label}</div>{o.branch && <Muted $small>{o.branch}</Muted>}</div> },
+    { key: "items", label: "Items", align: "end", render: (o) => o.items_count },
+    { key: "total", label: "Total", sort: "total", align: "end", render: (o) => <strong>{money(o.total, o.currency)}</strong> },
+    { key: "payment", label: "Payment", render: (o) => <Muted $small>{o.payment_method}</Muted> },
+    { key: "status", label: "Status", sort: "status", render: (o) => <StatusPill status={o.status} delivery={o.type === "Delivery"} /> },
+  ];
 
   return (
-    <Container>
-      <Hero>
-        <HeroTitle>Orders Management</HeroTitle>
-        <HeroSubtitle>Track, manage, and analyze all customer orders</HeroSubtitle>
-      </Hero>
+    <Section onClick={() => fresh.size && (document.title = "Menugic")}>
+      <Row $between $wrap>
+        <div>
+          <H1>Orders</H1>
+          <Muted>{range.from === range.to ? range.from : `${range.from} → ${range.to}`} · Beirut time</Muted>
+        </div>
+        <ExportButtons path="/orders/admin/export" params={exportParams} name="orders" />
+      </Row>
 
-      {/* KPI Cards */}
-      <KPIGrid>
-        <KPICard $accent="#5eabb1" $delay="0s">
-          <KPILabel>Total Orders</KPILabel>
-          <KPIValue>{kpis.total}</KPIValue>
-          <KPIHint>In selected period</KPIHint>
-        </KPICard>
-        <KPICard $accent="#8b5cf6" $delay="0.05s">
-          <KPILabel>Revenue</KPILabel>
-          <KPIValue>${kpis.revenue.toFixed(2)}</KPIValue>
-          <KPIHint>Total earned</KPIHint>
-        </KPICard>
-        <KPICard $accent="#f59e0b" $delay="0.1s">
-          <KPILabel>Avg Order Value</KPILabel>
-          <KPIValue>${kpis.avg.toFixed(2)}</KPIValue>
-          <KPIHint>Per order average</KPIHint>
-        </KPICard>
-        <KPICard $accent="#ef4444" $delay="0.15s">
-          <KPILabel>Pending</KPILabel>
-          <KPIValue>{kpis.pending}</KPIValue>
-          <KPIHint>Awaiting action</KPIHint>
-        </KPICard>
-      </KPIGrid>
-
-      {/* Status Pills */}
-      <StatusPills>
-        {STATUSES.map((s) => (
-          <StatusPill
-            key={s.value}
-            $active={statusFilter === s.value}
-            $color={s.color}
-            onClick={() => setStatusFilter(s.value)}
-          >
-            {s.label}
-            {statusCounts[s.value] > 0 && (
-              <PillCount $color={s.color}>{statusCounts[s.value]}</PillCount>
-            )}
-          </StatusPill>
-        ))}
-      </StatusPills>
-
-      {/* Filters */}
-      <FiltersCard>
-        <FiltersRow>
-          <FilterGroup>
-            <FilterLabel>From</FilterLabel>
-            <FilterDateInput type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-          </FilterGroup>
-          <FilterGroup>
-            <FilterLabel>To</FilterLabel>
-            <FilterDateInput type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-          </FilterGroup>
-          {branches.length > 0 && (
-            <FilterGroup>
-              <FilterLabel>Branch</FilterLabel>
-              <FilterSelect value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}>
-                <option value="">All Branches</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.en_name || b.ar_name || b.name}</option>)}
-              </FilterSelect>
-            </FilterGroup>
+      <Card $tight>
+        <Row $wrap $gap="10px">
+          <DateRange value={range} onChange={setRange} />
+          <Input placeholder="Search order #, name, phone or item" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 220, minHeight: 40 }} aria-label="Search orders" />
+        </Row>
+        <Row $wrap $gap="8px">
+          <Select value={type} onChange={(e) => setType(e.target.value)} style={{ width: "auto", minHeight: 40 }} aria-label="Type">
+            <option value="">All types</option>
+            <option value="Delivery">Delivery</option>
+            <option value="TakeAway">Takeaway</option>
+            <option value="DineIn">Dine-in</option>
+          </Select>
+          {data && data.branches.length > 1 && (
+            <Select value={branch} onChange={(e) => setBranch(e.target.value)} style={{ width: "auto", minHeight: 40 }} aria-label="Branch">
+              <option value="">All branches</option>
+              {data.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </Select>
           )}
-          <FilterGroup>
-            <FilterLabel>Customer</FilterLabel>
-            <FilterSelect value={customerFilter} onChange={(e) => setCustomerFilter(e.target.value)}>
-              <option value="">All Customers</option>
-              {registeredCustomers.map((c) => <option key={c.id} value={c.id}>{c.full_name || c.email}</option>)}
-            </FilterSelect>
-          </FilterGroup>
-        </FiltersRow>
-      </FiltersCard>
+          <Select value={payment} onChange={(e) => setPayment(e.target.value)} style={{ width: "auto", minHeight: 40 }} aria-label="Payment">
+            <option value="">All payments</option>
+            {["whatsapp", "cod", "pay_at_store", "card", "omt", "whish", "visa"].map((p) => <option key={p} value={p}>{p.replace(/_/g, " ")}</option>)}
+          </Select>
+          <Select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} style={{ width: "auto", minHeight: 40 }} aria-label="Rows per page">
+            {[25, 50, 100].map((n) => <option key={n} value={n}>{n} per page</option>)}
+          </Select>
+        </Row>
+      </Card>
 
-      {error && <ErrorState>{error}</ErrorState>}
+      <KpiGrid>
+        <Kpi label="Orders" value={s ? s.orders.toLocaleString() : "…"} hint={s && s.cancelled ? `+ ${s.cancelled} cancelled (${pct(s.cancelled_rate)})` : "excl. cancelled"} />
+        <Kpi label="Revenue" value={s ? moneyMap(s.byCurrency, "revenue") : "…"} hint="excl. cancelled" />
+        <Kpi label="Average order" value={s ? moneyMap(s.byCurrency, "aov") : "…"} />
+        <Kpi label="Waiting" value={(counts.pending || 0) + (counts.confirmed || 0) + (counts.preparing || 0)} hint={`${counts.ready || 0} ready`} />
+      </KpiGrid>
 
-      {orders.length === 0 && !loading ? (
-        <EmptyState>No orders found for the selected filters</EmptyState>
-      ) : (
-        <TableCard>
-          <TableCount><strong>{orders.length}</strong> order{orders.length !== 1 ? "s" : ""} found</TableCount>
-          <Table>
-            <THead>
-              <THCell>ID</THCell>
-              <THCell>Customer</THCell>
-              <THCell>Phone</THCell>
-              <THCell>Date</THCell>
-              <THCell>Type</THCell>
-              <THCell>Items</THCell>
-              <THCell>Total</THCell>
-              <THCell>Status</THCell>
-              <THCell></THCell>
-            </THead>
-            {orders.map((order) => (
-              <TRow key={order.id} onClick={() => setSelectedOrder(order)}>
-                <TCell style={{ fontWeight: 700, color: "#5eabb1" }}>#{order.id}</TCell>
-                <TCell style={{ fontWeight: 600 }}>{order.customer_name || "N/A"}</TCell>
-                <TCell style={{ fontSize: 12, color: "#64748b" }}>{order.customer_phone || "—"}</TCell>
-                <TCell style={{ fontSize: 12 }}>{formatDate(order.order_date)}</TCell>
-                <TCell>{order.delivery_type || "—"}</TCell>
-                <TCell>{Array.isArray(order.items) ? order.items.length : 0}</TCell>
-                <TCell style={{ fontWeight: 700 }}>{formatCurrency(order.total, order.currency)}</TCell>
-                <TCell><StatusBadge $color={getStatusColor(order.status)}>{order.status}</StatusBadge></TCell>
-                <TCell><ViewBtn onClick={(e) => { e.stopPropagation(); setSelectedOrder(order); }}>View</ViewBtn></TCell>
-              </TRow>
-            ))}
-          </Table>
-        </TableCard>
-      )}
+      <Tabs>
+        {STATUS_TABS.map((st) => (
+          <TabBtn key={st || "all"} $active={status === st} onClick={() => setStatus(st)}>
+            {st ? STATUS[st].label : "All"} <span style={{ opacity: 0.7 }}>{st ? counts[st] || 0 : all}</span>
+          </TabBtn>
+        ))}
+      </Tabs>
 
-      {/* Order Detail Modal */}
-      {selectedOrder && (
-        <ModalWrap>
-          <ModalOverlay onClick={() => setSelectedOrder(null)} />
-          <ModalContent>
-            <ModalHeader>
-              <ModalTitle>Order #{selectedOrder.id}</ModalTitle>
-              <ModalClose onClick={() => setSelectedOrder(null)}>&#10005;</ModalClose>
-            </ModalHeader>
-            <ModalBody>
-              {/* Order Info */}
-              <DetailSection>
-                <DetailSectionTitle>Order Information</DetailSectionTitle>
-                <DetailGrid>
-                  <DetailItem>
-                    <DetailLabel>Date</DetailLabel>
-                    <DetailValue>{formatDate(selectedOrder.order_date)}</DetailValue>
-                  </DetailItem>
-                  <DetailItem>
-                    <DetailLabel>Type</DetailLabel>
-                    <DetailValue>{selectedOrder.delivery_type}</DetailValue>
-                  </DetailItem>
-                  <DetailItem>
-                    <DetailLabel>Status</DetailLabel>
-                    <DetailValue style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <StatusBadge $color={getStatusColor(selectedOrder.status)}>{selectedOrder.status}</StatusBadge>
-                      <StatusSelect value={selectedOrder.status} onChange={(e) => handleStatusChange(selectedOrder.id, e.target.value)}>
-                        {STATUSES.filter((s) => s.value).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                      </StatusSelect>
-                    </DetailValue>
-                  </DetailItem>
-                  {getPaymentMethodLabel(selectedOrder.payment_method, "en", selectedOrder.delivery_type) && (
-                    <DetailItem>
-                      <DetailLabel>Payment</DetailLabel>
-                      <DetailValue>{getPaymentMethodLabel(selectedOrder.payment_method, "en", selectedOrder.delivery_type)}</DetailValue>
-                    </DetailItem>
-                  )}
-                  {selectedOrder.branch && (
-                    <DetailItem>
-                      <DetailLabel>Branch</DetailLabel>
-                      <DetailValue>{selectedOrder.branch.en_name || selectedOrder.branch.ar_name || selectedOrder.branch.name}</DetailValue>
-                    </DetailItem>
-                  )}
-                </DetailGrid>
-              </DetailSection>
-
-              {/* Customer Info */}
-              <DetailSection>
-                <DetailSectionTitle>Customer Information</DetailSectionTitle>
-                <DetailGrid>
-                  <DetailItem>
-                    <DetailLabel>Name</DetailLabel>
-                    <DetailValue>{selectedOrder.customer_name || "N/A"}</DetailValue>
-                  </DetailItem>
-                  <DetailItem>
-                    <DetailLabel>Phone</DetailLabel>
-                    <DetailValue>{selectedOrder.customer_phone || "N/A"}</DetailValue>
-                  </DetailItem>
-                  {selectedOrder.customerUser && (
-                    <DetailItem>
-                      <DetailLabel>Account</DetailLabel>
-                      <DetailValue>{selectedOrder.customerUser.full_name || selectedOrder.customerUser.email}</DetailValue>
-                    </DetailItem>
-                  )}
-                  {selectedOrder.customer_address && (
-                    <DetailItem>
-                      <DetailLabel>Address</DetailLabel>
-                      <DetailValue>{selectedOrder.customer_address}</DetailValue>
-                    </DetailItem>
-                  )}
-                  {selectedOrder.table_number && (
-                    <DetailItem>
-                      <DetailLabel>Table</DetailLabel>
-                      <DetailValue>#{selectedOrder.table_number}</DetailValue>
-                    </DetailItem>
-                  )}
-                  {selectedOrder.note && (
-                    <DetailItem>
-                      <DetailLabel>Note</DetailLabel>
-                      <DetailValue style={{ fontStyle: "italic", color: "#64748b" }}>{selectedOrder.note}</DetailValue>
-                    </DetailItem>
-                  )}
-                </DetailGrid>
-              </DetailSection>
-
-              {/* Items */}
-              <DetailSection>
-                <DetailSectionTitle>Items ({Array.isArray(selectedOrder.items) ? selectedOrder.items.length : 0})</DetailSectionTitle>
-                <ItemsList>
-                  {Array.isArray(selectedOrder.items) && selectedOrder.items.map((item, i) => (
-                    <ItemRow key={i}>
-                      <ItemName>{item.product_name || `Product #${item.product_id}`}</ItemName>
-                      <ItemQty>x{item.quantity}</ItemQty>
-                      <ItemPrice>{formatCurrency(item.total_price, selectedOrder.currency)}</ItemPrice>
-                    </ItemRow>
-                  ))}
-                </ItemsList>
-                <TotalBar>
-                  <TotalLabel>Total</TotalLabel>
-                  <TotalValue>{formatCurrency(selectedOrder.total, selectedOrder.currency)}</TotalValue>
-                </TotalBar>
-              </DetailSection>
-            </ModalBody>
-          </ModalContent>
-        </ModalWrap>
-      )}
-    </Container>
+      <DataTable
+        columns={columns}
+        rows={(data && data.orders) || []}
+        loading={loading}
+        error={error}
+        empty={q ? `No orders match "${q}".` : "No orders in this period."}
+        sort={sort.sort}
+        dir={sort.dir}
+        onSort={(k, d) => setSort({ sort: k, dir: d })}
+        page={page}
+        pageSize={pageSize}
+        total={(data && data.total) || 0}
+        onPage={setPage}
+        onRowClick={(o) => {
+          setOpenId(o.id);
+          setFresh((f) => {
+            const n = new Set(f);
+            n.delete(o.id);
+            return n;
+          });
+        }}
+        rowClass={(o) => (fresh.has(o.id) ? "fresh" : undefined)}
+      />
+      {fresh.size > 0 && <Notice $tone="warn">🔔 {fresh.size} new order{fresh.size === 1 ? "" : "s"} (highlighted). Last check {timeOnly(new Date())}.</Notice>}
+      {openId && <OrderPanel id={openId} onClose={() => setOpenId(null)} onChanged={load} />}
+    </Section>
   );
 }

@@ -39,8 +39,23 @@ import RegisteredCustomers from "./registeredCustomers";
 import Customers from "./customers";
 import Analytics from "./analytics";
 import Dashboard from "./dashboard";
+import { engageSections } from "./engage/sections";
+import { ExportButtons, Muted, Row } from "./kit";
+
+// Excel / CSV export above the Feedback and Messages pages.
+const ExportBar = ({ label, path, name }) => (
+  <div style={{ padding: "12px 16px 0", "--line": "#e6e8ec", "--ink": "#16181d", "--muted": "#5d6470", "--bad": "#b42318", "--brand": "#1f2937" }}>
+    <Row $between $wrap>
+      <Muted $small>{label}</Muted>
+      <ExportButtons path={path} name={name} />
+    </Row>
+  </div>
+);
 
 const ClinicManager = lazy(() => import("../superadmin/clinic"));
+const EngageSection = lazy(() => import("./engage"));
+const Reports = lazy(() => import("./reports"));
+const Today = lazy(() => import("./today"));
 
 
 
@@ -96,7 +111,7 @@ export default function RestaurantDash({ embedded = false }) {
   const isOrdersSection = section === "Orders";
   const isCustomersSection = section === "Customers";
   const isRegisteredCustomersSection = section === "RegisteredCustomers";
-  const isAnalyticsSection = section === "Analytics";
+  const isAnalyticsSection = section === "Analytics" || section === "Reports";
   const isRestrictedSection =
     isFeedbacksSection ||
     isQuestionsSection ||
@@ -117,6 +132,7 @@ export default function RestaurantDash({ embedded = false }) {
       "Customers",
       "RegisteredCustomers",
       "Analytics",
+      "Reports",
     ];
     if (restrictedSections.includes(section) && !isTheme3Or4) {
       setShowMobileSidebar(false);
@@ -152,10 +168,13 @@ export default function RestaurantDash({ embedded = false }) {
     Customers: "Customers",
     RegisteredCustomers: "Registered customers",
     Analytics: "Analytics",
+    Reports: "Reports",
     Clinic: "Clinic Management",
   };
 
   const isClinic = businessType === "clinic";
+  const engageTabs = engageSections(restaurantFeatures || {});
+  engageTabs.forEach((t) => { sectionLabelMap[t.key] = t.label; });
 
   return (
     <Container>
@@ -186,10 +205,12 @@ export default function RestaurantDash({ embedded = false }) {
             <CateogoryIcon />
             <TabText>Settings</TabText>
           </Tab>
-          <Tab $active={section === "Report"} onClick={() => handlesection("Report")}>
-            <CateogoryIcon />
-            <TabText>Report</TabText>
-          </Tab>
+          {!isTheme3Or4 && (
+            <Tab $active={section === "Report"} onClick={() => handlesection("Report")}>
+              <CateogoryIcon />
+              <TabText>Report</TabText>
+            </Tab>
+          )}
           <Tab $active={section === "Feedbacks"} $disabled={!isTheme3Or4} onClick={() => handlesection("Feedbacks")}>
             <CateogoryIcon />
             <TabText>Feedbacks{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
@@ -210,13 +231,9 @@ export default function RestaurantDash({ embedded = false }) {
             <CateogoryIcon />
             <TabText>Customers{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
           </Tab>
-          <Tab $active={section === "RegisteredCustomers"} $disabled={!isTheme3Or4} onClick={() => handlesection("RegisteredCustomers")}>
+          <Tab $active={section === "Reports"} $disabled={!isTheme3Or4} onClick={() => handlesection("Reports")}>
             <CateogoryIcon />
-            <TabText>Registered customers{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
-          </Tab>
-          <Tab $active={section === "Analytics"} $disabled={!isTheme3Or4} onClick={() => handlesection("Analytics")}>
-            <CateogoryIcon />
-            <TabText>Analytics{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
+            <TabText>Reports{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
           </Tab>
           {isClinic && (
             <Tab $active={section === "Clinic"} onClick={() => handlesection("Clinic")}>
@@ -224,6 +241,12 @@ export default function RestaurantDash({ embedded = false }) {
               <TabText>Clinic Management</TabText>
             </Tab>
           )}
+          {engageTabs.map((t) => (
+            <Tab key={t.key} $active={section === t.key} onClick={() => handlesection(t.key)}>
+              <CateogoryIcon />
+              <TabText>{t.label}</TabText>
+            </Tab>
+          ))}
 
         </SidebarContent>
         <SidebarBottom>
@@ -267,10 +290,12 @@ export default function RestaurantDash({ embedded = false }) {
             <CateogoryIcon />
             <TabText>Settings</TabText>
           </Tab>
-          <Tab $active={section === "Report"} onClick={() => setSection("Report")}>
-            <CateogoryIcon />
-            <TabText>Report</TabText>
-          </Tab>
+          {!isTheme3Or4 && (
+            <Tab $active={section === "Report"} onClick={() => setSection("Report")}>
+              <CateogoryIcon />
+              <TabText>Report</TabText>
+            </Tab>
+          )}
           <Tab $active={section === "Feedbacks"} $disabled={!isTheme3Or4} onClick={() => !isTheme3Or4 ? null : setSection("Feedbacks")}>
             <CateogoryIcon />
             <TabText>Feedbacks{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
@@ -291,13 +316,9 @@ export default function RestaurantDash({ embedded = false }) {
             <CateogoryIcon />
             <TabText>Customers{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
           </Tab>
-          <Tab $active={section === "RegisteredCustomers"} $disabled={!isTheme3Or4} onClick={() => !isTheme3Or4 ? null : setSection("RegisteredCustomers")}>
+          <Tab $active={section === "Reports"} $disabled={!isTheme3Or4} onClick={() => !isTheme3Or4 ? null : setSection("Reports")}>
             <CateogoryIcon />
-            <TabText>Registered customers{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
-          </Tab>
-          <Tab $active={section === "Analytics"} $disabled={!isTheme3Or4} onClick={() => !isTheme3Or4 ? null : setSection("Analytics")}>
-            <CateogoryIcon />
-            <TabText>Analytics{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
+            <TabText>Reports{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
           </Tab>
           {isClinic && (
             <Tab $active={section === "Clinic"} onClick={() => setSection("Clinic")}>
@@ -305,6 +326,12 @@ export default function RestaurantDash({ embedded = false }) {
               <TabText>Clinic Management</TabText>
             </Tab>
           )}
+          {engageTabs.map((t) => (
+            <Tab key={t.key} $active={section === t.key} onClick={() => setSection(t.key)}>
+              <CateogoryIcon />
+              <TabText>{t.label}</TabText>
+            </Tab>
+          ))}
         </SidebarContent>
         <SidebarBottom>
           <ProfileIcon />
@@ -333,8 +360,12 @@ export default function RestaurantDash({ embedded = false }) {
             <span />
           </BurgerIcon>
         </Header>
-        {section == "Dashboard" && (
-          <Dashboard userInformation={userInformation} setSection={setSection} />
+        {section == "Dashboard" && restaurantFeatures !== null && (
+          isTheme3Or4 ? (
+            <Suspense fallback={null}><Today setSection={setSection} /></Suspense>
+          ) : (
+            <Dashboard userInformation={userInformation} setSection={setSection} />
+          )
         )}
         {section == "Products" && (
           <Products setProducts={setProducts} products={products} />
@@ -352,18 +383,42 @@ export default function RestaurantDash({ embedded = false }) {
               {section === "Orders" && "Orders"}
               {section === "Customers" && "Customers"}
               {section === "RegisteredCustomers" && "Registered customers"}
-              {section === "Analytics" && "Analytics"}.
+              {section === "Analytics" && "Analytics"}
+              {section === "Reports" && "Reports"}.
             </AccessNoticeText>
           </AccessNotice>
         )}
-        {section == "Feedbacks" && isTheme3Or4 && <Feedbacks />}
+        {section == "Feedbacks" && isTheme3Or4 && (
+          <>
+            <ExportBar label="Export all feedback" path={`/feedback/${restaurantId}/export`} name="feedback" />
+            <Feedbacks />
+          </>
+        )}
+        {section == "QuestionsSuggestions" && isTheme3Or4 && (
+          <ExportBar label="Export all messages" path="/threads/admin/export" name="messages" />
+        )}
         {section == "QuestionsSuggestions" && isTheme3Or4 && (
           <QuestionsSuggestions />
         )}
         {section == "Orders" && isTheme3Or4 && <Orders />}
-        {section == "Customers" && isTheme3Or4 && <Customers />}
+        {section == "Customers" && isTheme3Or4 && (
+          <Customers
+            onCampaign={restaurantFeatures && restaurantFeatures.campaigns === true ? (segment) => {
+              try { sessionStorage.setItem("menugic_campaign_segment", segment); } catch (e) { /* ignore */ }
+              setSection("Campaigns");
+            } : undefined}
+          />
+        )}
         {section == "RegisteredCustomers" && isTheme3Or4 && <RegisteredCustomers />}
         {section == "Analytics" && isTheme3Or4 && <Analytics />}
+        {section === "Reports" && isTheme3Or4 && (
+          <Suspense fallback={null}><Reports /></Suspense>
+        )}
+        {engageTabs.some((t) => t.key === section) && (
+          <Suspense fallback={<div style={{ padding: 24, color: "#999" }}>Loading…</div>}>
+            <EngageSection section={section} features={restaurantFeatures || {}} />
+          </Suspense>
+        )}
         {section === "Clinic" && isClinic && restaurantId && (
           <Suspense fallback={<div style={{ padding: 24, color: "#999" }}>Loading clinic management...</div>}>
             <ClinicManager restaurantId={restaurantId} />

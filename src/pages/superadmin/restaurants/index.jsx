@@ -1,4 +1,5 @@
 import React, { useRef } from "react";
+import MessageCredits from "./MessageCredits";
 import {
   AddRestaurant,
   AddRestaurantForm,
@@ -2472,6 +2473,9 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 </FormControl>
               ))}
             </FeaturesBlock>
+            {selectedProduct?.id && (
+              <MessageCredits restaurantId={selectedProduct.id} />
+            )}
             {getValues("features.google_maps_integrated") && (
               <TextField
                 {...register("google_maps_api_key")}

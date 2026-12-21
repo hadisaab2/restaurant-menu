@@ -43,6 +43,12 @@ const SuperAdminPage = lazy(() =>
   }))
 );
 
+// Engagement pages on a restaurant's subdomain (order status, card, rewards, counter screen).
+const OrderStatusPage = lazy(() => import("../pages/engage/OrderStatusPage"));
+const CardPage = lazy(() => import("../pages/engage/CardPage"));
+const MyRewardsPage = lazy(() => import("../pages/engage/MyRewardsPage"));
+const StaffApp = lazy(() => import("../pages/engage/StaffApp"));
+
 // A restaurant's own dashboard opened by a superadmin; checks the role itself.
 const OwnerViewPage = lazy(() => import("../pages/ownerView"));
 
@@ -71,7 +77,13 @@ export default function ApplicationRoutes() {
         <RoutesWrapper>
           {/* Handle subdomain routing */}
           {subdomain !== "www" && subdomain !== "menugic" && subdomain !== "localhost" && subdomain !== "api" && subdomain !== "staging-api" ? (
-            <Route path="/" element={<SubDomainTemplate restaurantName={subdomain} />} />
+            <>
+              <Route path="/" element={<SubDomainTemplate restaurantName={subdomain} />} />
+              <Route path="/o/:token" element={<OrderStatusPage />} />
+              <Route path="/c/:token" element={<CardPage />} />
+              <Route path="/rewards" element={<MyRewardsPage slug={subdomain} />} />
+              <Route path="/staff" element={<StaffApp slug={subdomain} />} />
+            </>
           ) : (
             <>
               {/* Existing routes */}

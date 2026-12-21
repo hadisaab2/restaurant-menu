@@ -3,6 +3,7 @@ import { ADD_ORDER_URL } from "../URLs";
 import { useMutation } from "@tanstack/react-query";
 import { getCookie } from "../../utilities/manageCookies";
 import { getCustomerAccessToken } from "../../utilities/customerAuthStorage";
+import { currentOrderToken, orderTokenUsed } from "../../utilities/orderTracking";
 
 const addOrder = async ({ payload, restaurantName }) => {
   try {
@@ -15,7 +16,11 @@ const addOrder = async ({ payload, restaurantName }) => {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await axios.post(url, payload, { headers });
+    // Same token as the "Follow your order" link in the WhatsApp message.
+    const publicToken = currentOrderToken();
+    const body = publicToken && !payload.public_token ? { ...payload, public_token: publicToken } : payload;
+    const response = await axios.post(url, body, { headers });
+    orderTokenUsed();
     return response;
   } catch (error) {
     throw error;
