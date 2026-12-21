@@ -238,3 +238,8 @@
   .t10:has(.orderbar) .wa-fab { bottom: calc(16px + var(--safe-b)); }
 }
 @media (prefers-reduced-motion: reduce) { .t10 .wa-fab, .t10 .bd-contents { transition: none; animation: none; } }
+
+/* Box card CTA: a white pill with brand-coloured text */
+.t10 .boxcard__go { justify-self: start; margin-top: 12px; padding: 11px 22px; border-radius: 999px; background: #fff; color: var(--brand); font-size: 15px; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .55); transition: background-color .2s var(--ease), transform .2s var(--ease); }
+.t10 .boxcard:hover .boxcard__go { background: color-mix(in srgb, var(--brand) 8%, #fff); transform: translateY(-1px); }
+.t10 .boxcard:focus-visible .boxcard__go { outline: 2px solid #fff; outline-offset: 3px; }
