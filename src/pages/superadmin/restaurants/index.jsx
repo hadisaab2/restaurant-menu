@@ -77,6 +77,7 @@ import { useAddStatItem } from "../../../apis/statsSection/addStatItem";
 import { useEditStatItem } from "../../../apis/statsSection/editStatItem";
 import { useDeleteStatItem } from "../../../apis/statsSection/deleteStatItem";
 import BillingPanel from "./BillingPanel";
+import InvoicesPanel from "./InvoicesPanel";
 import { applyOverrides } from "../../../utilities/preview/previewMode";
 import { useGetAboutUs } from "../../../apis/aboutUs/getAboutUs";
 import { useUpdateAboutUsSectionQuery } from "../../../apis/aboutUs/updateAboutUsSection";
@@ -2022,6 +2023,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
               </FormControl>
             </Box>
             {!readOnly && !isSalesMode && selectedProduct?.restaurant_id && <BillingPanel restaurantId={selectedProduct.restaurant_id} />}
+            {!readOnly && !isSalesMode && selectedProduct?.restaurant_id && <InvoicesPanel restaurantId={selectedProduct.restaurant_id} />}
             <FormSectionHeader>Slogan & Slogan Subtext</FormSectionHeader>
             <SloganSection onClick={() => setViewSloganSection(!viewSloganSection)}>
               {viewSloganSection ? "▼ Collapse" : "▶ Expand"} Slogan fields

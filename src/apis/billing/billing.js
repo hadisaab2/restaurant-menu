@@ -31,3 +31,54 @@ export const useRecordPayment = (restaurantId) => {
     onSuccess: (data) => qc.setQueryData(key(restaurantId), data),
   });
 };
+
+// ───────────── invoices ─────────────
+const invKey = (id) => ["restaurant-invoices", String(id)];
+
+// GET /restaurants/billing/:id/invoices → { profile, next, invoices }
+export const useRestaurantInvoices = (restaurantId) =>
+  useQuery({
+    queryKey: invKey(restaurantId),
+    enabled: !!restaurantId,
+    queryFn: async () => (await axios.get(`${BASE_URL}/restaurants/billing/${restaurantId}/invoices`, { headers: headers() })).data,
+  });
+
+const useInvoiceMutation = (restaurantId, fn) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: invKey(restaurantId) });
+      qc.invalidateQueries({ queryKey: key(restaurantId) });
+    },
+  });
+};
+
+// PUT /restaurants/billing/:id/plan { cycle, monthlyAmount, yearlyAmount, billedTo, phone, plan }
+export const useUpdateInvoicePlan = (restaurantId) =>
+  useInvoiceMutation(restaurantId, async (payload) => (await axios.put(`${BASE_URL}/restaurants/billing/${restaurantId}/plan`, payload, { headers: headers() })).data);
+
+// POST /restaurants/billing/:id/invoices { cycle, months, amount, discount, periodStart, dueOn, note }
+export const useCreateInvoice = (restaurantId) =>
+  useInvoiceMutation(restaurantId, async (payload) => (await axios.post(`${BASE_URL}/restaurants/billing/${restaurantId}/invoices`, payload, { headers: headers() })).data);
+
+// POST /restaurants/billing/invoices/:invoiceId/paid | /void
+export const useInvoiceAction = (restaurantId) =>
+  useInvoiceMutation(restaurantId, async ({ id, action, ...body }) => (await axios.post(`${BASE_URL}/restaurants/billing/invoices/${id}/${action}`, body, { headers: headers() })).data);
+
+/** Downloads the invoice PDF (superadmin copy). */
+export const downloadInvoicePdf = async (invoice) => {
+  const res = await axios.get(`${BASE_URL}/restaurants/billing/invoices/${invoice.id}/pdf`, { headers: headers(), responseType: "blob" });
+  const url = URL.createObjectURL(res.data);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Menugic-Invoice-${invoice.number}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+};
+
+// GET /restaurants/billing/invoices/:invoiceId/share → { link, text, phone }
+export const getInvoiceShare = async (invoiceId) =>
+  (await axios.get(`${BASE_URL}/restaurants/billing/invoices/${invoiceId}/share`, { headers: headers() })).data;

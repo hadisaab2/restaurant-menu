@@ -6,9 +6,10 @@
  * segment to the Campaigns tab.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { FiDollarSign, FiGift, FiShoppingBag, FiTrendingUp, FiUserCheck, FiUsers } from "react-icons/fi";
 import {
   adminGet, useDebounced, moneyMap, dateOnly, dateTime, Kpi, KpiGrid, DataTable, ExportButtons, SidePanel, Section,
-  Button, Card, H1, H2, Input, Muted, Notice, Pill, Row, Spinner, TabBtn, Tabs, money,
+  Button, Card, H1, H2, Input, Muted, Notice, Pill, Row, Spinner, TabBtn, Tabs, money, Avatar,
 } from "../kit";
 
 const KIND = { order: "🧾", feedback: "⭐", message: "💬", loyalty: "🎟️", whatsapp: "📲" };
@@ -45,9 +46,9 @@ function Profile({ phone, onClose, onCampaign }) {
         <Button $variant="ghost" onClick={() => window.open(`tel:${c.phone}`, "_self")}>Call</Button>
       </Row>
       <KpiGrid>
-        <Kpi label="Orders" value={s.orders} hint={c.cancelled ? `+ ${c.cancelled} cancelled` : null} />
-        <Kpi label="Spent" value={moneyMap(s.spent)} />
-        <Kpi label="Average order" value={moneyMap(s.aov, "aov")} />
+        <Kpi icon={FiShoppingBag} color="#5b5bf0" label="Orders" value={s.orders} hint={c.cancelled ? `+ ${c.cancelled} cancelled` : null} />
+        <Kpi icon={FiDollarSign} color="#14b8a6" label="Spent" value={moneyMap(s.spent)} />
+        <Kpi icon={FiTrendingUp} color="#8b5cf6" label="Average order" value={moneyMap(s.aov, "aov")} />
       </KpiGrid>
       <Card>
         <Row $between><Muted>Customer since</Muted><strong>{dateOnly(s.first_order || c.last_seen)}</strong></Row>
@@ -112,7 +113,7 @@ export default function Customers({ onCampaign }) {
   }, [load]);
 
   const columns = [
-    { key: "name", label: "Customer", sort: "name", render: (p) => <div><strong>{p.name || "—"}</strong><Muted $small dir="ltr">{p.phone}</Muted></div> },
+    { key: "name", label: "Customer", sort: "name", render: (p) => <Row $gap="10px"><Avatar name={p.name || p.phone} /><div style={{ minWidth: 0 }}><strong>{p.name || "—"}</strong><Muted $small dir="ltr">{p.phone}</Muted></div></Row> },
     { key: "orders", label: "Orders", sort: "orders", align: "end", render: (p) => p.orders },
     { key: "spent", label: "Spent", sort: "spent", align: "end", render: (p) => <strong>{moneyMap(p.spent)}</strong> },
     { key: "last", label: "Last seen", sort: "last_seen", render: (p) => dateOnly(p.last_seen) },
@@ -141,10 +142,10 @@ export default function Customers({ onCampaign }) {
         <ExportButtons path="/customers/hub/export" params={exportParams} name="customers" />
       </Row>
       <KpiGrid>
-        <Kpi label="Customers" value={t ? t.customers.toLocaleString() : "…"} />
-        <Kpi label="Ordered" value={t ? t.with_orders.toLocaleString() : "…"} />
-        <Kpi label="Accounts" value={t ? t.registered.toLocaleString() : "…"} />
-        <Kpi label="On the card" value={t ? t.loyalty.toLocaleString() : "…"} />
+        <Kpi icon={FiUsers} color="#5b5bf0" label="Customers" value={t ? t.customers.toLocaleString() : "…"} />
+        <Kpi icon={FiShoppingBag} color="#14b8a6" label="Ordered" value={t ? t.with_orders.toLocaleString() : "…"} />
+        <Kpi icon={FiUserCheck} color="#8b5cf6" label="Accounts" value={t ? t.registered.toLocaleString() : "…"} />
+        <Kpi icon={FiGift} color="#ec4899" label="On the card" value={t ? t.loyalty.toLocaleString() : "…"} />
       </KpiGrid>
       <Card $tight>
         <Input placeholder="Search name, phone or email" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search customers" style={{ minHeight: 40 }} />

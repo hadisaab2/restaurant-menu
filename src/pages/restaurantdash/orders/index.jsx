@@ -6,10 +6,11 @@
  * WhatsApp and receipt printing.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FiClock, FiDollarSign, FiShoppingBag, FiTrendingUp } from "react-icons/fi";
 import { getCookie } from "../../../utilities/manageCookies";
 import {
   adminGet, adminSend, useDebounced, money, moneyMap, dateTime, timeOnly, StatusPill, STATUS, rangeOf, DateRange,
-  Kpi, KpiGrid, DataTable, ExportButtons, SidePanel, Section, Button, Card, H1, H2, Input, Muted, Notice, Row, Select, Spinner, TabBtn, Tabs, pct,
+  Kpi, KpiGrid, DataTable, ExportButtons, SidePanel, Section, Button, Card, H1, H2, Input, Muted, Notice, Row, Select, Spinner, TabBtn, Tabs, pct, Avatar,
 } from "../kit";
 import { printReceipt } from "./receipt";
 
@@ -248,7 +249,7 @@ export default function Orders() {
   const columns = [
     { key: "number", label: "Order", sort: "number", render: (o) => <strong>{o.number}</strong> },
     { key: "date", label: "Time", sort: "date", render: (o) => dateTime(o.date) },
-    { key: "customer", label: "Customer", sort: "customer", render: (o) => <div><div>{o.customer_name || "—"}</div><Muted $small dir="ltr">{o.customer_phone || ""}</Muted></div> },
+    { key: "customer", label: "Customer", sort: "customer", render: (o) => <Row $gap="10px"><Avatar name={o.customer_name || o.customer_phone || "?"} size={30} /><div style={{ minWidth: 0 }}><div>{o.customer_name || "—"}</div><Muted $small dir="ltr">{o.customer_phone || ""}</Muted></div></Row> },
     { key: "type", label: "Type", sort: "type", render: (o) => <div><div>{o.type_label}</div>{o.branch && <Muted $small>{o.branch}</Muted>}</div> },
     { key: "items", label: "Items", align: "end", render: (o) => o.items_count },
     { key: "total", label: "Total", sort: "total", align: "end", render: (o) => <strong>{money(o.total, o.currency)}</strong> },
@@ -295,10 +296,10 @@ export default function Orders() {
       </Card>
 
       <KpiGrid>
-        <Kpi label="Orders" value={s ? s.orders.toLocaleString() : "…"} hint={s && s.cancelled ? `+ ${s.cancelled} cancelled (${pct(s.cancelled_rate)})` : "excl. cancelled"} />
-        <Kpi label="Revenue" value={s ? moneyMap(s.byCurrency, "revenue") : "…"} hint="excl. cancelled" />
-        <Kpi label="Average order" value={s ? moneyMap(s.byCurrency, "aov") : "…"} />
-        <Kpi label="Waiting" value={(counts.pending || 0) + (counts.confirmed || 0) + (counts.preparing || 0)} hint={`${counts.ready || 0} ready`} />
+        <Kpi icon={FiShoppingBag} color="#5b5bf0" label="Orders" value={s ? s.orders.toLocaleString() : "…"} hint={s && s.cancelled ? `+ ${s.cancelled} cancelled (${pct(s.cancelled_rate)})` : "excl. cancelled"} />
+        <Kpi icon={FiDollarSign} color="#14b8a6" label="Revenue" value={s ? moneyMap(s.byCurrency, "revenue") : "…"} hint="excl. cancelled" />
+        <Kpi icon={FiTrendingUp} color="#8b5cf6" label="Average order" value={s ? moneyMap(s.byCurrency, "aov") : "…"} />
+        <Kpi icon={FiClock} color="#f59e0b" label="Waiting" value={(counts.pending || 0) + (counts.confirmed || 0) + (counts.preparing || 0)} hint={`${counts.ready || 0} ready`} />
       </KpiGrid>
 
       <Tabs>
