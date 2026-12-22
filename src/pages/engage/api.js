@@ -34,6 +34,32 @@ export const staffSession = {
   },
 };
 
+/** The customer's own card link, remembered on their phone per restaurant. */
+const cardKey = (slug) => `menugic_card_${slug}`;
+export const savedCard = {
+  get(slug) {
+    try {
+      return localStorage.getItem(cardKey(slug)) || null;
+    } catch (e) {
+      return null;
+    }
+  },
+  set(slug, token) {
+    try {
+      localStorage.setItem(cardKey(slug), token);
+    } catch (e) {
+      /* private mode */
+    }
+  },
+  clear(slug) {
+    try {
+      localStorage.removeItem(cardKey(slug));
+    } catch (e) {
+      /* ignore */
+    }
+  },
+};
+
 const errorOf = (err) => {
   const data = err && err.response && err.response.data;
   const e = new Error((data && data.message) || "Something went wrong. Check the connection and try again.");

@@ -39,9 +39,10 @@ export default function EngageSection({ section, features = {} }) {
       return [];
     }
   })();
+  // Loyalty uses the dashboard kit's own layout (Section), like Reports.
+  if (section === "Loyalty") return <LoyaltyTab />;
   return (
     <Frame>
-      {section === "Loyalty" && <LoyaltyTab />}
       {section === "Staff" && <StaffTab branches={branches} />}
       {section === "Campaigns" && <CampaignsTab campaignsOn={features.campaigns === true} />}
       {section === "Appointments" && <AppointmentsScreen token={ownerToken()} loyaltyOn={features.loyalty === true} />}

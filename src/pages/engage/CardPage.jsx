@@ -1,46 +1,126 @@
 /**
  * /c/<token>: the customer's loyalty card (the private link replaces a Wallet
- * pass). Stamp grid, reward, member code for the counter, recent visits,
- * offers on/off, and "delete my card".
+ * pass). The card in the restaurant's chosen design, rewards ready to use,
+ * member code for the counter, recent visits, the restaurant's menu and social
+ * links, and card settings (offers on/off, delete my card).
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import styled from "styled-components";
-import { api } from "./api";
+import styled, { keyframes } from "styled-components";
+import { FaGift } from "react-icons/fa6";
+import { api, savedCard } from "./api";
 import { t, formatDate } from "./i18n";
-import { Brand, Button, Card, H1, H2, Muted, Notice, Page, Row, Spinner, Wrap } from "./ui";
+import { Button, Card, H2, Muted, Notice, Page, Row, Spinner, Wrap } from "./ui";
+import LoyaltyCard from "./LoyaltyCard";
+import { pageAccent, resolveStyle } from "./cardThemes";
+import Contacts from "./Contacts";
 
-const Stamps = styled.div`
+const TopBar = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 6px 0;
+  justify-content: flex-end;
+  min-height: 34px;
 `;
-const Stamp = styled.div`
+const LangBtn = styled.button`
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+`;
+
+const rise = keyframes`from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; }`;
+const Ticket = styled.section`
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #fff;
+  border: 2px dashed var(--brand);
+  animation: ${rise} 0.4s ease both;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+    border-radius: 50%;
+    background: var(--soft);
+    border: 2px dashed var(--brand);
+  }
+  &::before { left: -11px; clip-path: inset(0 0 0 50%); }
+  &::after { right: -11px; clip-path: inset(0 50% 0 0); }
+`;
+const GiftTile = styled.div`
   width: 52px;
   height: 52px;
-  flex: none;
-  border-radius: 50%;
-  border: 2px ${(p) => (p.$on ? "solid" : "dashed")} ${(p) => (p.$on ? "var(--brand)" : "#c9ced6")};
-  background: ${(p) => (p.$on ? "var(--brand)" : "transparent")};
+  border-radius: 14px;
+  background: var(--brand);
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 20px;
+  svg { width: 24px; height: 24px; }
+`;
+const TicketTitle = styled.div`
+  font-size: 18px;
   font-weight: 800;
+  line-height: 1.2;
 `;
 const Code = styled.div`
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.2em;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  padding: 8px 0;
+  padding: 4px 0;
 `;
-const RewardBox = styled(Card)`
-  border: 2px solid var(--brand);
-  text-align: center;
-  align-items: center;
+const Chips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+const Chip = styled.span`
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+`;
+const Progress = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 4px 0;
+`;
+const ProgressTop = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--muted);
+  strong { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+`;
+const Track = styled.div`
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--brand);
+    transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 `;
 const Toggle = styled.label`
   display: flex;
@@ -51,6 +131,32 @@ const Toggle = styled.label`
   cursor: pointer;
   input { width: 22px; height: 22px; accent-color: var(--brand); flex: none; }
 `;
+const Details = styled.details`
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 4px 18px;
+  summary {
+    cursor: pointer;
+    padding: 12px 0;
+    font-weight: 700;
+    font-size: 15px;
+    list-style-position: inside;
+  }
+  > div { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 16px; }
+`;
+
+/** Animate the newest stamp only when the count went up since the last visit to this page. */
+const seenKey = (id) => `menugic_card_seen_${id}`;
+const grewSinceLastVisit = (id, stamps) => {
+  try {
+    const before = Number(localStorage.getItem(seenKey(id)) || -1);
+    localStorage.setItem(seenKey(id), String(stamps));
+    return before >= 0 && stamps > before;
+  } catch (e) {
+    return false;
+  }
+};
 
 export default function CardPage() {
   const { token } = useParams();
@@ -61,12 +167,15 @@ export default function CardPage() {
   const [note, setNote] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  const [animate, setAnimate] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const d = await api.get(`/p/cards/${token}`);
       setData(d);
       setLang((l) => l || d.restaurant.default_language);
+      savedCard.set(d.restaurant.name, token);
+      setAnimate(grewSinceLastVisit(d.card.id, d.card.stamps));
     } catch (e) {
       setError(e);
     }
@@ -81,8 +190,14 @@ export default function CardPage() {
   if (!data) return <Page><Spinner /></Page>;
 
   const { restaurant, card } = data;
+  const design = data.design || {};
   const needed = card.needed || 8;
-  const reward = lang === "ar" ? card.reward_ar : card.reward_en;
+  const look = resolveStyle({ design, brandColor: restaurant.main_color, needed, rewardEn: card.reward_en, rewardAr: card.reward_ar });
+  const brand = pageAccent(look.colors);
+  const ar = lang === "ar";
+  const reward = ar ? card.reward_ar : card.reward_en;
+  const left = Math.max(needed - card.stamps, 0);
+  const canSwitch = restaurant.languages && String(restaurant.languages).includes("ar");
 
   const setOffers = async (value) => {
     setSaving(true);
@@ -101,6 +216,7 @@ export default function CardPage() {
   const remove = async () => {
     try {
       await api.del(`/p/cards/${token}`);
+      savedCard.clear(restaurant.name);
       setDeleted(true);
     } catch (e) {
       setNote({ tone: "bad", text: e.message });
@@ -108,66 +224,92 @@ export default function CardPage() {
   };
 
   return (
-    <Page $brand={restaurant.main_color} $rtl={lang === "ar"}>
+    <Page $brand={brand} $rtl={ar}>
       <Wrap>
-        <Brand restaurant={restaurant} lang={lang} onLang={() => setLang(lang === "ar" ? "en" : "ar")} />
+        <TopBar>{canSwitch && <LangBtn type="button" onClick={() => setLang(ar ? "en" : "ar")}>{ar ? "English" : "عربي"}</LangBtn>}</TopBar>
 
-        {card.rewards.length > 0 && (
-          <RewardBox>
-            <Muted>{L.rewardReady}</Muted>
-            <H1>🎁 {lang === "ar" ? card.rewards[0].reward_ar : card.rewards[0].reward_en}</H1>
-            <Muted>{L.showAtCounter}</Muted>
-          </RewardBox>
-        )}
+        <LoyaltyCard
+          restaurant={restaurant}
+          design={design}
+          stamps={card.stamps}
+          needed={needed}
+          holder={card.name}
+          code={card.member_code}
+          rewardEn={card.reward_en}
+          rewardAr={card.reward_ar}
+          lang={lang}
+          animateLast={animate}
+          labels={{ aria: L.stampsOf(card.stamps, needed) }}
+        />
+
+        <Progress>
+          <ProgressTop>
+            <strong>{L.stampsOf(card.stamps, needed)}</strong>
+            {reward && <span>{L.toGo(left, reward)}</span>}
+          </ProgressTop>
+          <Track role="progressbar" aria-valuemin={0} aria-valuemax={needed} aria-valuenow={card.stamps}>
+            <i style={{ width: `${Math.min(100, (card.stamps / needed) * 100)}%` }} />
+          </Track>
+        </Progress>
+
+        {card.rewards.map((r) => (
+          <Ticket key={r.id}>
+            <GiftTile><FaGift aria-hidden /></GiftTile>
+            <div>
+              <Muted $small>{L.rewardReady}</Muted>
+              <TicketTitle>{ar ? r.reward_ar : r.reward_en}</TicketTitle>
+              <Muted $small>
+                {L.showAtCounter}
+                {r.expires_at ? ` · ${L.expires(formatDate(r.expires_at, lang, { day: "numeric", month: "short", year: "numeric" }))}` : ""}
+              </Muted>
+            </div>
+          </Ticket>
+        ))}
 
         <Card>
           <Row $between>
-            <H2>{L.yourCard}</H2>
-            {card.name && <Muted>{card.name}</Muted>}
+            <H2>{L.memberCode}</H2>
+            <Muted $small dir="ltr">{card.phone}</Muted>
           </Row>
-          <Stamps $n={needed} role="img" aria-label={L.stampsOf(card.stamps, needed)}>
-            {Array.from({ length: needed }, (_, i) => (
-              <Stamp key={i} $on={i < card.stamps}>{i < card.stamps ? "✓" : ""}</Stamp>
-            ))}
-          </Stamps>
-          <strong>{L.stampsOf(card.stamps, needed)}</strong>
-          {reward && <Muted>{L.toGo(Math.max(needed - card.stamps, 0), reward)}</Muted>}
-        </Card>
-
-        <Card>
-          <Muted>{L.memberCode}</Muted>
-          <Code>{card.member_code}</Code>
-          <Muted $small dir="ltr" style={{ textAlign: "center" }}>{card.phone}</Muted>
+          <Code dir="ltr">{card.member_code}</Code>
+          <Muted $small style={{ textAlign: "center" }}>{L.memberHelp}</Muted>
         </Card>
 
         <Card>
           <H2>{L.recentVisits}</H2>
           {card.recent_visits.length ? (
-            card.recent_visits.map((v) => <Muted key={v}>{formatDate(v, lang, { weekday: "short", day: "numeric", month: "short" })}</Muted>)
+            <Chips>
+              {card.recent_visits.map((v) => <Chip key={v}>{formatDate(v, lang, { weekday: "short", day: "numeric", month: "short" })}</Chip>)}
+            </Chips>
           ) : (
             <Muted>{L.noVisits}</Muted>
           )}
         </Card>
 
-        <Card>
-          <Toggle>
-            <input type="checkbox" checked={card.offers_opt_in} disabled={saving} onChange={(e) => setOffers(e.target.checked)} />
-            {L.offersLabel}
-          </Toggle>
-          <Muted $small>{L.offersHelp}</Muted>
-          {note && <Notice $tone={note.tone}>{note.text}</Notice>}
-          {!confirmDelete ? (
-            <Button $variant="ghost" onClick={() => setConfirmDelete(true)}>{L.deleteCard}</Button>
-          ) : (
-            <Notice $tone="bad">
-              <div style={{ marginBottom: 10 }}>{L.deleteConfirm}</div>
-              <Row $wrap>
-                <Button $variant="danger" onClick={remove}>{L.deleteYes}</Button>
-                <Button $variant="ghost" onClick={() => setConfirmDelete(false)}>{L.cancel}</Button>
-              </Row>
-            </Notice>
-          )}
-        </Card>
+        <Details>
+          <summary>{L.cardSettings}</summary>
+          <div>
+            <Toggle>
+              <input type="checkbox" checked={card.offers_opt_in} disabled={saving} onChange={(e) => setOffers(e.target.checked)} />
+              {L.offersLabel}
+            </Toggle>
+            <Muted $small>{L.offersHelp}</Muted>
+            {note && <Notice $tone={note.tone}>{note.text}</Notice>}
+            {!confirmDelete ? (
+              <Button $variant="ghost" onClick={() => setConfirmDelete(true)}>{L.deleteCard}</Button>
+            ) : (
+              <Notice $tone="bad">
+                <div style={{ marginBottom: 10 }}>{L.deleteConfirm}</div>
+                <Row $wrap>
+                  <Button $variant="danger" onClick={remove}>{L.deleteYes}</Button>
+                  <Button $variant="ghost" onClick={() => setConfirmDelete(false)}>{L.cancel}</Button>
+                </Row>
+              </Notice>
+            )}
+          </div>
+        </Details>
+
+        <Contacts contacts={data.contacts} lang={lang} menuUrl="/" />
       </Wrap>
     </Page>
   );
