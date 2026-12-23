@@ -296,3 +296,45 @@ export const OwnerDashboardFrame = styled.div`
     background: #fff;
   }
 `;
+
+/* Restaurant settings: one bar with the name, the Save button and the tabs, kept at the top while scrolling. */
+export const SettingsBar = styled.div`
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  width: calc(100% + 48px);
+  margin: -8px -24px 4px;
+  padding: 12px 24px 0;
+  background: ${T.cardBg};
+  border-bottom: 1px solid ${T.cardBorder};
+  box-shadow: 0 8px 16px -14px rgba(15, 23, 42, 0.25);
+  box-sizing: border-box;
+`;
+
+export const SettingsBarRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+`;
+
+export const SettingsBarTitle = styled.div`
+  font-size: 18px;
+  font-weight: 700;
+  color: ${T.textPrimary};
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  span { color: #6366f1; font-size: 13px; font-weight: 600; }
+`;
+
+/* One tab's fields; same wrapping layout as the form. Hidden tabs stay mounted so their values are kept and saved. */
+export const SettingsPane = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: 100%;
+  &[hidden] { display: none; }
+`;

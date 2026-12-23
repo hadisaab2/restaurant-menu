@@ -4,6 +4,10 @@ import {
   AddRestaurant,
   AddRestaurantForm,
   EditTabs,
+  SettingsBar,
+  SettingsBarRow,
+  SettingsBarTitle,
+  SettingsPane,
   OwnerDashboardFrame,
   Arrow,
   BackIcon,
@@ -77,7 +81,6 @@ import { useAddStatItem } from "../../../apis/statsSection/addStatItem";
 import { useEditStatItem } from "../../../apis/statsSection/editStatItem";
 import { useDeleteStatItem } from "../../../apis/statsSection/deleteStatItem";
 import BillingPanel from "./BillingPanel";
-import InvoicesPanel from "./InvoicesPanel";
 import { applyOverrides } from "../../../utilities/preview/previewMode";
 import { useGetAboutUs } from "../../../apis/aboutUs/getAboutUs";
 import { useUpdateAboutUsSectionQuery } from "../../../apis/aboutUs/updateAboutUsSection";
@@ -86,12 +89,26 @@ import { useAddAboutUsValueQuery } from "../../../apis/aboutUs/addAboutUsValue";
 import { useEditAboutUsValueQuery } from "../../../apis/aboutUs/editAboutUsValue";
 import { useDeleteAboutUsValueQuery } from "../../../apis/aboutUs/deleteAboutUsValue";
 
+/** Tabs of the restaurant settings form. */
+const SETTINGS_TABS = [
+  { id: "general", label: "General" },
+  { id: "design", label: "Design" },
+  { id: "content", label: "Home page" },
+  { id: "orders", label: "Orders & WhatsApp" },
+  { id: "payment", label: "Payment & billing" },
+  { id: "features", label: "Features" },
+];
+/** Required fields outside General → their tab (used when Save finds a missing field). */
+const TAB_OF_FIELD = { square_dimension: "design", category_type: "design", font: "design", font_size: "design" };
+
 export default function Restaurants({ readOnly = false, salesUserId = null, basePath = "/restaurants", studioHandoff = null, onStudioHandoffConsumed }) {
   // salesUserId: when set, the user can only edit restaurants they created (created_by === salesUserId)
   const isSalesMode = !!salesUserId;
   const [isEditMode, setIsEditMode] = useState(false);
   // Edit screen tab: the restaurant's settings, or its owner's own dashboard.
   const [editTab, setEditTab] = useState("settings");
+  // Restaurant settings split into tabs; one Save button above them saves every tab.
+  const [settingsTab, setSettingsTab] = useState("general");
   const [isViewOnly, setIsViewOnly] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [showAddComponent, setShowAddComponent] = useState(false);
@@ -103,9 +120,9 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
   const [imageUrl, setImageUrl] = useState(null);
   const [fileErrMsg, setFileErrMsg] = useState("Please upload image");
   const fileInputRef = useRef(null);
-  const [viewColorSection, setViewColorSection] = useState(false);
-  const [viewFeaturesSection, setViewFeaturesSection] = useState(false);
-  const [viewSloganSection, setViewSloganSection] = useState(false);
+  const [viewColorSection, setViewColorSection] = useState(true);
+  const [viewFeaturesSection, setViewFeaturesSection] = useState(true);
+  const [viewSloganSection, setViewSloganSection] = useState(true);
   const [badgeDialogOpen, setBadgeDialogOpen] = useState(false);
   const [editingBadge, setEditingBadge] = useState(null);
   const [badgeForm, setBadgeForm] = useState({ en_text: "", ar_text: "", icon_type: "star" });
@@ -859,6 +876,9 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
         }
       },
       (errors) => {
+        // A required field on another tab: show that tab.
+        const first = Object.keys(errors || {})[0];
+        if (first) setSettingsTab(TAB_OF_FIELD[first] || "general");
         console.error("Form validation errors:", errors);
         console.error("Form state errors:", formState.errors);
       }
@@ -1507,6 +1527,45 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
               </div>
             )}
 
+            <SettingsBar className="settings-bar">
+              <SettingsBarRow>
+                <SettingsBarTitle>
+                  {isEditMode ? (watch("name") || "Edit restaurant") : "New restaurant"}
+                  {isViewOnly && <span> · View only</span>}
+                </SettingsBarTitle>
+                {!isViewOnly && (
+                  <LoadingButton
+                    onClick={handleAddRestaurant}
+                    loading={isPending || isEditing}
+                    sx={{
+                      background: "linear-gradient(135deg, #5eabb1 0%, #4a9ba0 100%)",
+                      color: "white",
+                      borderRadius: "10px",
+                      fontWeight: 600,
+                      fontSize: "14px",
+                      padding: "9px 28px",
+                      boxShadow: "0 4px 14px rgba(94,171,177,0.3)",
+                      textTransform: "none",
+                      "&:hover": { boxShadow: "0 6px 20px rgba(94,171,177,0.4)" },
+                    }}
+                  >
+                    {isEditMode ? "Save changes" : "Add restaurant"}
+                  </LoadingButton>
+                )}
+              </SettingsBarRow>
+              <Tabs
+                value={settingsTab}
+                onChange={(e, value) => setSettingsTab(value)}
+                variant="scrollable"
+                scrollButtons="auto"
+                sx={{ minHeight: 40, "& .MuiTabs-indicator": { backgroundColor: "#5eabb1" }, "& .Mui-selected": { color: "#3d8f95 !important" } }}
+              >
+                {SETTINGS_TABS.map((t) => (
+                  <Tab key={t.id} value={t.id} label={t.label} sx={{ textTransform: "none", fontWeight: 600, minHeight: 40 }} />
+                ))}
+              </Tabs>
+            </SettingsBar>
+            <SettingsPane hidden={settingsTab !== "general"}>
             {mainFields.map(({ label, name, required }) => (
               <TextField
                 key={name}
@@ -1588,6 +1647,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 </Select>
               </FormControl>
             </Box>
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "orders"}>
             {/* ── WhatsApp Order Message ── */}
             <Box sx={{ mb: 2, p: 2, border: "1px solid #e2e8f0", borderRadius: 2 }}>
               <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 700, color: "#0f172a" }}>
@@ -1772,6 +1833,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 })}
               </Box>
             </Box>
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "design"}>
             {Number(getValues("template_id")) === 8 && (
               <Box sx={{ mb: 2 }}>
                 <FormControl fullWidth>
@@ -1788,6 +1851,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 </FormControl>
               </Box>
             )}
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "payment"}>
             {/* ── Online Payment Settings ── */}
             <Box sx={{ mb: 2, p: 2, border: "1px solid #e2e8f0", borderRadius: 2 }}>
               <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 700, color: "#0f172a" }}>
@@ -1894,7 +1959,9 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 );
               })}
             </Box>
+            </SettingsPane>
 
+            <SettingsPane hidden={settingsTab !== "content"}>
             {/* ── Announcement message (thin bar above the navbar + banner in the cart) ── */}
             <Box sx={{ mb: 2, p: 2, border: "1px solid #e2e8f0", borderRadius: 2 }}>
               <Typography variant="subtitle2" sx={{ mb: 0.5, fontWeight: 700, color: "#0f172a" }}>
@@ -1931,7 +1998,9 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 helperText="If one language is empty, the other is shown."
               />
             </Box>
+            </SettingsPane>
 
+            <SettingsPane hidden={settingsTab !== "design"}>
             <FormControl component="fieldset">
               <FormLabel component="legend">Square Dimension</FormLabel>
               <FormControlLabel
@@ -1955,6 +2024,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 label="Enable Slider on Homepage"
               />
             </FormControl>
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "general"}>
             <FormControl component="fieldset">
               <FormLabel component="legend">Is Valid</FormLabel>
               <FormControlLabel
@@ -1970,6 +2041,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 label="Restaurant is Valid/Active"
               />
             </FormControl>
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "payment"}>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center", mt: 1 }}>
               <TextField
                 label="Payment Date (dd/mm/yyyy)"
@@ -2023,7 +2096,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
               </FormControl>
             </Box>
             {!readOnly && !isSalesMode && selectedProduct?.restaurant_id && <BillingPanel restaurantId={selectedProduct.restaurant_id} />}
-            {!readOnly && !isSalesMode && selectedProduct?.restaurant_id && <InvoicesPanel restaurantId={selectedProduct.restaurant_id} />}
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "content"}>
             <FormSectionHeader>Slogan & Slogan Subtext</FormSectionHeader>
             <SloganSection onClick={() => setViewSloganSection(!viewSloganSection)}>
               {viewSloganSection ? "▼ Collapse" : "▶ Expand"} Slogan fields
@@ -2238,6 +2312,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 </Box>
               </>
             )}
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "design"}>
             <Box sx={{ width: "30%" }}>
               <FormControl fullWidth>
                 <InputLabel required>Category Type</InputLabel>
@@ -2294,8 +2370,10 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 </Select>
               </FormControl>
             </Box>
+            </SettingsPane>
 
 
+            <SettingsPane hidden={settingsTab !== "general"}>
             <UploadPhoto
               type="file"
               ref={fileInputRef}
@@ -2317,6 +2395,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
               <UploadImageText>{fileErrMsg}</UploadImageText>
             )}
             {imageUrl && <UploadedImage src={imageUrl} alt="Uploaded" />}
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "design"}>
             <FormSectionHeader>Theme colors</FormSectionHeader>
             <ColorSection onClick={() => setViewColorSection(!viewColorSection)}>
               {viewColorSection ? "▼ Collapse" : "▶ Expand"} Color Section
@@ -2449,6 +2529,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 </FormControl>
               </>
             )}
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "features"}>
             <FormSectionHeader>Features</FormSectionHeader>
             <FeaturesSection onClick={() => setViewFeaturesSection(!viewFeaturesSection)}>
               {viewFeaturesSection ? "▼ Collapse" : "▶ Expand"} Feature Section
@@ -2500,6 +2582,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 helperText="Get this from Meta Events Manager. Events fire automatically."
               />
             )}
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "content"}>
             {(Number(template) === 3 || Number(template) === 4) && (
               <FormControl component="fieldset" style={{ display: "flex", flexDirection: "row" }}>
                 <FormLabel component="legend">Theme 3 & 4</FormLabel>
@@ -2515,6 +2599,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 />
               </FormControl>
             )}
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "design"}>
             {(Number(template) === 1 || Number(template) === 2 || Number(template) === 3 || Number(template) === 4) && (
               <>
                 <FormControl component="fieldset" style={{ display: "flex", flexDirection: "row" }}>
@@ -2575,6 +2661,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 />
               </FormControl>
             )}
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "general"}>
             <Box sx={{ width: "30%" }}>
               <FormControl fullWidth>
                 <InputLabel>Business Type</InputLabel>
@@ -2613,6 +2701,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 </Select>
               </FormControl>
             </Box>
+            </SettingsPane>
+            <SettingsPane hidden={settingsTab !== "design"}>
             {(Number(template) === 2 || Number(template) === 3) && (
               <Box sx={{ width: "30%" }}>
                 <FormControl fullWidth>
@@ -2631,28 +2721,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 </FormControl>
               </Box>
             )}
-            {!isViewOnly && (
-              <LoadingButton
-                onClick={handleAddRestaurant}
-                sx={{
-                  background: "linear-gradient(135deg, #5eabb1 0%, #4a9ba0 100%)",
-                  color: "white",
-                  borderRadius: "10px",
-                  fontWeight: 600,
-                  fontSize: "14px",
-                  padding: "10px 32px",
-                  boxShadow: "0 4px 14px rgba(94,171,177,0.3)",
-                  textTransform: "capitalize",
-                  "&:hover": {
-                    boxShadow: "0 6px 20px rgba(94,171,177,0.4)",
-                    transform: "translateY(-1px)",
-                  },
-                }}
-                loading={isPending || isEditing}
-              >
-                {isEditMode ? "Edit Restaurant" : "Add Restaurant"}
-              </LoadingButton>
-            )}
+            </SettingsPane>
 
           </AddRestaurantForm>
         </>

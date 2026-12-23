@@ -105,11 +105,11 @@ function formatItems(cart, currencySymbol, activeLanguage, itemFormat = "default
  * Build conditional blocks that only appear when relevant.
  */
 function buildBlocks(data) {
-  const { deliveryType, fullAddress, selectedLocation, tableNumber, note, paymentMethod } = data;
+  const { deliveryType, fullAddress, selectedLocation, tableNumber, note, paymentMethod, deliveryArea } = data;
 
   let addressBlock = "";
-  if (deliveryType === "Delivery" && fullAddress) {
-    addressBlock = `\n*Delivery Address:*\n${fullAddress}`;
+  if (deliveryType === "Delivery" && (fullAddress || deliveryArea)) {
+    addressBlock = `\n*Delivery Address:*\n${[deliveryArea, fullAddress].filter(Boolean).join(" - ")}`;
   }
 
   let mapLink = "";
@@ -391,9 +391,15 @@ export function buildStyledMessage(templateId, params) {
     ...rest
   } = params;
 
-  const items = formatItems(cart, currencySymbol, activeLanguage, itemFormat || "default");
+  const itemsText = formatItems(cart, currencySymbol, activeLanguage, itemFormat || "default");
   const totalNum = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const total = convertPrice(totalNum, currencySymbol);
+  // Delivery area fee (Settings → Delivery Areas): its own line under the items, and in the total.
+  const fee = Number(rest.deliveryFee) || 0;
+  const ar = activeLanguage === "ar";
+  const items = rest.deliveryArea
+    ? `${itemsText}\n\n\u{1F69A} *${ar ? "التوصيل" : "Delivery"} (${rest.deliveryArea}):* ${fee > 0 ? convertPrice(fee, currencySymbol) : ar ? "مجاناً" : "Free"}`
+    : itemsText;
+  const total = convertPrice(totalNum + fee, currencySymbol);
 
   const data = {
     ...rest,

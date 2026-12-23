@@ -66,10 +66,16 @@ export const useCreateInvoice = (restaurantId) =>
 export const useInvoiceAction = (restaurantId) =>
   useInvoiceMutation(restaurantId, async ({ id, action, ...body }) => (await axios.post(`${BASE_URL}/restaurants/billing/invoices/${id}/${action}`, body, { headers: headers() })).data);
 
+/** The invoice PDF as a File (superadmin copy), for sharing. */
+export const fetchInvoicePdf = async (invoice) => {
+  const res = await axios.get(`${BASE_URL}/restaurants/billing/invoices/${invoice.id}/pdf`, { headers: headers(), responseType: "blob" });
+  return new File([res.data], `Menugic-Invoice-${invoice.number}.pdf`, { type: "application/pdf" });
+};
+
 /** Downloads the invoice PDF (superadmin copy). */
 export const downloadInvoicePdf = async (invoice) => {
-  const res = await axios.get(`${BASE_URL}/restaurants/billing/invoices/${invoice.id}/pdf`, { headers: headers(), responseType: "blob" });
-  const url = URL.createObjectURL(res.data);
+  const file = await fetchInvoicePdf(invoice);
+  const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
   a.download = `Menugic-Invoice-${invoice.number}.pdf`;

@@ -135,6 +135,7 @@ function OrderPanel({ id, onClose, onChanged }) {
           </div>
         ))}
         {Number(o.subtotal) > 0 && Number(o.subtotal) !== Number(o.total) && <Row $between><Muted>Subtotal</Muted><span>{money(o.subtotal, o.currency)}</span></Row>}
+        {o.delivery_zone && <Row $between><Muted>Delivery · {o.delivery_zone}</Muted><span>{money(o.delivery_fee, o.currency)}</span></Row>}
         <Row $between><strong>Total</strong><strong>{money(o.total, o.currency)}</strong></Row>
         <Muted $small>Payment: {o.payment_method || "—"} · {o.payment_status || "—"}{o.paid_at ? ` · paid ${dateTime(o.paid_at)}` : ""}</Muted>
         {o.note && <Notice>Note: {o.note}</Notice>}
@@ -144,6 +145,7 @@ function OrderPanel({ id, onClose, onChanged }) {
         <H2>Customer</H2>
         <strong>{o.customer_name || "—"}</strong>
         {o.customer_phone && <Muted dir="ltr">{o.customer_phone}</Muted>}
+        {o.delivery_zone && <Muted>Area: {o.delivery_zone}</Muted>}
         {o.customer_address && <Muted>{o.customer_address}</Muted>}
         {o.map_url && <Button $variant="link" onClick={() => window.open(o.map_url, "_blank", "noopener")}>Open location on the map</Button>}
         {o.customer && (

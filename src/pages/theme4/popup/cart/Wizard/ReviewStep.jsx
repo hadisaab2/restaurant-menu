@@ -37,6 +37,8 @@ export default function ReviewStep({ formData, restaurant, activeLanguage }) {
   }, 0);
 
   const currencySymbol = getCurrencySymbol(restaurant?.currency);
+  const zone = formData.deliveryType === "Delivery" ? formData.selectedZone : null;
+  const fee = zone ? zone.fee : 0;
   const tx = wizardText(activeLanguage);
   const r = tx.review;
 
@@ -70,10 +72,22 @@ export default function ReviewStep({ formData, restaurant, activeLanguage }) {
           ))}
         </ItemsList>
         <Divider />
+        {zone && (
+          <>
+            <ReviewItem>
+              <ReviewLabel>{r.subtotal}</ReviewLabel>
+              <ReviewValue>{convertPrice(totalPrice, currencySymbol)}</ReviewValue>
+            </ReviewItem>
+            <ReviewItem>
+              <ReviewLabel>{r.deliveryFee} · {zone.name}</ReviewLabel>
+              <ReviewValue>{fee > 0 ? convertPrice(fee, currencySymbol) : r.free}</ReviewValue>
+            </ReviewItem>
+          </>
+        )}
         <ReviewItem>
           <ReviewLabel>{r.total}</ReviewLabel>
           <TotalValue>
-            {convertPrice(totalPrice, currencySymbol)}
+            {convertPrice(totalPrice + fee, currencySymbol)}
           </TotalValue>
         </ReviewItem>
       </ReviewSection>

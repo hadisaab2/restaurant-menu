@@ -148,6 +148,12 @@ export default function OrderStatusPage() {
               </li>
             ))}
           </Items>
+          {order.delivery_zone && (
+            <Row $between>
+              <Muted>{L.delivery} · {order.delivery_zone}</Muted>
+              <span>{formatMoney(order.delivery_fee, order.currency)}</span>
+            </Row>
+          )}
           <Row $between>
             <strong>{L.total}</strong>
             <strong>{formatMoney(order.total, order.currency)}</strong>

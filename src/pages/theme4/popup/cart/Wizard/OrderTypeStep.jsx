@@ -1,6 +1,8 @@
 import React from "react";
 import BranchSelect from "../order/branchSelect";
 import RegionSelect from "../order/regionSelect";
+import DeliveryAreaPicker from "../../../../../components/cartWizard/DeliveryAreaPicker";
+import { getCurrencySymbol } from "../../../../../utilities/getCurrencySymbol";
 import {
   OrderTypeContainer,
   Error,
@@ -121,6 +123,21 @@ export default function OrderTypeStep({
             {errors.region && <Error>{errors.region}</Error>}
           </DropdownWrapper>
         )}
+
+      {formData.selectedBranch && formData.deliveryType === "Delivery" && (
+        <div>
+          <DeliveryAreaPicker
+            branchId={formData.selectedBranch.id}
+            selected={formData.selectedZone}
+            onPick={(zone) => updateFormData({ selectedZone: zone })}
+            onZones={(deliveryZones) => updateFormData({ deliveryZones })}
+            lang={activeLanguage}
+            currencySymbol={getCurrencySymbol(restaurant?.currency)}
+            error={errors.selectedZone}
+          />
+          {errors.selectedZone && <Error>{errors.selectedZone}</Error>}
+        </div>
+      )}
     </OrderTypeContainer>
   );
 }

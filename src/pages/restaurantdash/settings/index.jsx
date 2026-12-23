@@ -6,6 +6,7 @@ import SocialMedia from "./socialmedia";
 import Logo from "./logo";
 import QrCode from "./qrcode";
 import SliderImages from "./sliderImages";
+import DeliveryAreas from "./deliveryAreas";
 
 export default function Settings({ setSection,userInformation }) {
   const [activetab, setActivetab] = useState("Branches");
@@ -18,6 +19,13 @@ export default function Settings({ setSection,userInformation }) {
           onClick={() => setActivetab("Branches")}
         >
           Branches
+        </Tab>
+        <Tab
+          tab={"DeliveryAreas"}
+          activetab={activetab}
+          onClick={() => setActivetab("DeliveryAreas")}
+        >
+          Delivery Areas
         </Tab>
         <Tab
           tab={"WorkingHours"}
@@ -58,6 +66,7 @@ export default function Settings({ setSection,userInformation }) {
 
       </TabContainer>
       {activetab == "Branches" && <Branches />}
+      {activetab == "DeliveryAreas" && <DeliveryAreas userInformation={userInformation} />}
       {activetab == "WorkingHours" && <WorkingHours />}
       {activetab == "SocialMedia" && <SocialMedia />}
       {activetab == "Logo" && <Logo setSection={setSection} />}

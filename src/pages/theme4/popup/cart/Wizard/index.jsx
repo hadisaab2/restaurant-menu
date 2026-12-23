@@ -55,6 +55,8 @@ export default function Wizard({ popupHandler, restaurant }) {
     selectedBranch: restaurant?.branches?.[0] || null,
     selectedRegion: "",
     regions: [],
+    deliveryZones: [],
+    selectedZone: null,
     fullName: "",
     phoneNumber: "",
     fullAddress: "",
@@ -144,6 +146,9 @@ export default function Wizard({ popupHandler, restaurant }) {
       ) {
         newErrors.region = tx.errors.region;
       }
+      if (formData.deliveryType === "Delivery" && formData.deliveryZones.length > 0 && !formData.selectedZone) {
+        newErrors.selectedZone = tx.errors.deliveryArea;
+      }
     } else if (stepIndex === 2) {
       // Validate Details step
       if (!formData.fullName) {
@@ -211,6 +216,10 @@ export default function Wizard({ popupHandler, restaurant }) {
     }
   };
 
+  // Fee of the chosen delivery area (Settings → Delivery Areas); 0 for other order types.
+  const zone = formData.deliveryType === "Delivery" ? formData.selectedZone : null;
+  const deliveryFee = zone ? zone.fee : 0;
+
   const handleSubmit = async () => {
     if (!validateStep(2)) return;
 
@@ -231,6 +240,8 @@ export default function Wizard({ popupHandler, restaurant }) {
       tableNumber: formData.deliveryType === "DineIn" ? formData.tableNumber : null,
       note: formData.note,
       selectedRegion: formData.selectedRegion,
+      deliveryArea: zone ? zone.name : "",
+      deliveryFee,
       customWhatsappTemplate: parsedFeatures.custom_whatsapp_template || "",
       itemFormat: parsedFeatures.whatsapp_item_format || "default",
       ...getPaymentMessageParams(formData.paymentMethod, formData.deliveryType),
@@ -287,7 +298,8 @@ export default function Wizard({ popupHandler, restaurant }) {
         note: formData.note,
         items: fullOrderItemsCopy,
         subtotal: totalPrice,
-        total: totalPrice,
+        total: totalPrice + deliveryFee,
+        ...(zone ? { delivery_zone_id: zone.id } : {}),
         currency: restaurant.currency,
         ...(formData.paymentMethod ? { payment_method: formData.paymentMethod } : {}),
       },
@@ -299,7 +311,7 @@ export default function Wizard({ popupHandler, restaurant }) {
           restaurant.id,
           orderResponse?.data?.order?.id || null,
           formData.deliveryType,
-          totalPrice,
+          totalPrice + deliveryFee,
           branchId,
           { items: fullOrderItemsCopy, customerName: formData.fullName }
         );

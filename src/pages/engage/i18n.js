@@ -23,6 +23,7 @@ const T = {
     branch: "Branch",
     items: "Items",
     total: "Total",
+    delivery: "Delivery",
     updatesLive: "This page updates by itself.",
     // card
     yourCard: "Your loyalty card",
@@ -88,6 +89,7 @@ const T = {
     branch: "الفرع",
     items: "الأصناف",
     total: "المجموع",
+    delivery: "التوصيل",
     updatesLive: "هذه الصفحة تتحدّث تلقائيًا.",
     yourCard: "بطاقة الولاء",
     stampsOf: (a, b) => `${a} من ${b} طوابع`,
