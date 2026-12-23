@@ -141,7 +141,7 @@ export function ColorField({ label, value, onChange, optional }) {
       <ColorText>
         <b>{label}</b>
         <input
-          value={off ? "none" : text}
+          value={off && !text ? "none" : text}
           onChange={(e) => {
             setText(e.target.value);
             if (isHexColor(e.target.value)) onChange(e.target.value.toLowerCase());

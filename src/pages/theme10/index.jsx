@@ -69,6 +69,11 @@ function themeVars(th = {}) {
   set("--header", head);
   if (isHex(th.mainColor)) v["--on-brand"] = readableOn(th.mainColor);
   if (isHex(head)) v["--on-header"] = readableOn(head);
+  // "Build your box" section: its own background when set, else the text colour as before.
+  if (isHex(th.boxSectionColor)) {
+    v["--sig-bg"] = th.boxSectionColor;
+    v["--sig-fg"] = readableOn(th.boxSectionColor);
+  }
   // Brand-coloured words on the dark sections: a very dark brand (e.g. #041D15)
   // would vanish there, so lighten it towards the cream until it reads.
   if (isHex(th.mainColor) && contrast(th.mainColor, isHex(head) ? head : "#1C1714") < 3) {
@@ -331,7 +336,7 @@ export default function Theme10() {
   const brandName = displayName.charAt(0).toUpperCase() + displayName.slice(1);
   const logo = restaurant.logoURL ? getImageUrl(restaurant.logoURL) : "";
   const [h1a, h1b] = L(restaurant, "slogan") ? splitHeadline(L(restaurant, "slogan")) : [t("h1a"), t("h1b")];
-  const lede = L(restaurant, "slogan_subtext") || t("lede");
+  const lede = L(restaurant, "slogan_subtext");
   const hours = todaysHours(restaurant.workingHours);
   const types = [
     features.delivery_order !== false && t("delivery"),
@@ -400,7 +405,7 @@ export default function Theme10() {
 
   const boxesSection = (s) => (
     <section className="section section--boxes" id={`sec-${s.cat.id}`} data-cat={s.cat.id} key={s.cat.id} aria-labelledby={`h-${s.cat.id}`}>
-      <div className="signature">
+      <div className={isHex(theme && theme.boxSectionColor) ? "signature signature--custom" : "signature"}>
         <div className="signature__in">
           <div className="signature__head">
             <div>
@@ -471,7 +476,7 @@ export default function Theme10() {
               {hours && <p className="hero__meta label"><span className="dot" aria-hidden="true" />{t("openToday")} · <bdi>{hours}</bdi></p>}
               <div className="hero__copy">
                 <h1 id="heroTitle">{h1a}{h1b && <em>{h1b}</em>}</h1>
-                <p className="hero__lede">{lede}</p>
+                {lede && <p className="hero__lede">{lede}</p>}
               </div>
               {heroPieces.length > 0 && (
                 <div className="hero__visual">

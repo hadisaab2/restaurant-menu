@@ -76,6 +76,7 @@ export const colorGroups = {
     colors: [
       { key: "headerColor", label: "Top Bar Background (behind the logo)" },
       { key: "secondColor", label: "Second Accent (tags, confirmations)" },
+      { key: "boxSectionColor", label: "Build-your-box Section Background (empty = text colour)" },
     ],
   },
   theme4Sections: {

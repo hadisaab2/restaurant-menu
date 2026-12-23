@@ -61,6 +61,24 @@ const qrOptions = (style, data, logo, size) => ({
   backgroundOptions: { color: "#ffffff" },
 });
 
+/** The logo on a rounded square of one colour, so a transparent or light logo stands out in the code. */
+const logoPlate = (img, color) => {
+  const S = 400;
+  const pad = S * 0.14;
+  const c = document.createElement("canvas");
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = color;
+  roundRect(ctx, 0, 0, S, S, S * 0.2);
+  ctx.fill();
+  const k = Math.min((S - pad * 2) / img.width, (S - pad * 2) / img.height);
+  const w = img.width * k;
+  const h = img.height * k;
+  ctx.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+  return c.toDataURL("image/png");
+};
+
 const loadImg = (src) =>
   new Promise((resolve, reject) => {
     const i = new Image();
@@ -403,6 +421,16 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
   const textEn = style ? (kind === "loyalty" ? style.loyalty_text_en : style.menu_text_en) : "";
   const textAr = style ? (kind === "loyalty" ? style.loyalty_text_ar : style.menu_text_ar) : "";
   const ready = info && style && logo !== null;
+  const logoBg = style && style.logo_bg;
+  const logoSrc = useMemo(() => {
+    if (!logo) return undefined;
+    if (!logoBg) return logo.url;
+    try {
+      return logoPlate(logo.img, logoBg);
+    } catch (e) {
+      return logo.url; // canvas blocked (logo without CORS) → plain logo
+    }
+  }, [logo, logoBg]);
 
   // New restaurants start on the brand preset.
   useEffect(() => {
@@ -414,10 +442,10 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
 
   const render = useCallback(async () => {
     if (!ready) return null;
-    const qr = new QRCodeStyling(qrOptions(style, url, logo && logo.url, 1000));
+    const qr = new QRCodeStyling(qrOptions(style, url, logoSrc, 1000));
     const qrBlob = await qr.getRawData("png");
     return compose({ qrBlob, logoImg: logo && logo.img, style, brand, name: info.restaurant.display_name, textEn, textAr, sub, url });
-  }, [ready, style, url, logo, brand, info, textEn, textAr, sub]);
+  }, [ready, style, url, logo, logoSrc, brand, info, textEn, textAr, sub]);
 
   useEffect(() => {
     let live = true;
@@ -444,7 +472,7 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
     (async () => {
       const out = {};
       for (const p of presets) {
-        const qr = new QRCodeStyling(qrOptions({ ...style, ...p }, url, logo && logo.url, 240));
+        const qr = new QRCodeStyling(qrOptions({ ...style, ...p }, url, logoSrc, 240));
         // eslint-disable-next-line no-await-in-loop
         const blob = await qr.getRawData("png");
         out[p.key] = URL.createObjectURL(blob);
@@ -454,7 +482,7 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
     return () => {
       live = false;
     };
-  }, [ready, presets, url, logo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, presets, url, logoSrc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const available = kinds.filter((k) => k !== "loyalty" || (info && info.program));
   if (!slug) return <Notice $tone="bad">Restaurant not found.</Notice>;
@@ -495,7 +523,7 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
 
   const savePng = () => canvasRef.current && canvasRef.current.toBlob((b) => download(b, `${fileBase}.png`), "image/png");
   const saveSvg = async () => {
-    const qr = new QRCodeStyling({ ...qrOptions(style, url, logo && logo.url, 1000), type: "svg" });
+    const qr = new QRCodeStyling({ ...qrOptions(style, url, logoSrc, 1000), type: "svg" });
     download(await qr.getRawData("svg"), `${fileBase}.svg`);
   };
   const savePdf = async () => {
@@ -563,6 +591,11 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
               <input type="checkbox" checked={style.logo && Boolean(logo)} disabled={!logo} onChange={(e) => set({ logo: e.target.checked })} />
               {logo ? "Logo in the middle of the code" : "Add a logo in Settings to put it in the code"}
             </Toggle>
+            {style.logo && logo && (
+              <Colors>
+                <ColorField label="Colour behind the logo" optional value={style.logo_bg} onChange={(v) => set({ logo_bg: v })} />
+              </Colors>
+            )}
           </div>
         </Group>
 
