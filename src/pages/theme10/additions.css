@@ -248,5 +248,15 @@
 .t10 .signature--custom {
   --ink: var(--sig-bg);
   --cream: var(--sig-fg);
-  --brand-on-dark: color-mix(in srgb, var(--brand) 75%, var(--sig-fg));
+  --brand-on-dark: var(--sig-accent, color-mix(in srgb, var(--brand) 75%, var(--sig-fg)));
+}
+/* The box tile: a deeper shade of the section colour (mixing in white greys it out). */
+.t10 .signature--custom .boxcard__stage { background: color-mix(in srgb, var(--sig-bg) 80%, #000); }
+.t10 .signature--custom .boxcard:hover .boxcard__stage { background: color-mix(in srgb, var(--sig-bg) 72%, #000); }
+/* The section's box is the hero's box: same lid with the restaurant's name, a little lower. */
+.t10 .boxcard__stage .box--card { --lid-h: 40px; }
+@media (min-width: 760px) {
+  .t10 .boxes > .boxcard:only-child .boxcard__stage .box--card { --lid-h: 52px; }
+  /* the lid makes the box taller: the tile grows with it instead of cutting the dips off */
+  .t10 .boxes > .boxcard:only-child .boxcard__stage:has(.box--card) { aspect-ratio: auto; }
 }

@@ -73,6 +73,11 @@ function themeVars(th = {}) {
   if (isHex(th.boxSectionColor)) {
     v["--sig-bg"] = th.boxSectionColor;
     v["--sig-fg"] = readableOn(th.boxSectionColor);
+    // The brand word in the title ("Fill it your way") when the brand is too close to the section colour to read.
+    if (isHex(th.mainColor) && contrast(th.mainColor, th.boxSectionColor) < 3) {
+      // on a dark section: the gold of the box (as in the logo); on a light one: a deep shade of the brand
+      v["--sig-accent"] = v["--sig-fg"] === "#FFFFFF" ? "var(--kraft-hi)" : `color-mix(in srgb, ${th.mainColor} 55%, #000)`;
+    }
   }
   // Brand-coloured words on the dark sections: a very dark brand (e.g. #041D15)
   // would vanish there, so lighten it towards the cream until it reads.
@@ -418,7 +423,7 @@ export default function Theme10() {
               <button className="boxcard" type="button" key={b.p.id} onClick={() => openProduct(b)}>
                 <div className="boxcard__stage">
                   {b === featured && allBoxes.length > 1 && <span className="boxcard__tag label">{t("mostLoved")}</span>}
-                  <Box pieces={piecesOf(b)} rects={rectsOf(b)} dips={b.info.dips} cls="box--static" t={t} />
+                  <Box pieces={piecesOf(b)} rects={rectsOf(b)} dips={b.info.dips} lid lidText={displayName} cls="box--static box--card" t={t} />
                 </div>
                 <div className="boxcard__body">
                   <div className="boxcard__row"><h3>{L(b.p)}</h3>{boxPriceTag(b)}</div>
