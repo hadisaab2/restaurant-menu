@@ -208,7 +208,7 @@ export default function CartPopup({
           orderType,
           total,
           branchId,
-          { items: fullOrderItemsCopy, customerName: customerName }
+          { items: fullOrderItemsCopy }
         );
       }
     }).catch((e) => console.error("Order creation failed:", e));

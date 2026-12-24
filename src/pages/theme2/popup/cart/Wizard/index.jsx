@@ -349,7 +349,7 @@ export default function Wizard({ popupHandler, restaurant }) {
           formData.deliveryType,
           totalPrice,
           formData.selectedBranch?.id || null,
-          { items: fullOrderItems, customerName: formData.fullName }
+          { items: fullOrderItems }
         );
       }
     }).catch((e) => console.error("Order creation failed:", e));
