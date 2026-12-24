@@ -141,14 +141,14 @@ export default function RegisteredCustomers() {
           <KPIHint>Registered accounts</KPIHint>
         </KPICard>
         <KPICard $accent="#3b82f6" $delay="0.05s">
-          <KPILabel>Total Orders</KPILabel>
+          <KPILabel>Orders started</KPILabel>
           <KPIValue>{kpis.totalOrders}</KPIValue>
           <KPIHint>From registered customers</KPIHint>
         </KPICard>
         <KPICard $accent="#10b981" $delay="0.1s">
           <KPILabel>Active Customers</KPILabel>
           <KPIValue>{kpis.withOrders}</KPIValue>
-          <KPIHint>Placed at least 1 order</KPIHint>
+          <KPIHint>Started at least 1 order</KPIHint>
         </KPICard>
         <KPICard $accent="#8b5cf6" $delay="0.15s">
           <KPILabel>New This Month</KPILabel>
@@ -185,7 +185,7 @@ export default function RegisteredCustomers() {
               <THCell>Customer</THCell>
               <THCell>Email</THCell>
               <THCell>Phone</THCell>
-              <THCell>Orders</THCell>
+              <THCell>Orders started</THCell>
               <THCell>Registered</THCell>
               <THCell></THCell>
             </THead>
@@ -231,15 +231,15 @@ export default function RegisteredCustomers() {
                   <InfoValue>{formatDate(selected.created_at)}</InfoValue>
                 </InfoItem>
                 <InfoItem>
-                  <InfoLabel>Total Orders</InfoLabel>
+                  <InfoLabel>Orders started</InfoLabel>
                   <InfoValue>{selected.order_count ?? 0}</InfoValue>
                 </InfoItem>
               </CustomerInfoBar>
 
               {detailLoading ? (
-                <LoadingState>Loading orders...</LoadingState>
+                <LoadingState>Loading orders started...</LoadingState>
               ) : detailOrders.length === 0 ? (
-                <EmptyState style={{ padding: 30, fontSize: 13 }}>No orders linked to this account yet</EmptyState>
+                <EmptyState style={{ padding: 30, fontSize: 13 }}>No orders started linked to this account yet</EmptyState>
               ) : (
                 <OrdersList>
                   {detailOrders.map((o) => (

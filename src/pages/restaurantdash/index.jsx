@@ -164,7 +164,7 @@ export default function RestaurantDash({ embedded = false }) {
     Report: "Report",
     Feedbacks: "Feedbacks",
     QuestionsSuggestions: "Questions & Suggestions",
-    Orders: "Orders",
+    Orders: "Orders started",
     Customers: "Customers",
     RegisteredCustomers: "Registered customers",
     Analytics: "Analytics",
@@ -225,7 +225,7 @@ export default function RestaurantDash({ embedded = false }) {
           </Tab>
           <Tab $active={section === "Orders"} $disabled={!isTheme3Or4} onClick={() => handlesection("Orders")}>
             <CateogoryIcon />
-            <TabText>Orders{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
+            <TabText>Orders started{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
           </Tab>
           <Tab $active={section === "Customers"} $disabled={!isTheme3Or4} onClick={() => handlesection("Customers")}>
             <CateogoryIcon />
@@ -310,7 +310,7 @@ export default function RestaurantDash({ embedded = false }) {
           </Tab>
           <Tab $active={section === "Orders"} $disabled={!isTheme3Or4} onClick={() => !isTheme3Or4 ? null : setSection("Orders")}>
             <CateogoryIcon />
-            <TabText>Orders{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
+            <TabText>Orders started{!isTheme3Or4 && <span style={{ fontSize: "12px", color: "#999", marginLeft: "8px" }}>(VIP package)</span>}</TabText>
           </Tab>
           <Tab $active={section === "Customers"} $disabled={!isTheme3Or4} onClick={() => !isTheme3Or4 ? null : setSection("Customers")}>
             <CateogoryIcon />
@@ -380,7 +380,7 @@ export default function RestaurantDash({ embedded = false }) {
               This section is available only for Theme 3 or 4 restaurants (VIP package). Please
               upgrade your package to enable {section === "Feedbacks" && "Feedbacks"}
               {section === "QuestionsSuggestions" && "Questions & Suggestions"}
-              {section === "Orders" && "Orders"}
+              {section === "Orders" && "Orders started"}
               {section === "Customers" && "Customers"}
               {section === "RegisteredCustomers" && "Registered customers"}
               {section === "Analytics" && "Analytics"}

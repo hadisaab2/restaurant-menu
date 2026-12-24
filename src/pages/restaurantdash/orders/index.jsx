@@ -1,5 +1,6 @@
 /**
- * Owner → Orders (VIP). Search (order number, name, phone, item), filters,
+ * Owner → Orders started (VIP). Every row is a checkout saved before WhatsApp
+ * opened (DR-002), so the screen says "orders started". Search (order number, name, phone, item), filters,
  * period, server-side sort and pages, totals that skip cancelled orders and
  * keep currencies apart, a new-order alert, CSV/Excel export, and an order
  * panel with items + options, timeline, customer history, next-step actions,
@@ -13,6 +14,7 @@ import {
   Kpi, KpiGrid, DataTable, ExportButtons, SidePanel, Section, Button, Card, H1, H2, Input, Muted, Notice, Row, Select, Spinner, TabBtn, Tabs, pct, Avatar,
 } from "../kit";
 import { printReceipt } from "./receipt";
+import { STARTED, STARTED_AVERAGE, STARTED_HELP, STARTED_VALUE, startedCount } from "../orderWording";
 
 const NEXT = { pending: "preparing", confirmed: "preparing", preparing: "ready", ready: "completed" };
 const POLL_MS = 15000;
@@ -80,12 +82,12 @@ function OrderPanel({ id, onClose, onChanged }) {
     }
   };
 
-  if (!o) return <SidePanel onClose={onClose} label="Order">{error ? <Notice $tone="bad">{error}</Notice> : <Spinner />}</SidePanel>;
+  if (!o) return <SidePanel onClose={onClose} label="Order started">{error ? <Notice $tone="bad">{error}</Notice> : <Spinner />}</SidePanel>;
   const statusUrl = o.status_url;
   const wa = o.customer_phone ? `https://wa.me/${o.customer_phone.replace(/\D/g, "")}` : null;
 
   return (
-    <SidePanel onClose={onClose} label={`Order ${o.number}`}>
+    <SidePanel onClose={onClose} label={`Order started ${o.number}`}>
       <Row $between>
         <div>
           <H1>{o.number}</H1>
@@ -150,7 +152,7 @@ function OrderPanel({ id, onClose, onChanged }) {
         {o.map_url && <Button $variant="link" onClick={() => window.open(o.map_url, "_blank", "noopener")}>Open location on the map</Button>}
         {o.customer && (
           <Muted $small>
-            {o.customer.orders} order{o.customer.orders === 1 ? "" : "s"} in total · spent {moneyMap(o.customer.spent, "revenue")} · customer since {dateTime(o.customer.first_order)}
+            {startedCount(o.customer.orders)} in total · worth {moneyMap(o.customer.spent, "revenue")} · customer since {dateTime(o.customer.first_order)}
           </Muted>
         )}
       </Card>
@@ -159,7 +161,7 @@ function OrderPanel({ id, onClose, onChanged }) {
         <H2>Timeline</H2>
         {o.timeline.map((t, n) => (
           <Row key={n} $between>
-            <span>{t.status === "received" ? "Order received" : (STATUS[t.status] || { label: t.status }).label}{t.by ? <Muted as="span" $small> · {t.by}</Muted> : null}</span>
+            <span>{t.status === "received" ? "Order started (WhatsApp opened)" : (STATUS[t.status] || { label: t.status }).label}{t.by ? <Muted as="span" $small> · {t.by}</Muted> : null}</span>
             <Muted $small>{dateTime(t.at)}</Muted>
           </Row>
         ))}
@@ -222,7 +224,7 @@ export default function Orders() {
         if (lastSeen.current != null && max > lastSeen.current) {
           const newOnes = ids.filter((x) => x > lastSeen.current);
           setFresh((s) => new Set([...s, ...newOnes]));
-          document.title = `(${newOnes.length}) New order · Menugic`;
+          document.title = `(${newOnes.length}) New order started · Menugic`;
           chime();
           load();
         }
@@ -263,8 +265,9 @@ export default function Orders() {
     <Section onClick={() => fresh.size && (document.title = "Menugic")}>
       <Row $between $wrap>
         <div>
-          <H1>Orders</H1>
+          <H1>{STARTED}</H1>
           <Muted>{range.from === range.to ? range.from : `${range.from} → ${range.to}`} · Beirut time</Muted>
+          <Muted $small>{STARTED_HELP}</Muted>
         </div>
         <ExportButtons path="/orders/admin/export" params={exportParams} name="orders" />
       </Row>
@@ -272,7 +275,7 @@ export default function Orders() {
       <Card $tight>
         <Row $wrap $gap="10px">
           <DateRange value={range} onChange={setRange} />
-          <Input placeholder="Search order #, name, phone or item" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 220, minHeight: 40 }} aria-label="Search orders" />
+          <Input placeholder="Search order #, name, phone or item" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 220, minHeight: 40 }} aria-label="Search orders started" />
         </Row>
         <Row $wrap $gap="8px">
           <Select value={type} onChange={(e) => setType(e.target.value)} style={{ width: "auto", minHeight: 40 }} aria-label="Type">
@@ -298,9 +301,9 @@ export default function Orders() {
       </Card>
 
       <KpiGrid>
-        <Kpi icon={FiShoppingBag} color="#5b5bf0" label="Orders" value={s ? s.orders.toLocaleString() : "…"} hint={s && s.cancelled ? `+ ${s.cancelled} cancelled (${pct(s.cancelled_rate)})` : "excl. cancelled"} />
-        <Kpi icon={FiDollarSign} color="#14b8a6" label="Revenue" value={s ? moneyMap(s.byCurrency, "revenue") : "…"} hint="excl. cancelled" />
-        <Kpi icon={FiTrendingUp} color="#8b5cf6" label="Average order" value={s ? moneyMap(s.byCurrency, "aov") : "…"} />
+        <Kpi icon={FiShoppingBag} color="#5b5bf0" label={STARTED} value={s ? s.orders.toLocaleString() : "…"} hint={s && s.cancelled ? `+ ${s.cancelled} cancelled (${pct(s.cancelled_rate)})` : "excl. cancelled"} />
+        <Kpi icon={FiDollarSign} color="#14b8a6" label={STARTED_VALUE} value={s ? moneyMap(s.byCurrency, "revenue") : "…"} hint="excl. cancelled" />
+        <Kpi icon={FiTrendingUp} color="#8b5cf6" label={STARTED_AVERAGE} value={s ? moneyMap(s.byCurrency, "aov") : "…"} />
         <Kpi icon={FiClock} color="#f59e0b" label="Waiting" value={(counts.pending || 0) + (counts.confirmed || 0) + (counts.preparing || 0)} hint={`${counts.ready || 0} ready`} />
       </KpiGrid>
 
@@ -317,7 +320,7 @@ export default function Orders() {
         rows={(data && data.orders) || []}
         loading={loading}
         error={error}
-        empty={q ? `No orders match "${q}".` : "No orders in this period."}
+        empty={q ? `No orders started match "${q}".` : "No orders started in this period."}
         sort={sort.sort}
         dir={sort.dir}
         onSort={(k, d) => setSort({ sort: k, dir: d })}
@@ -335,7 +338,7 @@ export default function Orders() {
         }}
         rowClass={(o) => (fresh.has(o.id) ? "fresh" : undefined)}
       />
-      {fresh.size > 0 && <Notice $tone="warn">🔔 {fresh.size} new order{fresh.size === 1 ? "" : "s"} (highlighted). Last check {timeOnly(new Date())}.</Notice>}
+      {fresh.size > 0 && <Notice $tone="warn">🔔 {fresh.size} new {fresh.size === 1 ? "order" : "orders"} started (highlighted). Last check {timeOnly(new Date())}.</Notice>}
       {openId && <OrderPanel id={openId} onClose={() => setOpenId(null)} onChanged={load} />}
     </Section>
   );

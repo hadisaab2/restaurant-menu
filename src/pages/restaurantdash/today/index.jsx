@@ -12,6 +12,7 @@ import {
   adminGet, moneyMap, money, timeOnly, StatusPill, Kpi, KpiGrid, Section, Split, CardHead, Button, Card, Muted, Notice, Row, Spinner,
   Hero, HeroLabel, HeroValue, HeroGrid, Insight, CountUp, DeltaChip, LiveDot, Thumb, RankBadge, Meter, ChartTip, Stagger,
 } from "../kit";
+import { STARTED, STARTED_AVERAGE, STARTED_HELP } from "../orderWording";
 
 const TYPE = { Delivery: "Delivery", TakeAway: "Takeaway", DineIn: "Dine-in" };
 const beirutHour = () => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Beirut", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
@@ -92,7 +93,7 @@ export default function Today({ setSection }) {
     return (
       <ChartTip>
         <b>{String(r.h).padStart(2, "0")}:00 – {String(r.h + 1).padStart(2, "0")}:00</b>
-        <span><i style={{ background: "#5b5bf0" }} />Today: {r.today} orders</span>
+        <span><i style={{ background: "#5b5bf0" }} />Today: {r.today} orders started</span>
         <span><i style={{ background: "#cbd5e1" }} />Yesterday: {r.yesterday}</span>
       </ChartTip>
     );
@@ -109,25 +110,26 @@ export default function Today({ setSection }) {
               <Muted style={{ color: "rgba(226,232,240,.75)" }}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Beirut", weekday: "long", day: "numeric", month: "long" }).format(new Date())}</Muted>
             </div>
             <Row $gap="8px" $wrap>
-              <Button $variant="ghost" onClick={() => go("Orders")}><FiList aria-hidden="true" />Orders</Button>
+              <Button $variant="ghost" onClick={() => go("Orders")}><FiList aria-hidden="true" />{STARTED}</Button>
               <Button $variant="ghost" onClick={() => go("Reports")}><FiBarChart2 aria-hidden="true" />Reports</Button>
             </Row>
           </Row>
           <div>
-            <HeroLabel>Revenue today</HeroLabel>
+            <HeroLabel>Value of orders started today</HeroLabel>
             <HeroValue>{curKeys.length > 1 ? moneyMap(s.byCurrency, "revenue", cur) : <CountUp value={revenue} format={(n) => money(cur === "lb" ? Math.round(n) : Math.round(n * 100) / 100, cur)} />}</HeroValue>
             <Row $wrap $gap="8px" style={{ marginTop: 8 }}>
-              <DeltaChip delta={revDelta} onDark suffix={revDelta == null ? "first sales of the day" : undefined} />
+              <DeltaChip delta={revDelta} onDark suffix={revDelta == null ? "first orders started today" : undefined} />
               <span style={{ fontSize: 13, color: "rgba(226,232,240,.78)" }}>yesterday by this time: {money(yRevenue, cur)}</span>
             </Row>
           </div>
           <HeroGrid>
-            <Insight icon={FiShoppingBag} label="Orders" title={`${s.orders} today`} sub={`${y.orders} yesterday by now`} />
-            <Insight icon={FiEye} label="Menu visits" title={d.visits.toLocaleString()} sub={d.visits ? `${((s.orders / d.visits) * 100).toFixed(1)}% ordered` : "no visits yet"} />
-            {busiest.today > 0 && <Insight icon={FiTrendingUp} label="Busiest hour" title={`${String(busiest.h).padStart(2, "0")}:00`} sub={`${busiest.today} orders`} />}
-            {d.top_items && d.top_items[0] && <Insight image={d.top_items[0].image} label="Selling most" title={d.top_items[0].name} sub={`${d.top_items[0].quantity} sold today`} />}
+            <Insight icon={FiShoppingBag} label={STARTED} title={`${s.orders} today`} sub={`${y.orders} yesterday by now`} />
+            <Insight icon={FiEye} label="Menu visits" title={d.visits.toLocaleString()} sub={d.visits ? `${((s.orders / d.visits) * 100).toFixed(1)}% started an order` : "no visits yet"} />
+            {busiest.today > 0 && <Insight icon={FiTrendingUp} label="Busiest hour" title={`${String(busiest.h).padStart(2, "0")}:00`} sub={`${busiest.today} orders started`} />}
+            {d.top_items && d.top_items[0] && <Insight image={d.top_items[0].image} label="Most ordered" title={d.top_items[0].name} sub={`${d.top_items[0].quantity} in orders started today`} />}
           </HeroGrid>
         </Hero>
+        <Muted $small>{STARTED} = {STARTED_HELP}</Muted>
 
         {d.alerts.map((a, i) => (
           <Notice key={i} $tone="warn">
@@ -136,13 +138,13 @@ export default function Today({ setSection }) {
         ))}
 
         <KpiGrid>
-          <Kpi icon={FiShoppingBag} label="Orders today" num={s.orders} delta={d.changes.orders} hint={`yesterday by now: ${y.orders}`} spark={cumulative(d.hourly, nowHour)} color="#5b5bf0" />
-          <Kpi icon={FiDollarSign} label="Average order" value={moneyMap(s.byCurrency, "aov", cur)} hint={`yesterday: ${moneyMap(y.byCurrency, "aov", cur)}`} color="#14b8a6" />
-          <Kpi icon={FiEye} label="Menu visits today" num={d.visits} hint={d.visits ? `${((s.orders / d.visits) * 100).toFixed(1)}% ordered` : null} color="#8b5cf6" />
+          <Kpi icon={FiShoppingBag} label="Orders started today" num={s.orders} delta={d.changes.orders} hint={`yesterday by now: ${y.orders}`} spark={cumulative(d.hourly, nowHour)} color="#5b5bf0" />
+          <Kpi icon={FiDollarSign} label={STARTED_AVERAGE} value={moneyMap(s.byCurrency, "aov", cur)} hint={`yesterday: ${moneyMap(y.byCurrency, "aov", cur)}`} color="#14b8a6" />
+          <Kpi icon={FiEye} label="Menu visits today" num={d.visits} hint={d.visits ? `${((s.orders / d.visits) * 100).toFixed(1)}% started an order` : null} color="#8b5cf6" />
         </KpiGrid>
 
         <Card>
-          <CardHead title="Orders per hour" note="Today in colour, yesterday in grey behind it">
+          <CardHead title="Orders started per hour" note="Today in colour, yesterday in grey behind it">
             <Muted $small>Now: {String(nowHour).padStart(2, "0")}:00</Muted>
           </CardHead>
           <div style={{ width: "100%", height: 180 }}>
@@ -161,7 +163,7 @@ export default function Today({ setSection }) {
 
         <Split $cols="minmax(0, 1.4fr) minmax(0, 1fr)">
           <Card>
-            <CardHead title={`Open orders (${d.open_orders.length})`}>
+            <CardHead title={`Open orders started (${d.open_orders.length})`}>
               <Button $variant="link" onClick={() => go("Orders")}>Manage</Button>
             </CardHead>
             {d.open_orders.length === 0 ? (
@@ -182,7 +184,7 @@ export default function Today({ setSection }) {
             )}
           </Card>
           <Card>
-            <CardHead title="Selling today" />
+            <CardHead title="Most ordered today" />
             {d.top_items && d.top_items.length ? (
               <TopList>
                 {d.top_items.map((p, i) => (
@@ -194,7 +196,7 @@ export default function Today({ setSection }) {
                   </li>
                 ))}
               </TopList>
-            ) : <Muted>No items sold yet today.</Muted>}
+            ) : <Muted>No orders started yet today.</Muted>}
           </Card>
         </Split>
       </Stagger>

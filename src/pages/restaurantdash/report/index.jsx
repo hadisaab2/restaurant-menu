@@ -43,10 +43,10 @@ const REPORT_SECTIONS = [
   "Device Breakdown (Mobile/Desktop)",
   "Conversion Funnel (Visual)",
   "Top Visited Products (Cards + Table)",
-  "Top Ordered Products + Conversion",
+  "Top Products in Orders Started + Conversion",
   "Top Visited Categories (Cards + Table)",
   "Least Visited Products",
-  "Revenue & Order Breakdown",
+  "Orders Started & Their Value",
   "Automated Insights & Recommendations",
 ];
 
