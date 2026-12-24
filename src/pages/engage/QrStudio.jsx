@@ -417,6 +417,8 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
   const presets = useMemo(() => presetsFor(brand), [brand]);
   const url = kind === "loyalty" ? `${siteOrigin(slug)}/rewards` : `${siteOrigin(slug)}/`;
   const program = info && info.program;
+  // Cashier-only enrolment: the loyalty QR can't be used to join (members can still open their card).
+  const joinOff = Boolean(program && program.cashier_only);
   const sub = kind === "loyalty" && program ? `${program.stamps_needed} stamps = ${program.reward_en} · ${program.stamps_needed} طوابع = ${program.reward_ar}` : "";
   const textEn = style ? (kind === "loyalty" ? style.loyalty_text_en : style.menu_text_en) : "";
   const textAr = style ? (kind === "loyalty" ? style.loyalty_text_ar : style.menu_text_ar) : "";
@@ -551,7 +553,7 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
           <Kinds role="tablist">
             {available.map((k) => (
               <KindBtn key={k} type="button" role="tab" aria-selected={kind === k} $on={kind === k} onClick={() => setKind(k)}>
-                {k === "loyalty" ? "Loyalty QR" : "Menu QR"}
+                {k === "loyalty" ? (joinOff ? "Loyalty QR · join off" : "Loyalty QR") : "Menu QR"}
               </KindBtn>
             ))}
           </Kinds>
@@ -567,9 +569,17 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
           <Button type="button" onClick={savePdf} disabled={busy}><FaFilePdf aria-hidden /> PDF</Button>
           <Button type="button" $variant="ghost" onClick={saveSvg}><FaVectorSquare aria-hidden /> SVG</Button>
         </DownloadCard>
+        {kind === "loyalty" && joinOff && (
+          <Notice $tone="warn">
+            Joining from this QR is off: only the cashier can enrol new members (Loyalty card → Card rules). Customers who scan it see
+            "Ask at the counter to join", and members can still open their card.
+          </Notice>
+        )}
         <Muted $small>
           {kind === "loyalty"
-            ? "Print it for the counter and tables. Customers scan it, join in seconds and open their card. Stamps are still added at the counter."
+            ? joinOff
+              ? "Members scan it to open their card. New customers are asked to join at the counter. Stamps are added at the counter."
+              : "Print it for the counter and tables. Customers scan it, join in seconds and open their card. Stamps are still added at the counter."
             : "Opens your menu."}{" "}
           <span dir="ltr">{url.replace(/^https:\/\//, "")}</span>
         </Muted>

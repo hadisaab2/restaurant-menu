@@ -588,6 +588,7 @@ function Rules({ onSaved }) {
         is_active: p.is_active, stamps_needed: Number(p.stamps_needed), signup_bonus: Number(p.signup_bonus), reward_en: p.reward_en, reward_ar: p.reward_ar,
         min_amount: p.min_amount === "" || p.min_amount === null ? null : Number(p.min_amount), max_per_day: Number(p.max_per_day),
         min_minutes_between: Number(p.min_minutes_between), reward_expiry_days: p.reward_expiry_days ? Number(p.reward_expiry_days) : null, auto_stamp_orders: p.auto_stamp_orders,
+        cashier_only: Boolean(p.cashier_only),
       }, { token: ownerToken() });
       setP(r.program);
       onSaved(r.program);
@@ -616,6 +617,7 @@ function Rules({ onSaved }) {
           {Number(p.min_minutes_between) > 0 && <>, <b>{p.min_minutes_between} min</b> apart</>}
           {p.min_amount ? <>, on bills from <b>{p.min_amount}</b></> : null}.
           {p.reward_expiry_days ? <> Rewards expire after <b>{p.reward_expiry_days} days</b>.</> : <> Rewards never expire.</>}
+          {p.cashier_only && <> Only the cashier enrols new members.</>}
         </div>
       </Summary>
 
@@ -639,6 +641,10 @@ function Rules({ onSaved }) {
         <RuleGrid>
           {field("Free stamps when joining", "signup_bonus", "Cards that start with 2 of 10 get finished far more often than empty 8-stamp cards.", { type: "number", min: 0, max: 10 })}
         </RuleGrid>
+        <Switch style={{ marginTop: 12 }}>
+          <div><b>Only the cashier can enrol new members</b><small>Customers can't join from the QR code or the rewards page, and menu orders don't create new cards. Members still open their card.</small></div>
+          <input type="checkbox" aria-label="Only the cashier can enrol new members" checked={Boolean(p.cashier_only)} onChange={set("cashier_only")} />
+        </Switch>
       </Card>
 
       <Card>
@@ -651,7 +657,7 @@ function Rules({ onSaved }) {
       </Card>
 
       <Switch>
-        <div><b>Stamp menu orders automatically</b><small>Adds a stamp when an online order is marked completed.</small></div>
+        <div><b>Stamp menu orders automatically</b><small>Adds a stamp when an online order is marked completed.{p.cashier_only ? " Only for customers who already have a card." : ""}</small></div>
         <input type="checkbox" checked={Boolean(p.auto_stamp_orders)} onChange={set("auto_stamp_orders")} />
       </Switch>
 

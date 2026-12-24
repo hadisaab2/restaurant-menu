@@ -66,6 +66,10 @@ const T = {
     existsAsk: "This number already has a card. Ask at the counter and we'll send your card link on WhatsApp.",
     existsCode: "This number already has a card. We'll send you a code on WhatsApp to open it.",
     howItWorks: "Show your card at the counter each visit. Every visit adds a stamp.",
+    counterJoinTitle: "Ask at the counter to join",
+    counterJoinText: "New cards are made at the counter. Give the cashier your number on your next visit.",
+    haveCardQ: "Already have a card?",
+    askCounterLink: "Codes can't be sent right now. Ask at the counter for your card link.",
   },
   ar: {
     loading: "جارٍ التحميل…",
@@ -130,6 +134,10 @@ const T = {
     existsAsk: "لهذا الرقم بطاقة. اطلب من الصندوق إرسال رابط بطاقتك على واتساب.",
     existsCode: "لهذا الرقم بطاقة. سنرسل لك رمزًا على واتساب لفتحها.",
     howItWorks: "أبرز بطاقتك عند الصندوق في كل زيارة. كل زيارة بطابع.",
+    counterJoinTitle: "اطلب الانضمام عند الصندوق",
+    counterJoinText: "تُنشأ البطاقات الجديدة عند الصندوق. أعطِ رقمك للكاشير في زيارتك القادمة.",
+    haveCardQ: "عندك بطاقة؟",
+    askCounterLink: "لا يمكن إرسال الرموز الآن. اطلب رابط بطاقتك من الصندوق.",
   },
 };
 

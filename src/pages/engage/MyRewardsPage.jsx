@@ -3,6 +3,8 @@
  * its card goes straight to it. Otherwise the customer joins with name and
  * number and lands on their new card. A number that already has a card opens
  * only with a WhatsApp code (when sending is on) or a link from the counter.
+ * When the owner made enrolment cashier-only, the join form is replaced by
+ * "Ask at the counter to join"; members still ask for their code here.
  */
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -115,7 +117,29 @@ export default function MyRewardsPage({ slug }) {
         setMsg({ tone: "warn", text: L.existsAsk });
       }
     } catch (err) {
-      setMsg({ tone: "bad", text: err.message });
+      if (err.code === "cashier_only") {
+        // The owner switched to cashier-only while this page was open.
+        setInfo({ ...info, program: { ...program, cashier_only: true } });
+        setMsg(null);
+      } else setMsg({ tone: "bad", text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Cashier-only programs: a member asks for a WhatsApp code with just the number.
+  // The answer is the same whether or not the number has a card.
+  const requestCode = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      const o = await api.post(`/p/${slug}/otp`, { phone, lang });
+      setDevCode(o.dev_code || null);
+      setStep("code");
+      setMsg({ tone: "ok", text: L.codeSent });
+    } catch (err) {
+      setMsg({ tone: err.code === "unavailable" ? "warn" : "bad", text: err.code === "unavailable" ? L.askCounterLink : err.message });
     } finally {
       setBusy(false);
     }
@@ -149,10 +173,26 @@ export default function MyRewardsPage({ slug }) {
             <Pitch>
               <H1>{L.joinTitle(restaurant.display_name)}</H1>
               <Muted>{L.joinPitch(program.stamps_needed, reward)}</Muted>
-              {program.signup_bonus > 0 && <Bonus>🎁 {L.joinBonus(program.signup_bonus)}</Bonus>}
+              {program.signup_bonus > 0 && !program.cashier_only && <Bonus>🎁 {L.joinBonus(program.signup_bonus)}</Bonus>}
             </Pitch>
 
-            {step === "join" ? (
+            {step === "join" && program.cashier_only ? (
+              <>
+                <Notice $tone="warn" role="status" style={{ textAlign: "center" }}>
+                  <b style={{ display: "block", fontSize: 16 }}>{L.counterJoinTitle}</b>
+                  {L.counterJoinText}
+                </Notice>
+                <Card as="form" onSubmit={requestCode}>
+                  <b>{L.haveCardQ}</b>
+                  <div>
+                    <Label htmlFor="phone">{L.enterPhone}</Label>
+                    <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="70 123 456" />
+                  </div>
+                  {msg && <Notice $tone={msg.tone}>{msg.text}</Notice>}
+                  <Button type="submit" $big disabled={busy || phone.replace(/\D/g, "").length < 7}>{L.sendCode}</Button>
+                </Card>
+              </>
+            ) : step === "join" ? (
               <Card as="form" onSubmit={join}>
                 <div>
                   <Label htmlFor="name">{L.yourName}</Label>
