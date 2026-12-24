@@ -307,16 +307,23 @@ export const trackOrderPlaced = (
   branchId = null,
   metadata = null
 ) => {
+  // DR-003 B-5: analytics keeps only product id, quantity and price per line;
+  // no shopper name or other order details.
+  const items = (metadata?.items || []).map((i) => ({
+    product_id: i.product_id ?? i.id ?? null,
+    quantity: i.quantity ?? null,
+    price: i.price ?? null,
+  }));
   trackEvent(restaurantId, "order_placed", {
     branchId,
     orderId,
     orderType,
     revenue,
-    metadata,
+    metadata: { items },
   });
   metaPurchase({
     orderId,
-    items: metadata?.items || [],
+    items,
     totalValue: revenue || 0,
   });
 };

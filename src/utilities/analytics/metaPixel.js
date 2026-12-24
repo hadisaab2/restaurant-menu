@@ -1,94 +1,130 @@
 /**
- * Meta Pixel Integration for Menugic
+ * Meta Pixel Integration for Menugic (DR-003)
  *
- * Supports:
- * - A platform-level (Menugic) pixel from env var
- * - Per-restaurant pixels from restaurant.meta_pixel_id
+ * One pixel per page, never both:
+ * - Menugic's own pixel (REACT_APP_MENUGIC_PIXEL_ID) only on Menugic's
+ *   marketing pages on menugic.com / www.menugic.com (initMetaPixel, called
+ *   from the landing pages, not from App.jsx).
+ * - A restaurant's pixel only on that restaurant's menu, and only when the
+ *   restaurant has the meta_pixel feature on (initRestaurantPixel, called from
+ *   the Template HOCs; see shouldLoadRestaurantPixel).
  *
- * Both fire simultaneously when configured — the Menugic pixel
- * gives platform-wide analytics, and the restaurant pixel gives
- * each business owner their own data in Meta Ads Manager.
+ * Every event goes to the one active pixel with trackSingle / trackSingleCustom,
+ * so nothing is broadcast to other pixels that happen to be initialised.
  */
 
 const MENUGIC_PIXEL_ID = process.env.REACT_APP_MENUGIC_PIXEL_ID;
+const PIXEL_ID_RE = /^\d{15,16}$/;
+const MARKETING_HOSTS = ["menugic.com", "www.menugic.com"];
+// Admin and error pages on the marketing host never get the pixel.
+const NO_PIXEL_PATHS = [/^\/login(\/|$)/, /^\/superadmin/, /^\/restaurant\/admin/, /^\/sales/, /^\/error\//];
 
-let baseInitialized = false;
+// The pixel every event goes to; null means events do nothing.
+let activePixelId = null;
 const initializedPixels = new Set();
+
+export const isValidPixelId = (id) => PIXEL_ID_RE.test(String(id || ""));
+
+/** True on Menugic's own marketing pages only. */
+export const isMenugicMarketingPage = () => {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname.toLowerCase();
+  if (!MARKETING_HOSTS.includes(host)) return false;
+  const path = window.location.pathname || "/";
+  return !NO_PIXEL_PATHS.some((re) => re.test(path));
+};
+
+const parseFeatures = (raw) => {
+  if (!raw) return {};
+  if (typeof raw === "object") return raw;
+  try {
+    return JSON.parse(raw) || {};
+  } catch (e) {
+    return {};
+  }
+};
+
+/** A restaurant's pixel loads only with the meta_pixel feature on and a well-formed id. */
+export const shouldLoadRestaurantPixel = (restaurant) =>
+  Boolean(restaurant) && parseFeatures(restaurant.features).meta_pixel === true && isValidPixelId(restaurant.meta_pixel_id);
 
 /**
  * Load the fbevents.js script (once).
  */
 const loadFbScript = () => {
   if (typeof window === "undefined") return;
-  if (window.fbq) return;
-
-  (function (f, b, e, v, n, t, s) {
-    if (f.fbq) return;
-    n = f.fbq = function () {
-      n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-    };
-    if (!f._fbq) f._fbq = n;
-    n.push = n;
-    n.loaded = true;
-    n.version = "2.0";
-    n.queue = [];
-    t = b.createElement(e);
-    t.async = true;
-    t.src = v;
-    s = b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t, s);
-  })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+  if (!window.fbq) {
+    (function (f, b, e, v, n, t, s) {
+      if (f.fbq) return;
+      n = f.fbq = function () {
+        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+      };
+      if (!f._fbq) f._fbq = n;
+      n.push = n;
+      n.loaded = true;
+      n.version = "2.0";
+      n.queue = [];
+      t = b.createElement(e);
+      t.async = true;
+      t.src = v;
+      s = b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t, s);
+    })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+  }
+  // No automatic PageView on history.pushState (category/product URL changes).
+  window.fbq.disablePushState = true;
 };
 
 /**
- * Initialize the global Menugic pixel.
- * Called once on app mount from App.jsx.
+ * Init one pixel and make it the active one. autoConfig is switched off so
+ * fbevents does not send automatic button-click / page-metadata events.
  */
-export const initMetaPixel = () => {
-  if (baseInitialized || !MENUGIC_PIXEL_ID) return;
-  if (typeof window === "undefined") return;
-
+const initPixel = (pixelId) => {
   loadFbScript();
-  window.fbq("init", MENUGIC_PIXEL_ID);
-  window.fbq("track", "PageView");
-
-  initializedPixels.add(MENUGIC_PIXEL_ID);
-  baseInitialized = true;
-};
-
-/**
- * Initialize a restaurant-specific pixel.
- * Called when the restaurant data loads (from the theme/Template HOC).
- * Safe to call multiple times — only inits each pixel once.
- */
-export const initRestaurantPixel = (pixelId) => {
-  if (!pixelId || initializedPixels.has(pixelId)) return;
-  if (typeof window === "undefined") return;
-
-  loadFbScript();
-
-  // Init the restaurant's pixel alongside the global one
+  window.fbq("set", "autoConfig", false, pixelId);
   window.fbq("init", pixelId);
   window.fbq("trackSingle", pixelId, "PageView");
-
   initializedPixels.add(pixelId);
 };
 
 /**
- * Fire a standard Meta event on ALL initialized pixels.
+ * Initialize Menugic's own pixel. Called from the marketing landing pages;
+ * does nothing on any other host or on admin / error paths.
+ */
+export const initMetaPixel = () => {
+  if (typeof window === "undefined") return;
+  if (!isValidPixelId(MENUGIC_PIXEL_ID) || !isMenugicMarketingPage()) return;
+  if (!initializedPixels.has(MENUGIC_PIXEL_ID)) initPixel(MENUGIC_PIXEL_ID);
+  activePixelId = MENUGIC_PIXEL_ID;
+};
+
+/**
+ * Initialize a restaurant-specific pixel. Called when the restaurant data
+ * loads (Template HOCs), only after shouldLoadRestaurantPixel(). Safe to call
+ * multiple times; only inits each pixel once.
+ */
+export const initRestaurantPixel = (pixelId) => {
+  if (typeof window === "undefined") return;
+  if (!isValidPixelId(pixelId) || pixelId === MENUGIC_PIXEL_ID) return;
+  if (!initializedPixels.has(pixelId)) initPixel(pixelId);
+  activePixelId = pixelId;
+};
+
+/**
+ * Fire a standard Meta event on the active pixel only.
  */
 const fbqTrack = (eventName, params = {}) => {
-  if (typeof window !== "undefined" && window.fbq) {
-    window.fbq("track", eventName, params);
+  if (activePixelId && typeof window !== "undefined" && window.fbq) {
+    window.fbq("trackSingle", activePixelId, eventName, params);
   }
 };
 
 /**
- * Fire a custom Meta event on ALL initialized pixels.
+ * Fire a custom Meta event on the active pixel only.
  */
 const fbqCustom = (eventName, params = {}) => {
-  if (typeof window !== "undefined" && window.fbq) {
-    window.fbq("trackCustom", eventName, params);
+  if (activePixelId && typeof window !== "undefined" && window.fbq) {
+    window.fbq("trackSingleCustom", activePixelId, eventName, params);
   }
 };
 

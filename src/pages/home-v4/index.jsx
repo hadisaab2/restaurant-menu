@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import SocialProof from "./components/SocialProof";
@@ -12,6 +12,7 @@ import FinalCTA from "./components/FinalCTA";
 import ContactLead from "./components/ContactLead";
 import Footer from "./components/Footer";
 import { TEMPLATE_DEMO_URLS } from "./data";
+import { initMetaPixel } from "../../utilities/analytics/metaPixel";
 
 function LiveDemoModal({ open, onClose }) {
   if (!open) return null;
@@ -55,6 +56,10 @@ function LiveDemoModal({ open, onClose }) {
 
 export default function HomeV4() {
   const [demoOpen, setDemoOpen] = useState(false);
+  // Menugic's own pixel: marketing pages only (guarded to menugic.com / www).
+  useEffect(() => {
+    initMetaPixel();
+  }, []);
 
   const scrollTo = useCallback((id) => {
     const el = document.getElementById(id);

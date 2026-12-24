@@ -8,7 +8,7 @@ import {
 } from "../../redux/restaurant/restaurantActions";
 import { ThemeProvider } from "styled-components";
 import Loading from "./loading";
-import { initRestaurantPixel } from "../../utilities/analytics/metaPixel";
+import { initRestaurantPixel, shouldLoadRestaurantPixel } from "../../utilities/analytics/metaPixel";
 import usePreviewData from "../../utilities/preview/usePreviewData";
 import { isPreview } from "../../utilities/preview/previewMode";
 import { configureOrderTracking } from "../../utilities/orderTracking";
@@ -96,8 +96,8 @@ export default function SubDomainTemplate({ restaurantName }) {
         })
       );
 
-      // Initialize restaurant-specific Meta Pixel if configured
-      if (response.data.meta_pixel_id && !isPreview()) {
+      // Restaurant Meta Pixel: only with the meta_pixel feature on, a valid id, and not in preview (DR-003)
+      if (shouldLoadRestaurantPixel(response.data) && !isPreview()) {
         initRestaurantPixel(response.data.meta_pixel_id);
       }
     }
