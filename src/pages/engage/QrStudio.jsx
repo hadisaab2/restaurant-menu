@@ -571,7 +571,7 @@ export default function QrStudio({ slug, kinds = ["menu"], initialKind }) {
         </DownloadCard>
         {kind === "loyalty" && joinOff && (
           <Notice $tone="warn">
-            Joining from this QR is off: only the cashier can enrol new members (Loyalty card → Card rules). Customers who scan it see
+            Joining from this QR is off: only the cashier can enrol new members (Loyalty card → Rules). Customers who scan it see
             "Ask at the counter to join", and members can still open their card.
           </Notice>
         )}
