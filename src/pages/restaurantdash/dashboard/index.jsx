@@ -123,8 +123,8 @@ const STATS_CONFIG = [
   },
   {
     key: "orders",
-    label: "Total orders",
-    hint: "Orders placed (all time)",
+    label: "Orders started",
+    hint: "All time. Checkouts sent to WhatsApp. We can't see whether the customer pressed Send.",
     accent: "#f59e0b",
     iconBg: "rgba(245,158,11,0.12)",
     iconColor: "#f59e0b",
@@ -610,12 +610,12 @@ export default function Dashboard({ userInformation, setSection }) {
           {editingGoals ? (
             <div style={{ display: "flex", gap: 12, marginBottom: 16, alignItems: "flex-end" }}>
               <div>
-                <label style={{ fontSize: 12, color: "#64748b", display: "block", marginBottom: 4 }}>Revenue Goal</label>
+                <label style={{ fontSize: 12, color: "#64748b", display: "block", marginBottom: 4 }}>Value of orders started goal</label>
                 <input type="number" value={goalRevInput} onChange={e => setGoalRevInput(e.target.value)}
                   style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 14, width: 120 }} />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "#64748b", display: "block", marginBottom: 4 }}>Orders Goal</label>
+                <label style={{ fontSize: 12, color: "#64748b", display: "block", marginBottom: 4 }}>Orders started goal</label>
                 <input type="number" value={goalOrdInput} onChange={e => setGoalOrdInput(e.target.value)}
                   style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 14, width: 120 }} />
               </div>
@@ -630,7 +630,7 @@ export default function Dashboard({ userInformation, setSection }) {
                 const pct = Math.min(100, (goalsQuery.data.currentRevenue / goalsQuery.data.revenueGoal) * 100);
                 return (
                   <div style={{ background: "white", borderRadius: 12, padding: 16, border: "1px solid #e2e8f0" }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 8 }}>Revenue Progress</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 8 }}>Value of orders started</div>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#64748b", marginBottom: 4 }}>
                       <span>{goalsQuery.data.currentRevenue.toFixed(0)} / {goalsQuery.data.revenueGoal}</span>
                       <span style={{ fontWeight: 700, color: pct >= 100 ? "#10b981" : "#5eabb1" }}>{pct.toFixed(0)}%</span>
@@ -645,7 +645,7 @@ export default function Dashboard({ userInformation, setSection }) {
                 const pct = Math.min(100, (goalsQuery.data.currentOrders / goalsQuery.data.ordersGoal) * 100);
                 return (
                   <div style={{ background: "white", borderRadius: 12, padding: 16, border: "1px solid #e2e8f0" }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 8 }}>Orders Progress</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", marginBottom: 8 }}>Orders started</div>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#64748b", marginBottom: 4 }}>
                       <span>{goalsQuery.data.currentOrders} / {goalsQuery.data.ordersGoal}</span>
                       <span style={{ fontWeight: 700, color: pct >= 100 ? "#10b981" : "#8b5cf6" }}>{pct.toFixed(0)}%</span>
@@ -656,6 +656,9 @@ export default function Dashboard({ userInformation, setSection }) {
                   </div>
                 );
               })()}
+              <div style={{ gridColumn: "1 / -1", fontSize: 12, color: "#64748b" }}>
+                Orders started = checkouts sent to WhatsApp. We can't see whether the customer pressed Send.
+              </div>
             </div>
           )}
         </>

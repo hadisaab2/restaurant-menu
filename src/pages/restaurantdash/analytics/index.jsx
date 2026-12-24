@@ -225,6 +225,7 @@ export default function Analytics() {
   const currentLang = userInfo?.Lang || "en";
   const currencySymbol = getCurrencySymbol(userInfo?.currency || "dollar");
   const t = getTranslations(currentLang);
+  const ui = getTranslations("en"); // the dashboard UI is English; t follows the restaurant language (PDF)
   const [logoUrl, setLogoUrl] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [branchList, setBranchList] = useState([]);
@@ -621,6 +622,11 @@ export default function Analytics() {
           yPosition += 7;
         });
         yPosition += 5;
+        // DR-002: these rows are checkouts saved before WhatsApp opened.
+        pdf.setFontSize(8);
+        pdf.setFont("helvetica", "italic");
+        pdf.text(`${t.orders}: ${t.ordersStartedNote}`, currentLang === "ar" ? pageWidth - margin : margin, yPosition, currentLang === "ar" ? { align: "right" } : undefined);
+        yPosition += 6;
       }
 
       // Add Funnel
@@ -1142,7 +1148,7 @@ export default function Analytics() {
           </KPICard>
 
           <KPICard>
-            <KPILabel>Orders</KPILabel>
+            <KPILabel title={ui.ordersStartedNote}>{ui.orders}</KPILabel>
             <KPIValue>{formatNumber(kpis.orders?.value || 0)}</KPIValue>
             {kpis.orders?.change !== null && (
               <KPIChange $color={getChangeColor(kpis.orders.change)}>
@@ -1152,7 +1158,7 @@ export default function Analytics() {
           </KPICard>
 
           <KPICard>
-            <KPILabel>Revenue</KPILabel>
+            <KPILabel>{ui.revenue}</KPILabel>
             <KPIValue>{formatCurrency(kpis.revenue?.value || 0)}</KPIValue>
             {kpis.revenue?.change !== null && (
               <KPIChange $color={getChangeColor(kpis.revenue.change)}>
@@ -1167,7 +1173,7 @@ export default function Analytics() {
           </KPICard>
 
           <KPICard>
-            <KPILabel>Avg Order Value</KPILabel>
+            <KPILabel>{ui.avgOrderValue}</KPILabel>
             <KPIValue>{formatCurrency(kpis.avgOrderValue?.value || 0)}</KPIValue>
           </KPICard>
 
@@ -1287,7 +1293,7 @@ export default function Analytics() {
                 <TrendsChart
                   data={trends.orders}
                   type="line"
-                  title="Orders & Revenue Trend"
+                  title="Orders Started & Value Trend"
                   metric="orders"
                 />
               )}
@@ -1354,10 +1360,10 @@ export default function Analytics() {
                     <TableHeaderCell>Source</TableHeaderCell>
                     <TableHeaderCell>Visits</TableHeaderCell>
                     <TableHeaderCell>Unique Visitors</TableHeaderCell>
-                    <TableHeaderCell>Orders</TableHeaderCell>
-                    <TableHeaderCell>Revenue</TableHeaderCell>
+                    <TableHeaderCell>{ui.orders}</TableHeaderCell>
+                    <TableHeaderCell>{ui.revenue}</TableHeaderCell>
                     <TableHeaderCell>Conversion Rate</TableHeaderCell>
-                    <TableHeaderCell>Avg Order Value</TableHeaderCell>
+                    <TableHeaderCell>{ui.avgOrderValue}</TableHeaderCell>
                   </tr>
                 </TableHeader>
                 <tbody>
@@ -1436,7 +1442,7 @@ export default function Analytics() {
               {menu.topProducts?.byRevenue && menu.topProducts.byRevenue.length > 0 && (
                 <ProductsList
                   products={menu.topProducts.byRevenue}
-                  title="Top Products by Revenue (Detailed)"
+                  title="Top Products by Value of Orders Started (Detailed)"
                   limit={20}
                   currencySymbol={currencySymbol}
                 />
@@ -1446,7 +1452,7 @@ export default function Analytics() {
               {menu.topCategories?.byRevenue && menu.topCategories.byRevenue.length > 0 && (
                 <CategoriesList
                   categories={menu.topCategories.byRevenue}
-                  title="Top Categories by Revenue (Detailed)"
+                  title="Top Categories by Value of Orders Started (Detailed)"
                   limit={20}
                   currencySymbol={currencySymbol}
                 />
@@ -1498,7 +1504,7 @@ export default function Analytics() {
                       <tr>
                         <TableHeaderCell>Product Name</TableHeaderCell>
                         <TableHeaderCell>Add to Cart</TableHeaderCell>
-                        <TableHeaderCell>Orders</TableHeaderCell>
+                        <TableHeaderCell>{ui.orders}</TableHeaderCell>
                         <TableHeaderCell>Cart→Order Rate</TableHeaderCell>
                       </tr>
                     </TableHeader>
@@ -1539,9 +1545,9 @@ export default function Analytics() {
                   <tr>
                     <TableHeaderCell>Branch ID</TableHeaderCell>
                     <TableHeaderCell>Visits</TableHeaderCell>
-                    <TableHeaderCell>Orders</TableHeaderCell>
-                    <TableHeaderCell>Revenue</TableHeaderCell>
-                    <TableHeaderCell>Avg Order Value</TableHeaderCell>
+                    <TableHeaderCell>{ui.orders}</TableHeaderCell>
+                    <TableHeaderCell>{ui.revenue}</TableHeaderCell>
+                    <TableHeaderCell>{ui.avgOrderValue}</TableHeaderCell>
                     <TableHeaderCell>Conversion Rate</TableHeaderCell>
                   </tr>
                 </TableHeader>

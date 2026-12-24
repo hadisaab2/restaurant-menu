@@ -136,8 +136,8 @@ export const ProductsList = ({ products, title = "Top Products", limit = 10, cur
             <div style={{ fontSize: "12px", color: "#64748b" }}>
               <div>Views: {product.views || 0}</div>
               <div>Add to Cart: {product.addToCart || 0}</div>
-              <div>Orders: {product.orders || 0}</div>
-              <div>Revenue: {currencySymbol}{(product.revenue || 0).toFixed(2)}</div>
+              <div>Orders started: {product.orders || 0}</div>
+              <div>Value: {currencySymbol}{(product.revenue || 0).toFixed(2)}</div>
               {product.viewToCartRate !== undefined && (
                 <div>View→Cart: {(product.viewToCartRate || 0).toFixed(1)}%</div>
               )}
@@ -176,8 +176,8 @@ export const CategoriesList = ({ categories, title = "Top Categories", limit = 1
             <div style={{ fontSize: "12px", color: "#64748b" }}>
               <div>Views: {category.views || 0}</div>
               <div>Add to Cart: {category.addToCart || 0}</div>
-              <div>Orders: {category.orders || 0}</div>
-              <div>Revenue: {currencySymbol}{(category.revenue || 0).toFixed(2)}</div>
+              <div>Orders started: {category.orders || 0}</div>
+              <div>Value: {currencySymbol}{(category.revenue || 0).toFixed(2)}</div>
               {category.viewToCartRate !== undefined && (
                 <div>View→Cart: {(category.viewToCartRate || 0).toFixed(1)}%</div>
               )}

@@ -2,7 +2,9 @@
  * Owner → Reports (VIP). Replaces Analytics + the PDF Report page. Every
  * number comes from the backend metrics service (same as the Orders list):
  * revenue skips cancelled orders, currencies stay apart, days are Beirut time.
- * Tabs: Sales, Products, Customers, Operations, Menu traffic, Loyalty.
+ * Checkout rows are "orders started" (DR-002): saved before WhatsApp opens,
+ * so the labels never say orders / sales / revenue.
+ * Tabs: Orders started, Products, Customers, Operations, Menu traffic, Loyalty.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
@@ -16,8 +18,9 @@ import {
   Button, Card, H1, Muted, Notice, Row, Select, Spinner, TabBtn, Tabs, Scroll,
   Hero, HeroLabel, HeroValue, HeroGrid, Insight, CountUp, DeltaChip, Donut, Meter, Thumb, Avatar, RankBadge, RankMove, ChartTip, Stagger,
 } from "../kit";
+import { STARTED, STARTED_AVERAGE, STARTED_HELP, STARTED_VALUE, startedCount } from "../orderWording";
 
-const TABS = [["sales", "Sales", FiTrendingUp], ["products", "Products", FiPackage], ["customers", "Customers", FiUsers], ["operations", "Operations", FiClock], ["traffic", "Menu traffic", FiGlobe], ["loyalty", "Loyalty", FiGift]];
+const TABS = [["sales", STARTED, FiTrendingUp], ["products", "Products", FiPackage], ["customers", "Customers", FiUsers], ["operations", "Operations", FiClock], ["traffic", "Menu traffic", FiGlobe], ["loyalty", "Loyalty", FiGift]];
 const TYPE = { Delivery: "Delivery", TakeAway: "Takeaway", DineIn: "Dine-in", unknown: "Unknown" };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -78,13 +81,13 @@ function Heatmap({ grid }) {
   return (
     <>
       <Scroll>
-        <Heat role="img" aria-label="Orders by weekday and hour">
+        <Heat role="img" aria-label="Orders started by weekday and hour">
           <span />
           {Array.from({ length: 24 }, (_, h) => <Muted key={h} $small style={{ textAlign: "center" }}>{h % 3 === 0 ? h : ""}</Muted>)}
           {grid.map((row, d) => (
             <React.Fragment key={d}>
               <Muted $small style={{ alignSelf: "center", fontWeight: 600 }}>{DAYS[d]}</Muted>
-              {row.map((n, h) => <i key={h} title={`${DAYS_LONG[d]} ${hourLabel(h)} · ${n} orders`} style={{ background: heatColor(n, max) }} />)}
+              {row.map((n, h) => <i key={h} title={`${DAYS_LONG[d]} ${hourLabel(h)} · ${startedCount(n)}`} style={{ background: heatColor(n, max) }} />)}
             </React.Fragment>
           ))}
         </Heat>
@@ -138,8 +141,8 @@ function SalesChart({ d }) {
     return (
       <ChartTip>
         <b>{d.group_by === "week" ? `Week of ${keyLabel(r.key)}` : keyLabel(r.key)}</b>
-        <span><i style={{ background: "#5b5bf0" }} />Revenue {money(r.revenue, cur)}</span>
-        <span><i style={{ background: "#99f6e4" }} />{r.orders} orders</span>
+        <span><i style={{ background: "#5b5bf0" }} />Value {money(r.revenue, cur)}</span>
+        <span><i style={{ background: "#99f6e4" }} />{startedCount(r.orders)}</span>
         {r.previous != null && <span><i style={{ background: "#94a3b8" }} />Before: {money(r.previous, cur)}{r.prevKey ? ` (${keyLabel(r.prevKey)})` : ""}</span>}
       </ChartTip>
     );
@@ -193,17 +196,17 @@ function SalesTab({ d, range }) {
       <Hero>
         <Row $between $wrap style={{ alignItems: "flex-end" }}>
           <div>
-            <HeroLabel>Revenue · {rangeName(range)}</HeroLabel>
+            <HeroLabel>{STARTED_VALUE} · {rangeName(range)}</HeroLabel>
             <HeroValue><CountUp value={s.byCurrency[cur] ? s.byCurrency[cur].revenue : 0} format={(n) => money(cur === "lb" ? Math.round(n) : Math.round(n * 100) / 100, cur)} /></HeroValue>
             <Row $wrap $gap="8px" style={{ marginTop: 8 }}>
               <DeltaChip delta={d.changes[`revenue_${cur}`]} onDark />
-              <span style={{ fontSize: 13, color: "rgba(226,232,240,.78)" }}>vs the {days(range)} days before · {s.orders.toLocaleString()} orders</span>
+              <span style={{ fontSize: 13, color: "rgba(226,232,240,.78)" }}>vs the {days(range)} days before · {s.orders.toLocaleString()} orders started</span>
             </Row>
           </div>
           {d.top_items && d.top_items.length > 0 && (
-            <Row $gap="0" aria-label="Best sellers">
+            <Row $gap="0" aria-label="Most ordered items">
               {d.top_items.map((p, i) => (
-                <span key={p.name} title={`${p.name} · ${p.quantity} sold`} style={{ marginInlineStart: i ? -12 : 0, borderRadius: 14, boxShadow: "0 0 0 3px #151a3a" }}>
+                <span key={p.name} title={`${p.name} · ${p.quantity} in orders started`} style={{ marginInlineStart: i ? -12 : 0, borderRadius: 14, boxShadow: "0 0 0 3px #151a3a" }}>
                   <Thumb src={p.image} name={p.name} size={56} />
                 </span>
               ))}
@@ -211,39 +214,39 @@ function SalesTab({ d, range }) {
           )}
         </Row>
         <HeroGrid>
-          {star && <Insight image={star.image} label="Star of the period" title={star.name} sub={`${star.quantity} sold`} />}
-          {best && best.key && revenueIn(best, cur) > 0 && <Insight icon={FiCalendar} label={d.group_by === "day" ? "Best day" : `Best ${d.group_by}`} title={keyLabel(best.key)} sub={`${money(revenueIn(best, cur), cur)} · ${best.orders} orders`} />}
-          {peak.n > 0 && <Insight icon={FiZap} label="Busiest time" title={`${DAYS_LONG[peak.wd]}s, ${hourLabel(peak.h)}`} sub={`${peak.n} orders in that hour`} />}
-          {topType && s.orders > 0 && <Insight icon={FiTruck} label="Most orders by" title={TYPE[topType.key] || topType.key} sub={`${Math.round((topType.orders / s.orders) * 100)}% of orders`} />}
+          {star && <Insight image={star.image} label="Star of the period" title={star.name} sub={`${star.quantity} in orders started`} />}
+          {best && best.key && revenueIn(best, cur) > 0 && <Insight icon={FiCalendar} label={d.group_by === "day" ? "Best day" : `Best ${d.group_by}`} title={keyLabel(best.key)} sub={`${money(revenueIn(best, cur), cur)} · ${startedCount(best.orders)}`} />}
+          {peak.n > 0 && <Insight icon={FiZap} label="Busiest time" title={`${DAYS_LONG[peak.wd]}s, ${hourLabel(peak.h)}`} sub={`${startedCount(peak.n)} in that hour`} />}
+          {topType && s.orders > 0 && <Insight icon={FiTruck} label="Most orders started by" title={TYPE[topType.key] || topType.key} sub={`${Math.round((topType.orders / s.orders) * 100)}% of orders started`} />}
         </HeroGrid>
       </Hero>
       <KpiGrid>
-        <Kpi icon={FiShoppingBag} label="Orders" num={s.orders} delta={d.changes.orders} hint="vs before" spark={series.map((x) => x.orders)} color="#5b5bf0" />
-        <Kpi icon={FiDollarSign} label="Average order" {...moneyProps(s.byCurrency, "aov", cur)} delta={d.changes[`aov_${cur}`]} hint="vs before" spark={aovSeries} color="#14b8a6" />
-        <Kpi icon={FiXCircle} label="Cancelled" num={s.cancelled} hint={`${pct(s.cancelled_rate)} of all orders`} spark={series.map((x) => x.cancelled)} color="#f43f5e" />
+        <Kpi icon={FiShoppingBag} label={STARTED} num={s.orders} delta={d.changes.orders} hint="vs before" spark={series.map((x) => x.orders)} color="#5b5bf0" />
+        <Kpi icon={FiDollarSign} label={STARTED_AVERAGE} {...moneyProps(s.byCurrency, "aov", cur)} delta={d.changes[`aov_${cur}`]} hint="vs before" spark={aovSeries} color="#14b8a6" />
+        <Kpi icon={FiXCircle} label="Cancelled" num={s.cancelled} hint={`${pct(s.cancelled_rate)} of all orders started`} spark={series.map((x) => x.cancelled)} color="#f43f5e" />
       </KpiGrid>
       <Card>
-        <CardHead title={`Revenue by ${d.group_by}`} note={Object.keys(s.byCurrency).length > 1 ? `Chart in ${cur === "lb" ? "L.L." : "$"}; also ${Object.keys(s.byCurrency).filter((c) => c !== cur).map((c) => moneyMap({ [c]: s.byCurrency[c] }, "revenue")).join(", ")}` : null}>
+        <CardHead title={`${STARTED_VALUE} by ${d.group_by}`} note={Object.keys(s.byCurrency).length > 1 ? `Chart in ${cur === "lb" ? "L.L." : "$"}; also ${Object.keys(s.byCurrency).filter((c) => c !== cur).map((c) => moneyMap({ [c]: s.byCurrency[c] }, "revenue")).join(", ")}` : null}>
           <ChartKey>
-            <span><i style={{ background: "#5b5bf0" }} />Revenue</span>
-            <span><i style={{ background: "#99f6e4", height: 8 }} />Orders</span>
+            <span><i style={{ background: "#5b5bf0" }} />Value</span>
+            <span><i style={{ background: "#99f6e4", height: 8 }} />{STARTED}</span>
             <span><i style={{ background: "repeating-linear-gradient(90deg,#94a3b8 0 4px,transparent 4px 7px)" }} />Previous {days(range)} days</span>
           </ChartKey>
         </CardHead>
         <SalesChart d={d} />
       </Card>
       <Card>
-        <CardHead title="Busiest times" note="Orders by weekday and hour, Beirut time" />
+        <CardHead title="Busiest times" note="Orders started by weekday and hour, Beirut time" />
         <Heatmap grid={d.heatmap} />
       </Card>
       <Split>
         <Card>
-          <CardHead title="Order type" />
-          <Donut rows={d.by_type.map((r) => ({ label: TYPE[r.key] || r.key, value: r.orders, sub: money(revenueIn(r, cur), cur) }))} centerLabel="orders" size={130} />
+          <CardHead title="Orders started by type" />
+          <Donut rows={d.by_type.map((r) => ({ label: TYPE[r.key] || r.key, value: r.orders, sub: money(revenueIn(r, cur), cur) }))} centerLabel="started" size={130} />
         </Card>
         <Card>
-          <CardHead title="Payment" />
-          <Donut rows={d.by_payment.map((r) => ({ label: r.key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()), value: r.orders }))} centerLabel="orders" size={130} />
+          <CardHead title="Payment chosen" />
+          <Donut rows={d.by_payment.map((r) => ({ label: r.key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()), value: r.orders }))} centerLabel="started" size={130} />
         </Card>
         {d.by_branch.length > 1 && (
           <Card>
@@ -346,12 +349,12 @@ function ProductsTab({ d }) {
   const imgOf = Object.fromEntries(best.map((p) => [p.name, p.image]));
   const maxQty = Math.max(1, ...best.map((p) => p.quantity));
   const qtyDelta = (p) => (p.prev_quantity ? (p.quantity - p.prev_quantity) / p.prev_quantity : null);
-  if (!best.length) return <Notice>No items sold in this period.</Notice>;
+  if (!best.length) return <Notice>No orders started in this period.</Notice>;
   return (
     <Stagger>
       <KpiGrid>
-        <Kpi icon={FiPackage} label="Items sold" num={d.total_quantity} color="#5b5bf0" />
-        <Kpi icon={FiStar} label="Different items sold" num={best.length} color="#f59e0b" hint={best.length >= 50 ? "top 50 shown" : null} />
+        <Kpi icon={FiPackage} label="Items in orders started" num={d.total_quantity} color="#5b5bf0" />
+        <Kpi icon={FiStar} label="Different items" num={best.length} color="#f59e0b" hint={best.length >= 50 ? "top 50 shown" : null} />
         <Kpi icon={FiSlash} label="Never ordered" num={d.never_ordered.length} color="#f43f5e" hint="items on the menu" />
       </KpiGrid>
       <Podium>
@@ -368,18 +371,18 @@ function ProductsTab({ d }) {
                 <RankMove rank={p.rank} prev={p.prev_rank} />
               </Row>
               {p.category && <Muted $small style={{ marginTop: -6 }}>{p.category}</Muted>}
-              <Stat><strong><CountUp value={p.quantity} /> sold</strong><span>{moneyMap(p.revenue, null, cur)}</span></Stat>
+              <Stat><strong><CountUp value={p.quantity} /> in orders started</strong><span>{moneyMap(p.revenue, null, cur)}</span></Stat>
               <Meter value={p.quantity} max={maxQty} />
-              <Muted $small>{p.prev_quantity ? `${p.prev_quantity} sold the period before` : "Not sold the period before"}{qtyDelta(p) != null && <> · <DeltaChip delta={qtyDelta(p)} /></>}</Muted>
+              <Muted $small>{p.prev_quantity ? `${p.prev_quantity} the period before` : "None the period before"}{qtyDelta(p) != null && <> · <DeltaChip delta={qtyDelta(p)} /></>}</Muted>
             </div>
           </PodiumCard>
         ))}
       </Podium>
       <Card>
-        <CardHead title="Best sellers" note="Rank change compares with the previous period of the same length" />
+        <CardHead title="Most ordered" note="Rank change compares with the previous period of the same length" />
         <Scroll>
           <BestTable>
-            <thead><tr><th>#</th><th>Item</th><th style={{ minWidth: 150 }}>Sold</th><th className="num">In orders</th><th className="num">Revenue</th><th className="num">Trend</th></tr></thead>
+            <thead><tr><th>#</th><th>Item</th><th style={{ minWidth: 150 }}>Qty</th><th className="num">In orders started</th><th className="num">Value</th><th className="num">Trend</th></tr></thead>
             <tbody>
               {best.slice(0, 30).map((p) => (
                 <tr key={p.name}>
@@ -416,12 +419,12 @@ function ProductsTab({ d }) {
                   <Pair key={r.pair}>
                     <span><Thumb src={imgOf[a]} name={a} size={34} round /><Thumb src={imgOf[b]} name={b} size={34} round /></span>
                     <div title={r.pair}>{a} <Muted as="span">+</Muted> {b}</div>
-                    <b>{r.orders} orders</b>
+                    <b>{startedCount(r.orders)}</b>
                   </Pair>
                 );
               })}
             </div>
-          ) : <Muted>Not enough orders yet.</Muted>}
+          ) : <Muted>Not enough orders started yet.</Muted>}
         </Card>
         <Card>
           <CardHead title={`Never ordered (${d.never_ordered.length})`} note="A better photo, description or a promotion can wake these up" />
@@ -460,10 +463,10 @@ function CustomersTab({ d }) {
   return (
     <Stagger>
       <KpiGrid $min={180}>
-        <Kpi icon={FiUsers} label="Customers" num={d.customers} hint="who ordered" color="#5b5bf0" />
-        <Kpi icon={FiUserPlus} label="New" num={d.new} hint="first order ever" color="#14b8a6" />
+        <Kpi icon={FiUsers} label="Customers" num={d.customers} hint="who started an order" color="#5b5bf0" />
+        <Kpi icon={FiUserPlus} label="New" num={d.new} hint="first order started ever" color="#14b8a6" />
         <Kpi icon={FiRepeat} label="Returning" num={d.returning} color="#8b5cf6" />
-        <Kpi icon={FiHeart} label="Repeat rate" value={pct(d.repeat_rate)} hint="2+ orders in the period" color="#ec4899" />
+        <Kpi icon={FiHeart} label="Repeat rate" value={pct(d.repeat_rate)} hint="2+ orders started in the period" color="#ec4899" />
         <Kpi icon={FiUserX} label="Lapsed 60+ days" num={d.lapsed_60} hint="worth a win-back offer" color="#f59e0b" />
       </KpiGrid>
       <Split $cols="minmax(0, 1fr) minmax(0, 1.6fr)">
@@ -472,7 +475,7 @@ function CustomersTab({ d }) {
           <Donut rows={[{ label: "New", value: d.new, color: "#14b8a6" }, { label: "Returning", value: d.returning, color: "#5b5bf0" }]} centerLabel="customers" />
         </Card>
         <Card>
-          <CardHead title="Top customers" note="By orders in this period" />
+          <CardHead title="Top customers" note="By orders started in this period" />
           {d.top.length ? (
             <People>
               {d.top.slice(0, 10).map((p, i) => (
@@ -480,7 +483,7 @@ function CustomersTab({ d }) {
                   <RankBadge rank={i + 1} size={24} />
                   <Avatar name={p.name || p.phone} />
                   <div><b>{p.name || "Guest"}</b><small dir="ltr" style={{ textAlign: "start" }}>{p.phone}</small><Meter value={mainSpent(p)} max={maxSpent} h={4} /></div>
-                  <span><b>{moneyMap(p.spent)}</b><small>{p.orders} order{p.orders === 1 ? "" : "s"}</small></span>
+                  <span><b>{moneyMap(p.spent)}</b><small>{startedCount(p.orders)}</small></span>
                 </li>
               ))}
             </People>
@@ -498,16 +501,16 @@ function OperationsTab({ d }) {
   return (
     <Stagger>
       <KpiGrid>
-        <Kpi icon={FiClock} label="Average time to ready" value={d.avg_prep_minutes == null ? "—" : `${d.avg_prep_minutes} min`} hint={`${d.measured_orders} orders measured`} color="#5b5bf0" />
+        <Kpi icon={FiClock} label="Average time to ready" value={d.avg_prep_minutes == null ? "—" : `${d.avg_prep_minutes} min`} hint={`${startedCount(d.measured_orders)} measured`} color="#5b5bf0" />
         <Kpi icon={FiAward} label="Average time to done" value={d.avg_complete_minutes == null ? "—" : `${d.avg_complete_minutes} min`} color="#14b8a6" />
-        <Kpi icon={FiXCircle} label="Cancelled" num={d.cancelled} hint={`${pct(d.cancelled_rate)} of orders`} color="#f43f5e" />
+        <Kpi icon={FiXCircle} label="Cancelled" num={d.cancelled} hint={`${pct(d.cancelled_rate)} of orders started`} color="#f43f5e" />
         <Kpi icon={FiZap} label="Open right now" num={d.open_now} color="#f59e0b" />
       </KpiGrid>
       {d.avg_prep_minutes == null && <Notice>Times appear once staff move orders through Preparing → Ready → Completed (Orders page or the counter screen).</Notice>}
       <Split>
         <Card>
           <CardHead title="Peak hours" note="The five busiest hours of the week" />
-          <BarList rows={d.peak_hours} label={(r) => `${DAYS_LONG[r.weekday]} ${hourLabel(r.hour)}`} value={(r) => r.orders} fmt={(v) => `${v} orders`} lead={(r, i) => <RankBadge rank={i + 1} size={22} />} />
+          <BarList rows={d.peak_hours} label={(r) => `${DAYS_LONG[r.weekday]} ${hourLabel(r.hour)}`} value={(r) => r.orders} fmt={(v) => startedCount(v)} lead={(r, i) => <RankBadge rank={i + 1} size={22} />} />
         </Card>
         <Card>
           <CardHead title="When orders get cancelled" />
@@ -551,11 +554,11 @@ function TrafficTab({ d }) {
       <KpiGrid>
         <Kpi icon={FiEye} label="Menu visits" num={d.visits} color="#5b5bf0" />
         <Kpi icon={FiUsers} label="Unique visitors" num={d.unique_visitors} color="#8b5cf6" />
-        <Kpi icon={FiPercent} label="Conversion" value={pct(d.conversion)} hint="orders ÷ visits" color="#14b8a6" />
+        <Kpi icon={FiPercent} label="Conversion" value={pct(d.conversion)} hint="orders started ÷ visits" color="#14b8a6" />
         <Kpi icon={FiLogOut} label="Left right away" value={pct(d.bounce_rate)} hint="bounce rate" color="#f59e0b" />
       </KpiGrid>
       <Card>
-        <CardHead title="From visit to order" note={'"Viewed an item" can exceed visits: one visit often opens several items'} />
+        <CardHead title="From visit to order started" note={'"Viewed an item" can exceed visits: one visit often opens several items'} />
         <Funnel>
           {d.funnel.map((r, i) => {
             const prev = i ? d.funnel[i - 1].count : null;
@@ -658,7 +661,8 @@ export default function Reports() {
       <Row $between $wrap style={{ alignItems: "flex-end" }}>
         <div>
           <H1 style={{ fontSize: 26, display: "flex", alignItems: "center", gap: 10 }}><FiBarChart2 style={{ color: "var(--accent)" }} aria-hidden="true" />Reports</H1>
-          <Muted>{rangeName(range)} · {range.from} → {range.to} · Beirut time · cancelled orders excluded from revenue</Muted>
+          <Muted>{rangeName(range)} · {range.from} → {range.to} · Beirut time · cancelled excluded from value</Muted>
+          <Muted $small>{STARTED} = {STARTED_HELP}</Muted>
         </div>
         <Row $gap="8px">
           <Button $variant="ghost" disabled={Boolean(busy)} onClick={() => download("xlsx")}><FiDownload aria-hidden="true" />{busy === "xlsx" ? "Preparing…" : "Excel"}</Button>

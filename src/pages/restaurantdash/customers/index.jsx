@@ -11,6 +11,7 @@ import {
   adminGet, useDebounced, moneyMap, dateOnly, dateTime, Kpi, KpiGrid, DataTable, ExportButtons, SidePanel, Section,
   Button, Card, H1, H2, Input, Muted, Notice, Pill, Row, Spinner, TabBtn, Tabs, money, Avatar,
 } from "../kit";
+import { STARTED, STARTED_AVERAGE, STARTED_HELP } from "../orderWording";
 
 const KIND = { order: "🧾", feedback: "⭐", message: "💬", loyalty: "🎟️", whatsapp: "📲" };
 const CAMPAIGN_SEGMENT = { new: "new", regulars: "regulars", lapsed_30: "lapsed_30", lapsed_60: "lapsed_60", lapsed_90: "lapsed_90", offers: "all", loyalty: "all", all: "all" };
@@ -46,14 +47,14 @@ function Profile({ phone, onClose, onCampaign }) {
         <Button $variant="ghost" onClick={() => window.open(`tel:${c.phone}`, "_self")}>Call</Button>
       </Row>
       <KpiGrid>
-        <Kpi icon={FiShoppingBag} color="#5b5bf0" label="Orders" value={s.orders} hint={c.cancelled ? `+ ${c.cancelled} cancelled` : null} />
-        <Kpi icon={FiDollarSign} color="#14b8a6" label="Spent" value={moneyMap(s.spent)} />
-        <Kpi icon={FiTrendingUp} color="#8b5cf6" label="Average order" value={moneyMap(s.aov, "aov")} />
+        <Kpi icon={FiShoppingBag} color="#5b5bf0" label={STARTED} value={s.orders} hint={c.cancelled ? `+ ${c.cancelled} cancelled` : null} />
+        <Kpi icon={FiDollarSign} color="#14b8a6" label="Value of orders started" value={moneyMap(s.spent)} />
+        <Kpi icon={FiTrendingUp} color="#8b5cf6" label={STARTED_AVERAGE} value={moneyMap(s.aov, "aov")} />
       </KpiGrid>
       <Card>
         <Row $between><Muted>Customer since</Muted><strong>{dateOnly(s.first_order || c.last_seen)}</strong></Row>
-        <Row $between><Muted>Last order</Muted><strong>{dateOnly(s.last_order)}</strong></Row>
-        {s.days_between_orders != null && <Row $between><Muted>Orders every</Muted><strong>~{s.days_between_orders} days</strong></Row>}
+        <Row $between><Muted>Last order started</Muted><strong>{dateOnly(s.last_order)}</strong></Row>
+        {s.days_between_orders != null && <Row $between><Muted>Starts an order every</Muted><strong>~{s.days_between_orders} days</strong></Row>}
         {s.usual_type && <Row $between><Muted>Usually</Muted><strong>{TYPE_LABEL[s.usual_type] || s.usual_type}</strong></Row>}
       </Card>
       {s.favourite_items.length > 0 && (
@@ -114,8 +115,8 @@ export default function Customers({ onCampaign }) {
 
   const columns = [
     { key: "name", label: "Customer", sort: "name", render: (p) => <Row $gap="10px"><Avatar name={p.name || p.phone} /><div style={{ minWidth: 0 }}><strong>{p.name || "—"}</strong><Muted $small dir="ltr">{p.phone}</Muted></div></Row> },
-    { key: "orders", label: "Orders", sort: "orders", align: "end", render: (p) => p.orders },
-    { key: "spent", label: "Spent", sort: "spent", align: "end", render: (p) => <strong>{moneyMap(p.spent)}</strong> },
+    { key: "orders", label: STARTED, sort: "orders", align: "end", render: (p) => p.orders },
+    { key: "spent", label: "Value started", sort: "spent", align: "end", render: (p) => <strong>{moneyMap(p.spent)}</strong> },
     { key: "last", label: "Last seen", sort: "last_seen", render: (p) => dateOnly(p.last_seen) },
     { key: "first", label: "Since", sort: "first_order", render: (p) => dateOnly(p.first_order) },
     {
@@ -137,13 +138,14 @@ export default function Customers({ onCampaign }) {
       <Row $between $wrap>
         <div>
           <H1>Customers</H1>
-          <Muted>Everyone who ordered, signed up, joined the card, left feedback or wrote to you, one row per phone.</Muted>
+          <Muted>Everyone who started an order, signed up, joined the card, left feedback or wrote to you, one row per phone.</Muted>
+          <Muted $small>{STARTED} = {STARTED_HELP}</Muted>
         </div>
         <ExportButtons path="/customers/hub/export" params={exportParams} name="customers" />
       </Row>
       <KpiGrid>
         <Kpi icon={FiUsers} color="#5b5bf0" label="Customers" value={t ? t.customers.toLocaleString() : "…"} />
-        <Kpi icon={FiShoppingBag} color="#14b8a6" label="Ordered" value={t ? t.with_orders.toLocaleString() : "…"} />
+        <Kpi icon={FiShoppingBag} color="#14b8a6" label="Started an order" value={t ? t.with_orders.toLocaleString() : "…"} />
         <Kpi icon={FiUserCheck} color="#8b5cf6" label="Accounts" value={t ? t.registered.toLocaleString() : "…"} />
         <Kpi icon={FiGift} color="#ec4899" label="On the card" value={t ? t.loyalty.toLocaleString() : "…"} />
       </KpiGrid>
