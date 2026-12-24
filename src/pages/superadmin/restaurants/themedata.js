@@ -57,6 +57,7 @@ export const colorGroups = {
     title: "Bottom Bar",
     colors: [
       { key: "bottomTabBarBackgroundColor", label: "Bottom Tab Bar Background" },
+      { key: "bottomTabBarTextColor", label: "Bottom Tab Bar Text (empty = text colour)" },
     ],
   },
   theme34Extra: {
@@ -65,6 +66,7 @@ export const colorGroups = {
       { key: "borderColor", label: "Border Color" },
       { key: "homepageBackgroundColor", label: "Homepage Background" },
       { key: "navigationBarBackgroundColor", label: "Navigation Bar Background" },
+      { key: "navigationBarTextColor", label: "Navigation Bar Links (empty = text colour)" },
       { key: "slidingButtonBackgroundColor", label: "Sliding Button Background" },
       { key: "slidingButtonTextColor", label: "Sliding Button Text" },
       { key: "hplocationBackgroundColor", label: "Location Section Background" },

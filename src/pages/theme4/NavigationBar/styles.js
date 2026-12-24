@@ -119,7 +119,7 @@ export const NavLink = styled.button`
   padding: 10px 20px;
   background: transparent;
   border: none;
-  color: ${(props) => props.theme?.textColor || "#333333"};
+  color: ${(props) => props.theme?.navigationBarTextColor || props.theme?.textColor || "#333333"};
   font-size: 15px;
   font-weight: 500;
   cursor: ${props => props.disabled ? "not-allowed" : "pointer"};

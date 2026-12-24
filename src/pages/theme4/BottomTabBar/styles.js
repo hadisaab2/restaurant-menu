@@ -43,7 +43,7 @@ export const TabItem = styled.button`
   color: ${(props) => 
     props.$active 
       ? (props.theme?.mainColor || "#007bff")
-      : (props.theme?.textColor || "#666666")
+      : (props.theme?.bottomTabBarTextColor || props.theme?.textColor || "#666666")
   };
   outline: none;
   -webkit-tap-highlight-color: transparent;
@@ -151,7 +151,7 @@ export const Language = styled.div`
   color: ${(props) => 
     props.$activeLanguage === props.$language
       ? (props.theme?.popupbuttonText || "#ffffff")
-      : (props.theme?.textColor || "#666666")
+      : (props.theme?.bottomTabBarTextColor || props.theme?.textColor || "#666666")
   };
   text-align: center;
   display: flex;
