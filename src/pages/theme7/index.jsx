@@ -25,6 +25,7 @@ import { FaInstagram, FaFacebook, FaTiktok } from "react-icons/fa";
 import * as S from "./styles";
 import { useProductComingSoon, isCategoryComingSoon, comingSoonText } from "../../utilities/comingSoon";
 import { ComingSoonBadge, ComingSoonEmptyState } from "../../components/ComingSoon";
+import { safeHtml } from "../../utilities/safeHtml";
 
 const STORAGE_URL = "https://storage.googleapis.com/menugic-images/";
 
@@ -964,7 +965,7 @@ function ProductDetail({ product, restaurant, restaurantName, activeLanguage, is
           )}
           <S.PdBody>
             <S.PdName $rtl={isRtl}>{name}</S.PdName>
-            {description && <S.PdDesc dangerouslySetInnerHTML={{ __html: description }} />}
+            {description && <S.PdDesc dangerouslySetInnerHTML={safeHtml(description)} />}
             <S.PdPriceRow>
               <S.PdPrice>{convertPrice(discountedBase, currencySymbol)}</S.PdPrice>
               {discountPercent > 0 && <S.PdOldPrice>{convertPrice(basePrice, currencySymbol)}</S.PdOldPrice>}

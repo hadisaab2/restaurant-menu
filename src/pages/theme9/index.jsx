@@ -110,7 +110,7 @@ export default function Theme9() {
       {/* Announcement */}
       {showAnnounce && slogan.en && (
         <S.AnnounceBar>
-          <span dangerouslySetInnerHTML={{ __html: loc(slogan.en, slogan.ar) }} />
+          <span>{loc(slogan.en, slogan.ar)}</span>
           <S.AnnounceClose onClick={() => setShowAnnounce(false)} aria-label="Dismiss">{CLOSE_SVG}</S.AnnounceClose>
         </S.AnnounceBar>
       )}

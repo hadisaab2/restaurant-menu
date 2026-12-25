@@ -54,17 +54,31 @@ const cleanValue = (type, v) => {
   return typeof v === "string" ? v.slice(0, MAX_TEXT) : undefined;
 };
 
-/** Keep only allowed keys with the right value types. Returns null when nothing is left. */
-export function sanitizeOverrides(raw) {
+// A shared ?preview= link is attacker-controllable, so it may not switch the
+// template or set the slogan (SEC-004, SEC-042). The origin-checked Studio may.
+export const LINK_MODE_BLOCKED_FIELDS = ["template_id", "en_slogan", "ar_slogan"];
+
+// Theme values end up inside CSS. Allow only what real themes hold: hex
+// colours, rgb()/rgba()/hsl()/hsla() with plain numbers, single words
+// ("white", "transparent", "classic") or "". Anything with ; { } : < > or
+// quotes is dropped, so a value can never close a CSS rule.
+export const SAFE_THEME_VALUE = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?)\(\s*[0-9.,%\s/]+\)|[a-z][a-z-]{0,30}|)$/i;
+
+/**
+ * Keep only allowed keys with the right value types. Returns null when nothing is left.
+ * mode "link" (a shared ?preview= code) also drops LINK_MODE_BLOCKED_FIELDS.
+ */
+export function sanitizeOverrides(raw, { mode = "studio" } = {}) {
   if (!raw || typeof raw !== "object") return null;
   const out = {};
   Object.entries(PREVIEW_TOP_FIELDS).forEach(([k, type]) => {
+    if (mode === "link" && LINK_MODE_BLOCKED_FIELDS.includes(k)) return;
     if (k in raw) { const v = cleanValue(type, raw[k]); if (v !== undefined) out[k] = v; }
   });
   if (raw.theme && typeof raw.theme === "object") {
     const theme = {};
     Object.entries(raw.theme).forEach(([k, v]) => {
-      if (/^[A-Za-z][A-Za-z0-9_]{0,60}$/.test(k) && typeof v === "string" && v.length <= 60) theme[k] = v;
+      if (/^[A-Za-z][A-Za-z0-9_]{0,60}$/.test(k) && typeof v === "string" && v.length <= 60 && SAFE_THEME_VALUE.test(v.trim())) theme[k] = v.trim();
     });
     if (Object.keys(theme).length) out.theme = theme;
   }
@@ -90,7 +104,7 @@ export function decodeOverrides(code) {
     const b64 = String(code).replace(/-/g, "+").replace(/_/g, "/");
     const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
     const json = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
-    return sanitizeOverrides(JSON.parse(json));
+    return sanitizeOverrides(JSON.parse(json), { mode: "link" });
   } catch {
     return null;
   }

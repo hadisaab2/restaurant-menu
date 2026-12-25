@@ -2,6 +2,7 @@ import React from "react";
 import { Box, Typography, TextField, Chip, Paper } from "@mui/material";
 import { fadeThemeColor } from "./muiAlphaSafe";
 import { motion } from "framer-motion";
+import { safeHtml } from "../utilities/safeHtml";
 
 /**
  * Hero card: title, price, description, optional tags.
@@ -124,7 +125,7 @@ export default function PremiumMobileProductDetail({
               "& p": { margin: 0, marginBottom: "0.5em" },
               "& p:last-child": { marginBottom: 0 },
             }}
-            dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+            dangerouslySetInnerHTML={safeHtml(descriptionHtml)}
           />
         ) : null}
         {outOfStockNotice}

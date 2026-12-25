@@ -24,6 +24,7 @@ import { convertPrice } from '../../../utilities/convertPrice';
 import { getImageUrl } from '../../../utilities/imageUrl';
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
 import { isProductComingSoon, comingSoonText } from "../../../utilities/comingSoon";
+import { safeHtml } from "../../../utilities/safeHtml";
 
 export default function ProductParam({ productId, setSearchParams, searchParams }) {
     const { restaurantName: paramRestaurantName } = useParams();
@@ -634,7 +635,7 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                                     )}
                                 </TitlePriceRow>
                                 <ItemDescription activeLanguage={restaurant.activeLanguage}
-                                    dangerouslySetInnerHTML={{ __html: description }}
+                                    dangerouslySetInnerHTML={safeHtml(description)}
                                 />
                                 {isOutOfStock && !isComingSoon && (
                                     <OutOfStockNotice>

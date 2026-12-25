@@ -5,6 +5,7 @@ import {
 } from "@mui/material";
 import axios from "axios";
 import { getCookie } from "../../../utilities/manageCookies";
+import { safeHtml } from "../../../utilities/safeHtml";
 
 const API = process.env.REACT_APP_BASE_URL;
 const headers = () => ({ Authorization: `Bearer ${getCookie("accessToken")}` });
@@ -277,7 +278,7 @@ export default function Messages({ basePath = "/superadmin/prospects", canDelete
               <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "#999", marginBottom: 8 }}>
                 Preview with sample data
               </div>
-              <div dangerouslySetInnerHTML={{ __html: getPreview(form.body) }} />
+              <div dangerouslySetInnerHTML={safeHtml(getPreview(form.body))} />
             </div>
           )}
         </DialogContent>
@@ -341,7 +342,7 @@ function TemplateCard({ tmpl, onEdit, onDelete, onSetDefault, canDelete = true, 
 
       {/* Body */}
       <div style={{ fontSize: 12, lineHeight: 1.6, color: "#555", whiteSpace: "pre-wrap" }}
-        dangerouslySetInnerHTML={{ __html: highlight(expanded ? body : truncated) }} />
+        dangerouslySetInnerHTML={safeHtml(highlight(expanded ? body : truncated))} />
 
       {body.length > 120 && (
         <button onClick={() => setExpanded(!expanded)}

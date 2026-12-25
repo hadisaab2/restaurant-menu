@@ -71,6 +71,7 @@ import { getImageUrl } from "../../../../utilities/imageUrl";
 import { toast } from "react-toastify";
 import { getCurrencySymbol } from "../../../../utilities/getCurrencySymbol";
 import { isProductComingSoon, comingSoonText } from "../../../../utilities/comingSoon";
+import { safeHtml } from "../../../../utilities/safeHtml";
 
 const _ = require('lodash');
 
@@ -799,7 +800,7 @@ export default function ProductDetails({
               {(!_.isEmpty(description)) && (
 
                 <ItemDescription activeLanguage={restaurant.activeLanguage}
-                  dangerouslySetInnerHTML={{ __html: description }}
+                  dangerouslySetInnerHTML={safeHtml(description)}
                 />
               )}
               {(isComingSoon ? !features?.cart : isOutOfStock) && (

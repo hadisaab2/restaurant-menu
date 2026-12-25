@@ -25,6 +25,7 @@ import ProductForm from "../pages/theme2/ProductParam/Form";
 import ProductOptionsPicker from "../product-options/ProductOptionsPicker";
 import { hasAnyOptions } from "../product-options/schema";
 import { convertPrice } from "../utilities/convertPrice";
+import { safeHtml } from "../utilities/safeHtml";
 
 /**
  * Theme 2–style product meta, v2 options, legacy Form.io, instruction, and cart footer.
@@ -84,7 +85,7 @@ export default function ClassicProductDetailBody({
             )}
             <ItemDescription
               activeLanguage={lang}
-              dangerouslySetInnerHTML={{ __html: descriptionHtml || "" }}
+              dangerouslySetInnerHTML={safeHtml(descriptionHtml || "")}
             />
             {isOutOfStock && (
               <OutOfStockNotice>

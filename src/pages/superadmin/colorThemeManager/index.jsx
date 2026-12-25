@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import styled from "styled-components";
+import { getCookie } from "../../../utilities/manageCookies";
 
 const BASE = process.env.REACT_APP_BASE_URL;
+const authHeaders = () => ({ headers: { Authorization: `Bearer ${getCookie("accessToken")}` } });
 
 const COLOR_GROUPS = [
   { label: "General", keys: ["mainColor", "backgroundColor", "textColor"] },
@@ -44,7 +46,7 @@ export default function ColorThemeManager() {
   useEffect(() => { fetchPresets(); }, []);
 
   const fetchPresets = async () => {
-    const res = await axios.get(`${BASE}/superadmin/color-presets`);
+    const res = await axios.get(`${BASE}/superadmin/color-presets`, authHeaders());
     setPresets(res.data);
     const names = Object.keys(res.data);
     if (names.length && !selectedName) setSelectedName(names[0]);
@@ -52,7 +54,7 @@ export default function ColorThemeManager() {
 
   const save = async () => {
     setSaving(true);
-    await axios.put(`${BASE}/superadmin/color-presets`, presets);
+    await axios.put(`${BASE}/superadmin/color-presets`, presets, authHeaders());
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
@@ -89,7 +91,7 @@ export default function ColorThemeManager() {
     delete copy[name];
     setPresets(copy);
     if (selectedName === name) setSelectedName(Object.keys(copy)[0] || null);
-    await axios.put(`${BASE}/superadmin/color-presets`, copy);
+    await axios.put(`${BASE}/superadmin/color-presets`, copy, authHeaders());
   };
 
   const colors = selectedName ? presets[selectedName] || {} : {};

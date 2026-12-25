@@ -32,6 +32,7 @@ import 'swiper/css/effect-cards';
 import 'swiper/css/pagination';
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
 import { isProductComingSoon, comingSoonText } from "../../../utilities/comingSoon";
+import { safeHtml } from "../../../utilities/safeHtml";
 
 export default function ProductParam({ productId, setSearchParams, searchParams }) {
     const { restaurantName: paramRestaurantName } = useParams();
@@ -607,7 +608,7 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                                     </PriceContainer>
                                 )}
                                 <ItemDescription activeLanguage={restaurant.activeLanguage}
-                                    dangerouslySetInnerHTML={{ __html: description }}
+                                    dangerouslySetInnerHTML={safeHtml(description)}
                                 />
                                 {isOutOfStock && !isComingSoon && (
                                     <OutOfStockNotice>

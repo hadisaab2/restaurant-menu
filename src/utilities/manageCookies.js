@@ -21,8 +21,16 @@ export const setCookie = (key, value) => {
   const oneYearFromNow = new Date();
   oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1);
 
-  Cookies.set(key, value, { expires: oneYearFromNow });
+  Cookies.set(key, value, { expires: oneYearFromNow, ...cookieSecurity() });
 };
+
+// The login cookie never travels over plain HTTP and is not sent on
+// cross-site sub-requests (SEC-022). Lax keeps links from WhatsApp/email
+// working; http://localhost development keeps working without Secure.
+export const cookieSecurity = () => ({
+  secure: typeof window !== "undefined" && window.location.protocol === "https:",
+  sameSite: "Lax",
+});
 
 export const getCookie = (key) =>
   ownerSession && SESSION_KEYS.includes(key) ? ownerSession[key] : Cookies.get(key);

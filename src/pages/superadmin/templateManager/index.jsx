@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { getCookie } from "../../../utilities/manageCookies";
 
 const BASE = process.env.REACT_APP_BASE_URL;
+const authHeaders = () => ({ headers: { Authorization: `Bearer ${getCookie("accessToken")}` } });
 
 const Wrap = styled.div`display:flex;gap:20px;@media(max-width:768px){flex-direction:column;}`;
 const Sidebar = styled.div`width:220px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;@media(max-width:768px){width:100%;flex-direction:row;overflow-x:auto;}`;
@@ -39,7 +40,7 @@ export default function TemplateManager() {
   useEffect(() => { fetchList(); }, []);
 
   const fetchList = async () => {
-    const res = await axios.get(`${BASE}/superadmin/templates`);
+    const res = await axios.get(`${BASE}/superadmin/templates`, authHeaders());
     setTemplates(res.data);
     if (res.data.length && !selected) { selectTemplate(res.data[0].file); }
   };
@@ -47,7 +48,7 @@ export default function TemplateManager() {
   const selectTemplate = async (name) => {
     setSelected(name);
     setSaved(false);
-    const res = await axios.get(`${BASE}/superadmin/templates/${name}`);
+    const res = await axios.get(`${BASE}/superadmin/templates/${encodeURIComponent(name)}`, authHeaders());
     setData(res.data);
     setExpandedCats({});
   };
@@ -55,7 +56,7 @@ export default function TemplateManager() {
   const save = async () => {
     if (!data || !selected) return;
     setSaving(true);
-    await axios.put(`${BASE}/superadmin/templates/${selected}`, data);
+    await axios.put(`${BASE}/superadmin/templates/${encodeURIComponent(selected)}`, data, authHeaders());
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
