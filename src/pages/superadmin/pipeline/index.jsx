@@ -1,3 +1,5 @@
+import { safeHref } from "../../../utilities/safeHref";
+import { showDemoLogins } from "../../../utilities/demoLogin";
 import React, { useState, useEffect } from "react";
 import {
   Select, MenuItem, FormControl, InputLabel, Typography, Alert, CircularProgress,
@@ -267,12 +269,13 @@ function PipelineInner({ canDiscover = true, onSendToProspects }) {
           );
           return resp.data.data;
         })();
-        results.push({ status: "success", business_name: r.business_name, demo_url: res?.demo_url });
+        results.push({ status: "success", business_name: r.business_name, demo_url: res?.demo_url, login: res?.login });
       } catch (err) {
         results.push({ status: "error", business_name: r.business_name, message: err.response?.data?.message || err.message });
       }
     }
     refetchCandidates();
+    showDemoLogins(results.map((x) => x.login));
     return { summary: { success: results.filter(r => r.status === "success").length, errors: results.filter(r => r.status !== "success").length }, results };
   };
 
@@ -1139,7 +1142,7 @@ function PipelineInner({ canDiscover = true, onSendToProspects }) {
                       <Badge $bg="#f1f5f9" $color="#475569" style={{ fontSize: 9, minWidth: 80, textAlign: "center" }}>{l.link_type}</Badge>
                       <div style={{ fontSize: 11 }}>
                         {l.link_label && <span style={{ color: "#475569", fontWeight: 600, marginRight: 4 }}>{l.link_label}:</span>}
-                        <a href={l.link_url} target="_blank" rel="noopener noreferrer" style={{ color: "#3b82f6", wordBreak: "break-all" }}>{l.link_url}</a>
+                        <a href={safeHref(l.link_url)} target="_blank" rel="noopener noreferrer" style={{ color: "#3b82f6", wordBreak: "break-all" }}>{l.link_url}</a>
                       </div>
                     </div>
                   ))}

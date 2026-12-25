@@ -1,3 +1,4 @@
+import { safeHref } from "../../utilities/safeHref";
 import React, { useState } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -141,7 +142,7 @@ export default function ReviewDialog({ open, rows, setRows, onClose, onBuild, ti
                             return (
                               <li key={li} style={{ marginBottom: 2 }}>
                                 {label && <span style={{ fontWeight: 600, color: "#475569" }}>{label}: </span>}
-                                <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: "#3b82f6", wordBreak: "break-all" }}>{url.length > 35 ? url.substring(0, 35) + "..." : url}</a>
+                                <a href={safeHref(url)} target="_blank" rel="noopener noreferrer" style={{ color: "#3b82f6", wordBreak: "break-all" }}>{url.length > 35 ? url.substring(0, 35) + "..." : url}</a>
                               </li>
                             );
                           })}

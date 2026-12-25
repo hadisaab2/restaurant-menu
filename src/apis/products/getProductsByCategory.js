@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getCookie } from "../../utilities/manageCookies";
 import { GET_PRODUCTS_URL } from "../URLs";
 // import { useQuery } from "@tanstack/react-query";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -48,7 +49,9 @@ const getProducts = async (categoryId, page = 0, menuMode) => {
       logCategoryOnce(categoryId);
     }
     const url = GET_PRODUCTS_URL(categoryId, page, menuMode);
-    const response = await axios.get(url);
+    // The owner's own dashboard also lists hidden products; the server decides from the login.
+    const token = getCookie("accessToken");
+    const response = await axios.get(url, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
     return response.data;
   } catch (error) {
     throw error;

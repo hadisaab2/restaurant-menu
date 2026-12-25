@@ -914,13 +914,16 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
   };
 
 
+  // Sales users can't change the owner login (the server drops it, T-028), so they don't see it.
   const mainFields = [
     { label: "UserName", name: "username", required: true },
-    { label: "Password", name: "password", required: !isEditMode },
+    { label: "Password (10+ characters)", name: "password", required: !isEditMode },
     { label: "Phone", name: "phone_number", required: true },
     { label: "Email", name: "email", required: true },
     { label: "Restaurant name", name: "name", required: true }
-  ];
+  ].filter((f) => !(isSalesMode && isEditMode && (f.name === "username" || f.name === "password")));
+  // Plan, billing and feature switches are Menugic's (superadmin) settings.
+  const settingsTabs = isSalesMode ? SETTINGS_TABS.filter((t) => t.id !== "features" && t.id !== "payment") : SETTINGS_TABS;
 
 
   return (
@@ -1201,7 +1204,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                   />
                   
                   <TextField
-                    label="New Password"
+                    label="New Password (10+ characters)"
                     type="password"
                     value={duplicateFormData.password}
                     onChange={(e) => setDuplicateFormData({ ...duplicateFormData, password: e.target.value })}
@@ -1362,7 +1365,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                   fullWidth
                 />
                 <TextField
-                  label="New Password *"
+                  label="New Password * (10+ characters)"
                   type="password"
                   value={duplicateFormData.password}
                   onChange={(e) => setDuplicateFormData({ ...duplicateFormData, password: e.target.value })}
@@ -1560,7 +1563,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 scrollButtons="auto"
                 sx={{ minHeight: 40, "& .MuiTabs-indicator": { backgroundColor: "#5eabb1" }, "& .Mui-selected": { color: "#3d8f95 !important" } }}
               >
-                {SETTINGS_TABS.map((t) => (
+                {settingsTabs.map((t) => (
                   <Tab key={t.id} value={t.id} label={t.label} sx={{ textTransform: "none", fontWeight: 600, minHeight: 40 }} />
                 ))}
               </Tabs>
@@ -2907,7 +2910,8 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
   const [businessType, setBusinessType] = useState("");
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("demo123");
+  // Empty = the server picks a random password, shown once below (T-022).
+  const [password, setPassword] = useState("");
   const [templateId, setTemplateId] = useState(3);
   const [colorPreset, setColorPreset] = useState("Clean Teal");
   const [currency, setCurrency] = useState("dollar");
@@ -2931,7 +2935,7 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
 
   const handleCreate = () => {
     if (mode === "import") {
-      if (!name || !username || !password || !activePreview) return;
+      if (!name || !username || !activePreview) return;
       const commonConfig = { restaurantName: name, username, password, templateId, colorPreset, currency, languages, defaultLanguage: "en" };
       if (importSource === "thrubits") {
         if (!thrubitsSlug) return;
@@ -2941,12 +2945,12 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
         importOmega({ omegaSlug, ...commonConfig });
       }
     } else {
-      if (!businessType || !name || !username || !password) return;
+      if (!businessType || !name || !username) return;
       const payload = new FormData();
       payload.append("businessType", businessType);
       payload.append("restaurantName", name);
       payload.append("username", username);
-      payload.append("password", password);
+      if (password) payload.append("password", password);
       payload.append("templateId", templateId);
       payload.append("colorPreset", colorPreset);
       payload.append("currency", currency);
@@ -2984,8 +2988,8 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
   };
 
   const isCreateDisabled = mode === "import"
-    ? !activePreview || !name || !username || !password
-    : !businessType || !name || !username || !password;
+    ? !activePreview || !name || !username
+    : !businessType || !name || !username;
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
@@ -3008,6 +3012,12 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
             <Typography variant="body2" sx={{ mb: 0.5 }}>
               Username: <strong>{result.restaurant.username}</strong>
             </Typography>
+            {result.login?.password && (
+              <Alert severity="warning" sx={{ textAlign: "left", my: 1.5 }}>
+                Password (shown once, copy it now): <strong style={{ userSelect: "all", fontFamily: "monospace" }}>{result.login.password}</strong>
+                <br />The owner chooses their own password at first sign-in.
+              </Alert>
+            )}
             <Typography variant="body2" sx={{ mb: 2 }}>
               URL: <a href={`/${result.restaurant.username}`} target="_blank" rel="noopener noreferrer">/{result.restaurant.username}</a>
             </Typography>
@@ -3190,7 +3200,7 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
               <TextField size="small" label="Username" value={username} onChange={(e) => setUsername(e.target.value)} fullWidth required />
             </Box>
             <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
-              <TextField size="small" label="Password" value={password} onChange={(e) => setPassword(e.target.value)} sx={{ maxWidth: 200 }} />
+              <TextField size="small" label="Password (optional)" placeholder="random if empty" helperText="10+ characters, or leave empty" value={password} onChange={(e) => setPassword(e.target.value)} sx={{ maxWidth: 220 }} />
               {mode === "template" && (
                 <>
                   <Button variant="outlined" component="label" size="small" sx={{ minWidth: 120, height: 40, textTransform: "none" }}>
