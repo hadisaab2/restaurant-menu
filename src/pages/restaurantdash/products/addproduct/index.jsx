@@ -192,7 +192,7 @@ export default function AddProduct({
         const options = {
           maxSizeMB: 0.3, // Maximum file size (MB)
           maxWidthOrHeight: 1920, // Compressed file's maximum width or height
-          useWebWorker: true, // Use multi-threading for better performance
+          useWebWorker: false, // the library's worker loads its code from cdn.jsdelivr.net (blocked by the CSP)
         };
 
         const compressedFile = await imageCompression(file, options);
