@@ -20,6 +20,7 @@ import { useGetRestaurantLogoQuery } from "../../../../apis/restaurants/getResta
 import { getCookie } from "../../../../utilities/manageCookies";
 import { LoadingButton } from "@mui/lab";
 import { IoCloudUploadOutline } from "react-icons/io5";
+import { isImageTooLarge, IMAGE_TOO_LARGE_MESSAGE, compressForUpload } from "../../../../utilities/imageUpload";
 
 const LOGO_IMAGE_BASE =
   "https://storage.googleapis.com/menugic-images/";
@@ -66,21 +67,18 @@ export default function Logo({ setSection }) {
     }
   }, [isLoading, response?.data]);
 
-  const handleFileChange = ({ target }) => {
-    if (target.files[0]) {
-      const uploadedFile = target.files[0];
-      const fileSizeInMB = uploadedFile.size / (1024 * 1024);
-      if (fileSizeInMB > 2) {
-        setFileErrMsg("Image must be 2MB or smaller.");
-        target.value = null;
-        return;
-      }
-      setFileErrMsg(null);
-      setFile(target.files[0]);
-      const url = URL.createObjectURL(target.files[0]);
-      setImageUrl(url);
-    }
+  const handleFileChange = async ({ target }) => {
+    const uploadedFile = target.files[0];
     target.value = null;
+    if (!uploadedFile) return;
+    if (isImageTooLarge(uploadedFile)) {
+      setFileErrMsg(IMAGE_TOO_LARGE_MESSAGE);
+      return;
+    }
+    setFileErrMsg(null);
+    setImageUrl(URL.createObjectURL(uploadedFile));
+    // Compressed in the browser before it is sent; SVG and GIF logos go as they are.
+    setFile(await compressForUpload(uploadedFile, { maxSizeMB: 1, maxWidthOrHeight: 1024 }));
   };
 
   const hasPreview = Boolean(imageUrl);
@@ -100,7 +98,7 @@ export default function Logo({ setSection }) {
           <PreviewImage src={imageUrl} alt="Restaurant logo preview" />
         ) : (
           <PreviewPlaceholder>
-            No logo yet. Choose a PNG, JPG, or SVG up to 2&nbsp;MB.
+            No logo yet. Choose a PNG, JPG, or SVG up to 20&nbsp;MB.
           </PreviewPlaceholder>
         )}
       </PreviewPanel>

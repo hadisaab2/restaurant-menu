@@ -52,6 +52,7 @@ import { v4 as uuidv4 } from "uuid";
 import ProductRichTextEditor from "./ProductRichTextEditor";
 import { FaPlus } from "react-icons/fa6";
 import imageCompression from "browser-image-compression";
+import { isImageTooLarge, IMAGE_TOO_LARGE_MESSAGE } from "../../../../utilities/imageUpload";
 
 import ProductOptionsEditor, {
   optionsFromFormJsonString,
@@ -178,9 +179,14 @@ export default function AddProduct({
       return;
     }
 
+    // Up to 20 MB may be picked; every image is compressed below before upload.
+    if (files.some(isImageTooLarge)) {
+      setFileErrMsg(IMAGE_TOO_LARGE_MESSAGE);
+      return;
+    }
+
     let hasError = false;
     for (const file of files) {
-      const fileSizeInMB = file.size / (1024 * 1024); // Convert bytes to MB
 
       try {
         const options = {

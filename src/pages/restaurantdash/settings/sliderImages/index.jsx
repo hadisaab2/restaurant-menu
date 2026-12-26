@@ -29,6 +29,7 @@ import { getCookie } from "../../../../utilities/manageCookies";
 import { LoadingButton } from "@mui/lab";
 import { TextField } from "@mui/material";
 import { toast } from "react-toastify";
+import { isImageTooLarge, IMAGE_TOO_LARGE_MESSAGE } from "../../../../utilities/imageUpload";
 
 export default function SliderImages() {
   const [sliderImages, setSliderImages] = useState([]);
@@ -104,9 +105,10 @@ export default function SliderImages() {
   const handleFileChange = ({ target }) => {
     if (target.files[0]) {
       const uploadedFile = target.files[0];
-      const fileSizeInMB = uploadedFile.size / (1024 * 1024);
-      if (fileSizeInMB > 4) {
-        setFileErrMsg("Image is greater than 4MB");
+      // Up to 20 MB; the API compresses slider and cover images before storing them.
+      if (isImageTooLarge(uploadedFile)) {
+        setFileErrMsg(IMAGE_TOO_LARGE_MESSAGE);
+        target.value = null;
         return;
       } else {
         setFileErrMsg("Please upload image");

@@ -56,6 +56,7 @@ import ProductOptionsEditor, {
 import { emptyOptions, serializeOptions } from "../../../product-options/schema";
 
 import { getImageUrl } from "../../../utilities/imageUrl";
+import { isImageTooLarge, IMAGE_TOO_LARGE_MESSAGE, compressForUpload } from "../../../utilities/imageUpload";
 
 export default function Categories({ setProducts }) {
   const [showAddComponent, setShowAddComponent] = useState(false);
@@ -221,21 +222,18 @@ export default function Categories({ setProducts }) {
     setFile(null);
     setValue("image", null);
   };
-  const handleFileChange = ({ target }) => {
-    if (target.files[0]) {
-      const uploadedFile = target.files[0];
-      const fileSizeInMB = uploadedFile.size / (1024 * 1024);
-      if (fileSizeInMB > 4) {
-        setFileErrMsg("Image is greater than 4MB");
-        return;
-      } else {
-        setFileErrMsg("Please upload image");
-      }
-      setFile(target.files[0]);
-      const url = URL.createObjectURL(target.files[0]);
-      setImageUrl(url);
-    }
+  const handleFileChange = async ({ target }) => {
+    const uploadedFile = target.files[0];
     target.value = null;
+    if (!uploadedFile) return;
+    if (isImageTooLarge(uploadedFile)) {
+      setFileErrMsg(IMAGE_TOO_LARGE_MESSAGE);
+      return;
+    }
+    setFileErrMsg("Please upload image");
+    setImageUrl(URL.createObjectURL(uploadedFile));
+    // Compressed in the browser before it is sent (up to 20 MB may be picked).
+    setFile(await compressForUpload(uploadedFile, { maxSizeMB: 1, maxWidthOrHeight: 1920 }));
   };
 
   return (
