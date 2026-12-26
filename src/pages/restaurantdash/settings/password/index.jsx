@@ -112,6 +112,8 @@ export default function ChangePassword() {
               sx={{
                 textTransform: "none",
                 fontWeight: 600,
+                fontSize: "14px",
+                letterSpacing: 0, // Arabic letters must stay joined
                 borderRadius: "10px",
                 px: 2.5,
                 boxShadow: "0 4px 14px rgba(94, 171, 177, 0.35)",

@@ -27,7 +27,9 @@ export const compressForUpload = async (file, { maxSizeMB = 1, maxWidthOrHeight 
   if (!file || KEEP_AS_IS.test(file.type || "")) return file;
   if (file.size <= maxSizeMB * 1024 * 1024) return file;
   try {
-    const out = await imageCompression(file, { maxSizeMB, maxWidthOrHeight, useWebWorker: true });
+    // No web worker: the library's worker loads its code from cdn.jsdelivr.net,
+    // which the Content-Security-Policy does not allow.
+    const out = await imageCompression(file, { maxSizeMB, maxWidthOrHeight, useWebWorker: false });
     return new File([out], file.name, { type: out.type || file.type });
   } catch (e) {
     return file;

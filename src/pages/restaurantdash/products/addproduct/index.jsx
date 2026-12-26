@@ -180,7 +180,7 @@ export default function AddProduct({
     }
 
     // Up to 20 MB may be picked; every image is compressed below before upload.
-    if (files.some(isImageTooLarge)) {
+    if (Array.from(files).some(isImageTooLarge)) {
       setFileErrMsg(IMAGE_TOO_LARGE_MESSAGE);
       return;
     }

@@ -228,6 +228,7 @@ export default function Categories({ setProducts }) {
     if (!uploadedFile) return;
     if (isImageTooLarge(uploadedFile)) {
       setFileErrMsg(IMAGE_TOO_LARGE_MESSAGE);
+      toast.error(IMAGE_TOO_LARGE_MESSAGE);
       return;
     }
     setFileErrMsg("Please upload image");
