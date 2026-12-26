@@ -14,8 +14,9 @@ describe("T-040 safeHref", () => {
 });
 
 describe("T-022 demo logins and sign-in messages", () => {
-  test("demo logins are listed once per built demo", () => {
-    expect(demoLoginLines([{ username: "a", password: "p1" }, null, { login: { username: "b", password: "p2" } }, {}])).toEqual(["a  /  p1", "b  /  p2"]);
+  test("demo logins are listed once per built demo, with the password the superadmin typed", () => {
+    expect(demoLoginLines([{ username: "a" }, null, { login: { username: "b" } }, {}], "typed-pw")).toEqual(["a  /  typed-pw", "b  /  typed-pw"]);
+    expect(demoLoginLines([{ username: "a" }])).toEqual(["a"]);
   });
   test("sign-in errors: rate limit and generic", () => {
     expect(signInErrorText({ response: { status: 429 } })).toMatch(/Too many attempts/);

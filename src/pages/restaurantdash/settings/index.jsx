@@ -7,6 +7,7 @@ import Logo from "./logo";
 import QrCode from "./qrcode";
 import SliderImages from "./sliderImages";
 import DeliveryAreas from "./deliveryAreas";
+import ChangePassword from "./password";
 
 export default function Settings({ setSection,userInformation }) {
   const [activetab, setActivetab] = useState("Branches");
@@ -62,6 +63,13 @@ export default function Settings({ setSection,userInformation }) {
         >
           Slider Images
         </Tab>
+        <Tab
+          tab={"Password"}
+          activetab={activetab}
+          onClick={() => setActivetab("Password")}
+        >
+          Password / كلمة المرور
+        </Tab>
 
 
       </TabContainer>
@@ -72,6 +80,7 @@ export default function Settings({ setSection,userInformation }) {
       {activetab == "Logo" && <Logo setSection={setSection} />}
       {activetab == "QrCode" && <QrCode userInformation={userInformation} setSection={setSection} />}
       {activetab == "SliderImages" && <SliderImages />}
+      {activetab == "Password" && <ChangePassword />}
     </Container>
   );
 }

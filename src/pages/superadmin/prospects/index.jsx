@@ -1,5 +1,5 @@
 import { safeHref } from "../../../utilities/safeHref";
-import { showDemoLogins } from "../../../utilities/demoLogin";
+import { showDemoLogins, askOwnerPassword } from "../../../utilities/demoLogin";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import { getCookie } from "../../../utilities/manageCookies";
@@ -286,11 +286,14 @@ export default function Prospects({
 
   /* ─── Build Demo ─── */
   const buildDemo = async (id) => {
+    // The superadmin or sales user chooses the owner password (prefilled suggestion).
+    const password = askOwnerPassword();
+    if (!password) return;
     try {
       showToast("Building demo...");
-      const { data: built } = await axios.post(`${API}${basePath}/${id}/create-demo`, {}, { headers: headers() });
+      const { data: built } = await axios.post(`${API}${basePath}/${id}/create-demo`, { password }, { headers: headers() });
       showToast("Demo created successfully");
-      showDemoLogins(built?.data?.login);
+      showDemoLogins(built?.data?.login, password);
       fetchProspects();
     } catch (e) {
       showToast(e.response?.data?.message || "Failed to create demo", "error");
@@ -812,7 +815,7 @@ export default function Prospects({
         setRows={setReviewRows}
         onClose={() => { setReviewOpen(false); setReviewRows([]); setPendingCsvFile(null); }}
         title={`Review & Build Demos (${reviewRows.length} prospects)`}
-        onBuild={async (rows) => {
+        onBuild={async (rows, password) => {
           // Step 2: Now actually create prospects by re-importing CSV (no preview_only)
           if (pendingCsvFile) {
             const fd = new FormData();
@@ -845,9 +848,9 @@ export default function Prospects({
             items.push({ prospect_id: r.prospect_id, template: r.template, templateId: r.templateId || 2, colorPreset: r.colorPreset || null, logoUrl, socials: { instagram: r.ig_handle || "", facebook: r.facebook || "", tiktok: r.tiktok || "" } });
           }
           if (items.length === 0) { fetchProspects(); return { summary: { success: 0, errors: 0 }, results: [] }; }
-          const { data } = await axios.post(`${API}${basePath}/build-batch`, { items }, { headers: headers(), timeout: 600000 });
+          const { data } = await axios.post(`${API}${basePath}/build-batch`, { items, password }, { headers: headers(), timeout: 600000 });
           showToast(`Built: ${data.data.summary.success} demos, ${data.data.summary.errors} errors`);
-          showDemoLogins((data.data.results || []).map((x) => x.login));
+          showDemoLogins((data.data.results || []).map((x) => x.login), password);
           fetchProspects();
           return data.data;
         }}
@@ -938,6 +941,9 @@ function CreateProspectDialog({ open, onClose, onCreated, showToast, basePath, i
       showToast("Business name and phone are required", "error");
       return;
     }
+    // "Create & build": the owner password is chosen first (prefilled suggestion).
+    const ownerPassword = andBuild ? askOwnerPassword() : null;
+    if (andBuild && !ownerPassword) return;
     setSaving(true);
     try {
       // template / templateId / colorPreset are demo-build options, not prospect
@@ -965,11 +971,11 @@ function CreateProspectDialog({ open, onClose, onCreated, showToast, basePath, i
         try {
           const { data: built } = await axios.post(
             `${API}${basePath}/${data.data.id}/create-demo`,
-            { template, templateId, colorPreset: colorPreset || null },
+            { template, templateId, colorPreset: colorPreset || null, password: ownerPassword },
             { headers: headers() }
           );
           showToast("Prospect created & demo built!");
-          showDemoLogins(built?.data?.login);
+          showDemoLogins(built?.data?.login, ownerPassword);
         } catch (e) {
           showToast("Prospect created but demo failed: " + (e.response?.data?.message || e.message), "error");
         }

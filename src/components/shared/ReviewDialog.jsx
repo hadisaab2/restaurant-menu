@@ -7,6 +7,7 @@ import DialogActions from "@mui/material/DialogActions";
 import axios from "axios";
 import { getCookie } from "../../utilities/manageCookies";
 import { downloadLogo } from "../../utilities/downloadLogo";
+import { suggestPassword, ownerPasswordProblem, MIN_OWNER_PASSWORD } from "../../utilities/demoLogin";
 
 const API = process.env.REACT_APP_BASE_URL;
 const headers = () => ({ Authorization: `Bearer ${getCookie("accessToken")}` });
@@ -55,15 +56,19 @@ export const uploadLogo = async (file) => {
 export default function ReviewDialog({ open, rows, setRows, onClose, onBuild, title }) {
   const [building, setBuilding] = useState(false);
   const [buildResults, setBuildResults] = useState(null);
+  // The owner password for every demo in this build (typed or the suggestion; 6+).
+  const [ownerPassword, setOwnerPassword] = useState(() => suggestPassword());
+  const passwordProblem = ownerPasswordProblem(ownerPassword);
 
   const updateRow = (idx, key, value) => {
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, [key]: value } : r)));
   };
 
   const handleBuildAll = async () => {
+    if (passwordProblem) return;
     setBuilding(true);
     try {
-      const results = await onBuild(rows);
+      const results = await onBuild(rows, ownerPassword);
       setBuildResults(results);
     } catch (err) {
       setBuildResults({ summary: { success: 0, errors: rows.length, skipped: 0 }, results: [{ status: "error", message: err.message }] });
@@ -82,6 +87,22 @@ export default function ReviewDialog({ open, rows, setRows, onClose, onBuild, ti
         {title || `Review & Build Demos (${rows.length})`}
       </DialogTitle>
       <DialogContent>
+        {!buildResults && (
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+            <label htmlFor="review-owner-password" style={{ fontSize: 12, fontWeight: 700, color: "#475569" }}>Owner password *</label>
+            <input
+              id="review-owner-password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              style={{ padding: "6px 10px", borderRadius: 6, border: `1px solid ${passwordProblem ? "#dc2626" : "#e2e8f0"}`, fontSize: 13, fontFamily: "monospace", width: 200 }}
+            />
+            <span style={{ fontSize: 11, color: passwordProblem ? "#dc2626" : "#64748b" }}>
+              {passwordProblem || `Used for every demo in this build (${MIN_OWNER_PASSWORD}+ characters). The owner can change it later.`}
+            </span>
+          </div>
+        )}
         {!buildResults ? (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
@@ -180,7 +201,7 @@ export default function ReviewDialog({ open, rows, setRows, onClose, onBuild, ti
         {!buildResults ? (
           <>
             <button onClick={handleClose} disabled={building} style={{ padding: "8px 20px", borderRadius: 8, border: "none", background: "#f1f5f9", color: "#64748b", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Cancel</button>
-            <button onClick={handleBuildAll} disabled={building} style={{ padding: "8px 20px", borderRadius: 8, border: "none", background: "#5eabb1", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: building ? 0.6 : 1 }}>
+            <button onClick={handleBuildAll} disabled={building || Boolean(passwordProblem)} style={{ padding: "8px 20px", borderRadius: 8, border: "none", background: "#5eabb1", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: building || passwordProblem ? 0.6 : 1 }}>
               {building ? "Building..." : `Build ${rows.length} Demo${rows.length > 1 ? "s" : ""}`}
             </button>
           </>

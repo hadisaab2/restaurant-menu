@@ -88,6 +88,8 @@ import { WHATSAPP_TEMPLATES, buildTemplatePreview, TEMPLATE_VARIABLES, ITEM_FORM
 import { useAddAboutUsValueQuery } from "../../../apis/aboutUs/addAboutUsValue";
 import { useEditAboutUsValueQuery } from "../../../apis/aboutUs/editAboutUsValue";
 import { useDeleteAboutUsValueQuery } from "../../../apis/aboutUs/deleteAboutUsValue";
+import { isImageTooLarge, IMAGE_TOO_LARGE_MESSAGE, compressForUpload } from "../../../utilities/imageUpload";
+import { suggestPassword, ownerPasswordProblem, MIN_OWNER_PASSWORD } from "../../../utilities/demoLogin";
 
 /** Tabs of the restaurant settings form. */
 const SETTINGS_TABS = [
@@ -887,21 +889,18 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
 
 
 
-  const handleFileChange = ({ target }) => {
-    if (target.files[0]) {
-      const uploadedFile = target.files[0];
-      const fileSizeInMB = uploadedFile.size / (1024 * 1024);
-      if (fileSizeInMB > 4) {
-        setFileErrMsg("Image is greater than 4MB");
-        return;
-      } else {
-        setFileErrMsg("Please upload image");
-      }
-      setFile(target.files[0]);
-      const url = URL.createObjectURL(target.files[0]);
-      setImageUrl(url);
-    }
+  const handleFileChange = async ({ target }) => {
+    const uploadedFile = target.files[0];
     target.value = null;
+    if (!uploadedFile) return;
+    if (isImageTooLarge(uploadedFile)) {
+      setFileErrMsg(IMAGE_TOO_LARGE_MESSAGE);
+      return;
+    }
+    setFileErrMsg("Please upload image");
+    setImageUrl(URL.createObjectURL(uploadedFile));
+    // Compressed in the browser before it is sent; SVG and GIF logos go as they are.
+    setFile(await compressForUpload(uploadedFile, { maxSizeMB: 1, maxWidthOrHeight: 1024 }));
   };
 
   const handleOnDeleteImage = () => {
@@ -917,7 +916,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
   // Sales users can't change the owner login (the server drops it, T-028), so they don't see it.
   const mainFields = [
     { label: "UserName", name: "username", required: true },
-    { label: "Password (10+ characters)", name: "password", required: !isEditMode },
+    // The superadmin sets the owner password (6+); the owner can change it in their dashboard.
+    { label: isEditMode ? "New password (6+ characters, empty = keep)" : "Owner password (6+ characters)", name: "password", required: !isEditMode },
     { label: "Phone", name: "phone_number", required: true },
     { label: "Email", name: "email", required: true },
     { label: "Restaurant name", name: "name", required: true }
@@ -1204,7 +1204,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                   />
                   
                   <TextField
-                    label="New Password (10+ characters)"
+                    label="Owner password (6+ characters)"
                     type="password"
                     value={duplicateFormData.password}
                     onChange={(e) => setDuplicateFormData({ ...duplicateFormData, password: e.target.value })}
@@ -1232,6 +1232,11 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                     onClick={() => {
                       if (!duplicateSourceId || !duplicateFormData.name || !duplicateFormData.username || !duplicateFormData.password) {
                         alert("Please fill in all required fields");
+                        return;
+                      }
+                      const pwProblem = ownerPasswordProblem(duplicateFormData.password);
+                      if (pwProblem) {
+                        alert(pwProblem);
                         return;
                       }
                       handleDuplicateRestaurant({
@@ -1365,7 +1370,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                   fullWidth
                 />
                 <TextField
-                  label="New Password * (10+ characters)"
+                  label="Owner password * (6+ characters)"
                   type="password"
                   value={duplicateFormData.password}
                   onChange={(e) => setDuplicateFormData({ ...duplicateFormData, password: e.target.value })}
@@ -1434,7 +1439,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
               <LoadingButton
                 variant="contained"
                 loading={isDuplicating}
-                disabled={!duplicateSourceId || !duplicateFormData.name || !duplicateFormData.username || !duplicateFormData.password}
+                disabled={!duplicateSourceId || !duplicateFormData.name || !duplicateFormData.username || Boolean(ownerPasswordProblem(duplicateFormData.password))}
                 onClick={() => {
                   handleDuplicateRestaurant({
                     source_restaurant_id: parseInt(duplicateSourceId),
@@ -1575,7 +1580,10 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 label={label}
                 variant="outlined"
                 name={name}
-                {...register(name, required && { required: "Required" })}
+                {...register(name, {
+                  ...(required ? { required: "Required" } : {}),
+                  ...(name === "password" ? { minLength: { value: MIN_OWNER_PASSWORD, message: `At least ${MIN_OWNER_PASSWORD} characters` } } : {}),
+                })}
                 error={!isEmpty(formState?.errors?.[name])}
                 helperText={
                   !isEmpty(formState?.errors?.[name]) && formState.errors?.[name].message
@@ -2910,8 +2918,10 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
   const [businessType, setBusinessType] = useState("");
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
-  // Empty = the server picks a random password, shown once below (T-022).
-  const [password, setPassword] = useState("");
+  // The owner password is typed here (required, 6+), prefilled with a suggestion
+  // that can be kept or overwritten. Nothing is generated on the server.
+  const [password, setPassword] = useState(() => suggestPassword());
+  const passwordProblem = ownerPasswordProblem(password);
   const [templateId, setTemplateId] = useState(3);
   const [colorPreset, setColorPreset] = useState("Clean Teal");
   const [currency, setCurrency] = useState("dollar");
@@ -2935,7 +2945,7 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
 
   const handleCreate = () => {
     if (mode === "import") {
-      if (!name || !username || !activePreview) return;
+      if (!name || !username || !activePreview || passwordProblem) return;
       const commonConfig = { restaurantName: name, username, password, templateId, colorPreset, currency, languages, defaultLanguage: "en" };
       if (importSource === "thrubits") {
         if (!thrubitsSlug) return;
@@ -2945,12 +2955,12 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
         importOmega({ omegaSlug, ...commonConfig });
       }
     } else {
-      if (!businessType || !name || !username) return;
+      if (!businessType || !name || !username || passwordProblem) return;
       const payload = new FormData();
       payload.append("businessType", businessType);
       payload.append("restaurantName", name);
       payload.append("username", username);
-      if (password) payload.append("password", password);
+      payload.append("password", password);
       payload.append("templateId", templateId);
       payload.append("colorPreset", colorPreset);
       payload.append("currency", currency);
@@ -2968,6 +2978,7 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
     setBusinessType("");
     setName("");
     setUsername("");
+    setPassword(suggestPassword());
     setLogoFile(null);
     setLogoPreview(null);
     setOmegaSlug("");
@@ -2987,9 +2998,9 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
     jewelry: "💍", "gift-shop": "🎁", "mens-clothing": "👔", "womens-clothing": "👗",
   };
 
-  const isCreateDisabled = mode === "import"
+  const isCreateDisabled = Boolean(passwordProblem) || (mode === "import"
     ? !activePreview || !name || !username
-    : !businessType || !name || !username;
+    : !businessType || !name || !username);
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
@@ -3012,12 +3023,12 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
             <Typography variant="body2" sx={{ mb: 0.5 }}>
               Username: <strong>{result.restaurant.username}</strong>
             </Typography>
-            {result.login?.password && (
-              <Alert severity="warning" sx={{ textAlign: "left", my: 1.5 }}>
-                Password (shown once, copy it now): <strong style={{ userSelect: "all", fontFamily: "monospace" }}>{result.login.password}</strong>
-                <br />The owner chooses their own password at first sign-in.
-              </Alert>
-            )}
+            <Typography variant="body2" sx={{ mb: 0.5 }}>
+              Password: <strong style={{ userSelect: "all", fontFamily: "monospace" }}>{password}</strong>
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1.5 }}>
+              The owner signs in with this password and can change it in Settings → Password.
+            </Typography>
             <Typography variant="body2" sx={{ mb: 2 }}>
               URL: <a href={`/${result.restaurant.username}`} target="_blank" rel="noopener noreferrer">/{result.restaurant.username}</a>
             </Typography>
@@ -3200,7 +3211,7 @@ function QuickDemoDialog({ open, onClose, onSuccess, basePath = "/restaurants" }
               <TextField size="small" label="Username" value={username} onChange={(e) => setUsername(e.target.value)} fullWidth required />
             </Box>
             <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
-              <TextField size="small" label="Password (optional)" placeholder="random if empty" helperText="10+ characters, or leave empty" value={password} onChange={(e) => setPassword(e.target.value)} sx={{ maxWidth: 220 }} />
+              <TextField size="small" label="Owner password" required value={password} onChange={(e) => setPassword(e.target.value)} error={Boolean(passwordProblem)} helperText={passwordProblem || `${MIN_OWNER_PASSWORD}+ characters; suggestion, edit freely`} inputProps={{ autoComplete: "off", spellCheck: false }} sx={{ maxWidth: 240 }} />
               {mode === "template" && (
                 <>
                   <Button variant="outlined" component="label" size="small" sx={{ minWidth: 120, height: 40, textTransform: "none" }}>

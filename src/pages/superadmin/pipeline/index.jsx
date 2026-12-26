@@ -254,7 +254,7 @@ function PipelineInner({ canDiscover = true, onSendToProspects }) {
     setReviewOpen(true);
   };
 
-  const handleReviewBuild = async (rows) => {
+  const handleReviewBuild = async (rows, password) => {
     const results = [];
     for (const r of rows) {
       try {
@@ -264,7 +264,7 @@ function PipelineInner({ canDiscover = true, onSendToProspects }) {
           const { default: axios } = await import("axios");
           const { getCookie } = await import("../../../utilities/manageCookies");
           const resp = await axios.post(`${process.env.REACT_APP_BASE_URL}${scope.sourcing}/candidates/${r.id}/build-demo`,
-            { template: r.template, colorPreset: r.colorPreset, logoUrl, socials: { instagram: r.ig_handle, facebook: r.facebook, tiktok: r.tiktok } },
+            { template: r.template, colorPreset: r.colorPreset, logoUrl, password, socials: { instagram: r.ig_handle, facebook: r.facebook, tiktok: r.tiktok } },
             { headers: { Authorization: `Bearer ${getCookie("accessToken")}` } }
           );
           return resp.data.data;
@@ -275,7 +275,7 @@ function PipelineInner({ canDiscover = true, onSendToProspects }) {
       }
     }
     refetchCandidates();
-    showDemoLogins(results.map((x) => x.login));
+    showDemoLogins(results.map((x) => x.login), password);
     return { summary: { success: results.filter(r => r.status === "success").length, errors: results.filter(r => r.status !== "success").length }, results };
   };
 

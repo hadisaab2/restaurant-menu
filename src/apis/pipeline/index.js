@@ -169,9 +169,10 @@ export const useBuildDemo = () => {
   const scope = usePipelineScope();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ candidateId, template, colorPreset, logoUrl, socials }) => {
-      const res = await axios.post(`${BASE_URL}${scope.sourcing}/candidates/${candidateId}/build-demo`, { template, colorPreset, logoUrl, socials }, { headers: headers() });
-      showDemoLogins(res.data.data?.login);
+    // password: the owner password typed by the superadmin or sales user (6+).
+    mutationFn: async ({ candidateId, template, colorPreset, logoUrl, socials, password }) => {
+      const res = await axios.post(`${BASE_URL}${scope.sourcing}/candidates/${candidateId}/build-demo`, { template, colorPreset, logoUrl, socials, password }, { headers: headers() });
+      showDemoLogins(res.data.data?.login, password);
       return res.data.data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["candidates"] }),
