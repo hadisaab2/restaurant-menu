@@ -638,11 +638,24 @@ const CustomerAccountNav = forwardRef(function CustomerAccountNav(
         phone_number: regPhone.trim(),
         full_name: regName.trim(),
       });
-      const { data } = await axios.post(CUSTOMER_SIGNIN_URL, {
-        restaurant_id: restaurantId,
-        email: regEmail.trim(),
-        password: regPassword,
-      });
+      let data;
+      try {
+        ({ data } = await axios.post(CUSTOMER_SIGNIN_URL, {
+          restaurant_id: restaurantId,
+          email: regEmail.trim(),
+          password: regPassword,
+        }));
+      } catch (signInErr) {
+        // The server answers a registration the same way whether or not the
+        // account already existed; if signing in then fails, it did exist.
+        setFormError(
+          t(
+            "If you already have an account with this email or phone, sign in with your password.",
+            "إذا كان لديك حساب بهذا البريد أو الهاتف، سجّل الدخول بكلمة المرور."
+          )
+        );
+        return;
+      }
       setCustomerAccessToken(restaurantName, data.accessToken);
       setAuthOpen(false);
       setRegPassword("");

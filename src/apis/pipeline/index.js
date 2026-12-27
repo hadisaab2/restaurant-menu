@@ -1,3 +1,4 @@
+import { showDemoLogins } from "../../utilities/demoLogin";
 import axios from "axios";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getCookie } from "../../utilities/manageCookies";
@@ -170,6 +171,7 @@ export const useBuildDemo = () => {
   return useMutation({
     mutationFn: async ({ candidateId, template, colorPreset, logoUrl, socials }) => {
       const res = await axios.post(`${BASE_URL}${scope.sourcing}/candidates/${candidateId}/build-demo`, { template, colorPreset, logoUrl, socials }, { headers: headers() });
+      showDemoLogins(res.data.data?.login);
       return res.data.data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["candidates"] }),

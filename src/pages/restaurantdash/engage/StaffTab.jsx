@@ -75,7 +75,7 @@ export default function StaffTab({ branches = [] }) {
               <option value="manager">Manager: + undo, corrections, reports</option>
             </Select>
           </div>
-          <div><Label htmlFor="sp">{editing ? "New PIN (leave empty to keep)" : "PIN (4-6 digits)"}</Label><Input id="sp" inputMode="numeric" pattern="\d{4,6}" required={!editing} value={form.pin} onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, "").slice(0, 6) })} /></div>
+          <div><Label htmlFor="sp">{editing ? "New PIN, 6 digits (leave empty to keep)" : "PIN (6 digits)"}</Label><Input id="sp" inputMode="numeric" pattern="\d{6}" minLength={6} required={!editing} value={form.pin} onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, "").slice(0, 6) })} /></div>
           <div><Label htmlFor="sph">Their own phone (optional)</Label><Input id="sph" type="tel" dir="ltr" value={form.phone} onChange={f("phone")} /></div>
           {branches.length > 1 && (
             <div>

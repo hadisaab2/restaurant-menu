@@ -1,3 +1,5 @@
+import { safeHref } from "../../../utilities/safeHref";
+import { showDemoLogins } from "../../../utilities/demoLogin";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import { getCookie } from "../../../utilities/manageCookies";
@@ -286,8 +288,9 @@ export default function Prospects({
   const buildDemo = async (id) => {
     try {
       showToast("Building demo...");
-      await axios.post(`${API}${basePath}/${id}/create-demo`, {}, { headers: headers() });
+      const { data: built } = await axios.post(`${API}${basePath}/${id}/create-demo`, {}, { headers: headers() });
       showToast("Demo created successfully");
+      showDemoLogins(built?.data?.login);
       fetchProspects();
     } catch (e) {
       showToast(e.response?.data?.message || "Failed to create demo", "error");
@@ -575,7 +578,7 @@ export default function Prospects({
                       <p style={s.category}>{p.category || "Uncategorized"}</p>
                       {p.menu_provider && (
                         <a
-                          href={p.menu_provider_url}
+                          href={safeHref(p.menu_provider_url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           style={s.providerBadge}
@@ -844,6 +847,7 @@ export default function Prospects({
           if (items.length === 0) { fetchProspects(); return { summary: { success: 0, errors: 0 }, results: [] }; }
           const { data } = await axios.post(`${API}${basePath}/build-batch`, { items }, { headers: headers(), timeout: 600000 });
           showToast(`Built: ${data.data.summary.success} demos, ${data.data.summary.errors} errors`);
+          showDemoLogins((data.data.results || []).map((x) => x.login));
           fetchProspects();
           return data.data;
         }}
@@ -959,12 +963,13 @@ function CreateProspectDialog({ open, onClose, onCreated, showToast, basePath, i
       if (andBuild && data.data?.id) {
         showToast("Prospect created, building demo...");
         try {
-          await axios.post(
+          const { data: built } = await axios.post(
             `${API}${basePath}/${data.data.id}/create-demo`,
             { template, templateId, colorPreset: colorPreset || null },
             { headers: headers() }
           );
           showToast("Prospect created & demo built!");
+          showDemoLogins(built?.data?.login);
         } catch (e) {
           showToast("Prospect created but demo failed: " + (e.response?.data?.message || e.message), "error");
         }

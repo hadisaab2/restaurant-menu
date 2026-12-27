@@ -9,6 +9,7 @@ if (!REACT_APP_BASE_URL) {
 }
 
 export const SIGNIN_URL = `${REACT_APP_BASE_URL}/auth/signin`;
+export const CHANGE_PASSWORD_URL = `${REACT_APP_BASE_URL}/auth/change-password`;
 export const VALIDATE_TOKEN_URL = `${REACT_APP_BASE_URL}/auth/validateToken`;
 export const OWNER_SESSION_URL = (restaurantId) => `${REACT_APP_BASE_URL}/auth/owner-session/${restaurantId}`;
 
