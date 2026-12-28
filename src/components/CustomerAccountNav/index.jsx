@@ -31,10 +31,10 @@ import {
   CUSTOMER_WISHLIST_URL,
   CUSTOMER_WISHLIST_PRODUCT_URL,
   GET_ONEPRODUCT_URL,
+  GET_ALL_CATEGORY_PRODUCTS_URL,
 } from "../../apis/URLs";
 import { addToCart } from "../../redux/cart/cartActions";
-import { computeUnitPrice } from "../../product-options/pricing";
-import { parseFormJsonString, isV2Selection } from "../../product-options/schema";
+import { rebuildOrderLine, boxSourceCategoryIds } from "../../product-options/reorder";
 import {
   getCustomerAccessToken,
   setCustomerAccessToken,
@@ -387,25 +387,45 @@ const CustomerAccountNav = forwardRef(function CustomerAccountNav(
     }
     setReorderBusyId(orderRow.id);
     try {
+      // A box's choices come from other categories: load today's products once per category.
+      const categoryProducts = {};
+      const skipped = [];
       for (const line of lines) {
         const { data: product } = await axios.get(GET_ONEPRODUCT_URL(line.product_id));
-        let price = getDiscountedUnitPrice(product);
-        if (line.form_data && isV2Selection(line.form_data)) {
-          const parsed = parseFormJsonString(product.form_json);
-          if (parsed.kind === "v2") {
-            price = parseFloat(computeUnitPrice(price, parsed.data, line.form_data));
+        for (const cid of boxSourceCategoryIds(product)) {
+          if (categoryProducts[cid] !== undefined) continue;
+          try {
+            const { data } = await axios.get(GET_ALL_CATEGORY_PRODUCTS_URL(cid));
+            categoryProducts[cid] = Array.isArray(data) ? data : null;
+          } catch {
+            categoryProducts[cid] = null;
           }
+        }
+        const rebuilt = rebuildOrderLine(product, line.form_data || {}, (cid) => categoryProducts[cid] || undefined);
+        if (!rebuilt.ok) {
+          // Never add a box at a wrong price: tell the customer which line could not be restored.
+          skipped.push((activeLanguage === "ar" ? product.ar_name || product.en_name : product.en_name || product.ar_name) || `#${line.product_id}`);
+          continue;
         }
         dispatch(
           addToCart(
             restaurantName,
-            product,
+            rebuilt.item,
             line.quantity,
-            line.form_data || {},
-            price,
+            rebuilt.formData,
+            rebuilt.price,
             line.instruction || ""
           )
         );
+      }
+      if (skipped.length) {
+        setOrdersError(
+          t(
+            `Could not re-add ${skipped.join(", ")}: what was inside has changed on the menu. Please build it again.`,
+            `تعذّرت إعادة إضافة ${skipped.join("، ")}: تغيّر محتواها في القائمة. يرجى تحضيرها من جديد.`
+          )
+        );
+        return;
       }
       setOrdersOpen(false);
       if (popupHandler) popupHandler("cart");
