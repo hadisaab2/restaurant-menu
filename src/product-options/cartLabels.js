@@ -1,5 +1,6 @@
 import { isV2Selection, parseFormJsonString } from "./schema";
 import { itemPieceAddons } from "./itemAddons";
+import { convertPrice } from "../utilities/convertPrice";
 import {
   migrateLegacyFormioToV2,
   legacyHasRenderableFields,
@@ -29,14 +30,23 @@ function sectionTitles(lang) {
     : { size: "Size:", addons: "Add ons:", removals: "Remove:" };
 }
 
+const num = (v) => Number(v) || 0;
+
 /**
  * @param {import('./schema').ProductOptionsV2} options
  * @param {import('./schema').emptySelection} selection
  * @param {'en'|'ar'} lang
+ * @param {{ money?: (n: number) => string }} [opts] with `money` (order message): add-on and
+ *   box-piece prices, plus the dips served in a box. Without it (cart UI): labels only, as before.
  * @returns {CartOptionBlock[]}
  */
-export function v2SelectionToCartBlocks(options, selection, lang) {
+export function v2SelectionToCartBlocks(options, selection, lang, opts = {}) {
   if (!options || !selection) return [];
+  const money = typeof opts.money === "function" ? opts.money : null;
+  // "Chicken (+2$)" in the order message; just "Chicken" in the cart.
+  const plus = (label, price) => (money && num(price) > 0 ? `${label} (+${money(num(price))})` : label);
+  // " — 7$" after a box piece / extra choice in the order message.
+  const total = (price) => (money && num(price) > 0 ? ` — ${money(num(price))}` : "");
 
   const L = lang === "ar" ? "ar" : "en";
   const hdr = sectionTitles(L);
@@ -58,7 +68,7 @@ export function v2SelectionToCartBlocks(options, selection, lang) {
     const a = options.addons?.find((x) => x.id === id);
     if (a) {
       const label = L === "ar" ? a.labelAr || a.labelEn : a.labelEn;
-      addonLines.push({ type: "line", key: `addon_${id}`, text: label });
+      addonLines.push({ type: "line", key: `addon_${id}`, text: plus(label, a.priceModifier) });
     }
   });
   if (addonLines.length) {
@@ -101,17 +111,24 @@ export function v2SelectionToCartBlocks(options, selection, lang) {
         const key = piece.map((a) => a.id).sort().join("|");
         const row = combos.find((c) => c.key === key);
         if (row) row.n += 1;
-        else combos.push({ key, n: 1, names: piece.map((a) => (L === "ar" ? a.labelAr || a.labelEn : a.labelEn || a.labelAr)) });
+        else {
+          combos.push({
+            key,
+            n: 1,
+            names: piece.map((a) => plus(L === "ar" ? a.labelAr || a.labelEn : a.labelEn || a.labelAr, a.priceModifier)),
+            each: num(it.priceModifier) + piece.reduce((sum, a) => sum + num(a.priceModifier), 0),
+          });
+        }
       });
       const plain = qty - pieces.length;
       if (plain > 0) {
-        lines.push({ type: "line", key: `group_${group.id}_${it.id}`, text: `${plain > 1 ? `${plain}× ` : ""}${label}${halfText}` });
+        lines.push({ type: "line", key: `group_${group.id}_${it.id}`, text: `${plain > 1 ? `${plain}× ` : ""}${label}${halfText}${total(num(it.priceModifier) * plain)}` });
       }
       combos.forEach((c) => {
         lines.push({
           type: "line",
           key: `group_${group.id}_${it.id}_${c.key}`,
-          text: `${c.n > 1 ? `${c.n}× ` : ""}${label}${halfText} + ${c.names.join(" + ")}`,
+          text: `${c.n > 1 ? `${c.n}× ` : ""}${label}${halfText} + ${c.names.join(" + ")}${total(c.each * c.n)}`,
         });
       });
     });
@@ -121,6 +138,13 @@ export function v2SelectionToCartBlocks(options, selection, lang) {
       blocks.push(...lines);
     }
   });
+
+  // Dip cups always served in a box (not a choice): named in the order message so nothing is missed.
+  const dips = Math.min(6, Math.max(0, Math.floor(num(options.builder?.dips))));
+  if (money && options.builder?.kind === "box" && dips > 0) {
+    blocks.push({ type: "heading", text: L === "ar" ? "مع العلبة:" : "Included:" });
+    blocks.push({ type: "line", key: "box_dips", text: L === "ar" ? `${dips} صلصات` : `${dips} dips` });
+  }
 
   return blocks;
 }
@@ -143,7 +167,7 @@ export function v2SelectionToLines(options, selection, lang) {
  * @param {'en'|'ar'} lang
  * @returns {CartOptionBlock[]}
  */
-export function cartItemFormDataToLines(item, lang) {
+export function cartItemFormDataToLines(item, lang, opts = {}) {
   if (!item.formData || typeof item.formData !== "object") return [];
   const keys = Object.keys(item.formData);
   if (keys.length === 0) return [];
@@ -158,7 +182,7 @@ export function cartItemFormDataToLines(item, lang) {
     };
     const options = productOptionsFromCartItemFormJson(item.form_json);
     if (!options) return [];
-    return v2SelectionToCartBlocks(options, normalized, lang);
+    return v2SelectionToCartBlocks(options, normalized, lang, opts);
   }
 
   const L = lang === "ar" ? "ar" : "en";
@@ -180,12 +204,17 @@ export function cartItemFormDataToLines(item, lang) {
   return blocks;
 }
 
-/** Plain text for WhatsApp / order summary (headings + indented bullets). */
-export function formatCartItemOptionsForOrderMessage(item, lang) {
-  const blocks = cartItemFormDataToLines(item, lang === "ar" ? "ar" : "en");
+/**
+ * Plain text for WhatsApp / order summary (headings + indented bullets).
+ * @param {string} [currencySymbol] when given, add-on and box-piece prices and a box's dips are listed too
+ */
+export function formatCartItemOptionsForOrderMessage(item, lang, currencySymbol) {
+  const money = currencySymbol != null ? (n) => convertPrice(Math.round(n * 100) / 100, currencySymbol) : null;
+  const blocks = cartItemFormDataToLines(item, lang === "ar" ? "ar" : "en", money ? { money } : {});
   return blocks
     .map((b) =>
-      b.type === "heading" ? `    *${b.text}:*\n` : `      - ${b.text}\n`
+      // Headings already end in ":" ("Size:"); never print "Size::".
+      b.type === "heading" ? `    *${String(b.text).replace(/\s*[:：]\s*$/, "")}:*\n` : `      - ${b.text}\n`
     )
     .join("");
 }

@@ -87,9 +87,11 @@ function formatItems(cart, currencySymbol, activeLanguage, itemFormat = "default
     text += formatter(item, idx, name, category, modeLabel, currencySymbol);
 
     if (item.formData) {
+      // Everything chosen, with add-on and box-piece prices (and a box's dips).
       const optionsText = formatCartItemOptionsForOrderMessage(
         item,
-        activeLanguage === "ar" ? "ar" : "en"
+        activeLanguage === "ar" ? "ar" : "en",
+        currencySymbol
       );
       if (optionsText) text += optionsText;
     }

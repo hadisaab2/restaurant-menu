@@ -1,0 +1,487 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`every template and item format (ar) custom template 1`] = `
+"New order Delivery
+1. *العلبة الثلاثية*
+    2x 19$ = *38$*
+    *بيتزا أو بانوزو:*
+      - بستولينا — 5$
+      - بستولينا + دجاج (+2$) — 7$
+      - بوراتا ميا — 6$
+    *صلصة إضافية:*
+      - ثوم — 1$
+      - رانش
+    *مع العلبة:*
+      - 3 صلصات
+    > _Cut in 8_
+
+2. *بستولينا*
+    بيتزا
+    1x 20$ = *20$*
+    *الحجم:*
+      - كبير
+    *الإضافات:*
+      - دجاج (+4$)
+    *بدون:*
+      - حبق
+Total 58$
+*Note:* _Ring twice_"
+`;
+
+exports[`every template and item format (ar) template bilingual 1`] = `
+"🔔 *طلب جديد | New Order*
+📍 *Napotelli*
+
+◇ *النوع | Type:* Delivery
+
+1. *العلبة الثلاثية*
+    2x 19$ = *38$*
+    *بيتزا أو بانوزو:*
+      - بستولينا — 5$
+      - بستولينا + دجاج (+2$) — 7$
+      - بوراتا ميا — 6$
+    *صلصة إضافية:*
+      - ثوم — 1$
+      - رانش
+    *مع العلبة:*
+      - 3 صلصات
+    > _Cut in 8_
+
+2. *بستولينا*
+    بيتزا
+    1x 20$ = *20$*
+    *الحجم:*
+      - كبير
+    *الإضافات:*
+      - دجاج (+4$)
+    *بدون:*
+      - حبق
+
+▬▬▬▬▬▬▬▬▬▬▬▬
+*المجموع | Total: 58$*
+
+👤 *الزبون | Customer:*
+   Test Customer
+   📞 +961 70 000 000
+   
+*Delivery Address:*
+Test Street 1
+
+*Note:* _Ring twice_
+"
+`;
+
+exports[`every template and item format (ar) template classic 1`] = `
+"📋 *Napotelli — New Order*
+━━━━━━━━━━━━━━━━━━
+
+📌 *Type:* Delivery
+🕐 *Time:* 28/12/2026, 08:30 pm
+
+*Items:*
+1. *العلبة الثلاثية*
+    2x 19$ = *38$*
+    *بيتزا أو بانوزو:*
+      - بستولينا — 5$
+      - بستولينا + دجاج (+2$) — 7$
+      - بوراتا ميا — 6$
+    *صلصة إضافية:*
+      - ثوم — 1$
+      - رانش
+    *مع العلبة:*
+      - 3 صلصات
+    > _Cut in 8_
+
+2. *بستولينا*
+    بيتزا
+    1x 20$ = *20$*
+    *الحجم:*
+      - كبير
+    *الإضافات:*
+      - دجاج (+4$)
+    *بدون:*
+      - حبق
+
+━━━━━━━━━━━━━━━━━━
+💰 *Total: 58$*
+
+*Customer:*
+👤 Test Customer
+📞 +961 70 000 000
+
+*Delivery Address:*
+Test Street 1
+
+*Note:* _Ring twice_
+"
+`;
+
+exports[`every template and item format (ar) template compact 1`] = `
+"*Delivery*
+
+1. *العلبة الثلاثية*
+    2x 19$ = *38$*
+    *بيتزا أو بانوزو:*
+      - بستولينا — 5$
+      - بستولينا + دجاج (+2$) — 7$
+      - بوراتا ميا — 6$
+    *صلصة إضافية:*
+      - ثوم — 1$
+      - رانش
+    *مع العلبة:*
+      - 3 صلصات
+    > _Cut in 8_
+
+2. *بستولينا*
+    بيتزا
+    1x 20$ = *20$*
+    *الحجم:*
+      - كبير
+    *الإضافات:*
+      - دجاج (+4$)
+    *بدون:*
+      - حبق
+
+▬▬▬▬▬▬▬▬▬▬▬▬
+*Total: 58$*
+
+Test Customer · +961 70 000 000
+
+*Delivery Address:*
+Test Street 1
+*Note:* _Ring twice_
+"
+`;
+
+exports[`every template and item format (ar) template detailed 1`] = `
+"🔔 *New Order Received*
+📍 *Napotelli*
+
+┌───────────────────┐
+  📌 *Delivery*
+  🕐 28/12/2026, 08:30 pm
+└───────────────────┘
+
+🧾 *Order Items:*
+1. *العلبة الثلاثية*
+    2x 19$ = *38$*
+    *بيتزا أو بانوزو:*
+      - بستولينا — 5$
+      - بستولينا + دجاج (+2$) — 7$
+      - بوراتا ميا — 6$
+    *صلصة إضافية:*
+      - ثوم — 1$
+      - رانش
+    *مع العلبة:*
+      - 3 صلصات
+    > _Cut in 8_
+
+2. *بستولينا*
+    بيتزا
+    1x 20$ = *20$*
+    *الحجم:*
+      - كبير
+    *الإضافات:*
+      - دجاج (+4$)
+    *بدون:*
+      - حبق
+
+━━━━━━━━━━━━━━━━━━
+💰 *Total: 58$*
+━━━━━━━━━━━━━━━━━━
+
+👤 *Customer Details:*
+   Name: Test Customer
+   Phone: +961 70 000 000
+   
+*Delivery Address:*
+Test Street 1
+
+*Note:* _Ring twice_
+"
+`;
+
+exports[`every template and item format (ar) template friendly 1`] = `
+"Hey! 👋 New order just in!
+
+🍽️ *Delivery*
+
+1. *العلبة الثلاثية*
+    2x 19$ = *38$*
+    *بيتزا أو بانوزو:*
+      - بستولينا — 5$
+      - بستولينا + دجاج (+2$) — 7$
+      - بوراتا ميا — 6$
+    *صلصة إضافية:*
+      - ثوم — 1$
+      - رانش
+    *مع العلبة:*
+      - 3 صلصات
+    > _Cut in 8_
+
+2. *بستولينا*
+    بيتزا
+    1x 20$ = *20$*
+    *الحجم:*
+      - كبير
+    *الإضافات:*
+      - دجاج (+4$)
+    *بدون:*
+      - حبق
+
+───────────
+*Total: 58$* ✨
+───────────
+
+👤 Test Customer
+📱 +961 70 000 000
+
+*Delivery Address:*
+Test Street 1
+
+*Note:* _Ring twice_
+"
+`;
+
+exports[`every template and item format (en) custom template 1`] = `
+"New order Delivery
+1. *The Triple Box*
+    2x 19$ = *38$*
+    *Pizzas or Panuzzo:*
+      - Pestolina — 5$
+      - Pestolina + Chicken (+2$) — 7$
+      - Burrata Mia — 6$
+    *Extra dip:*
+      - Garlic — 1$
+      - Ranch
+    *Included:*
+      - 3 dips
+    > _Cut in 8_
+
+2. *Pestolina*
+    Pizza
+    1x 20$ = *20$*
+    *Size:*
+      - Large
+    *Add ons:*
+      - Chicken (+4$)
+    *Remove:*
+      - Basil
+Total 58$
+*Note:* _Ring twice_"
+`;
+
+exports[`every template and item format (en) template bilingual 1`] = `
+"🔔 *طلب جديد | New Order*
+📍 *Napotelli*
+
+◇ *النوع | Type:* Delivery
+
+1. *The Triple Box*
+    2x 19$ = *38$*
+    *Pizzas or Panuzzo:*
+      - Pestolina — 5$
+      - Pestolina + Chicken (+2$) — 7$
+      - Burrata Mia — 6$
+    *Extra dip:*
+      - Garlic — 1$
+      - Ranch
+    *Included:*
+      - 3 dips
+    > _Cut in 8_
+
+2. *Pestolina*
+    Pizza
+    1x 20$ = *20$*
+    *Size:*
+      - Large
+    *Add ons:*
+      - Chicken (+4$)
+    *Remove:*
+      - Basil
+
+▬▬▬▬▬▬▬▬▬▬▬▬
+*المجموع | Total: 58$*
+
+👤 *الزبون | Customer:*
+   Test Customer
+   📞 +961 70 000 000
+   
+*Delivery Address:*
+Test Street 1
+
+*Note:* _Ring twice_
+"
+`;
+
+exports[`every template and item format (en) template classic 1`] = `
+"📋 *Napotelli — New Order*
+━━━━━━━━━━━━━━━━━━
+
+📌 *Type:* Delivery
+🕐 *Time:* 28/12/2026, 08:30 pm
+
+*Items:*
+1. *The Triple Box*
+    2x 19$ = *38$*
+    *Pizzas or Panuzzo:*
+      - Pestolina — 5$
+      - Pestolina + Chicken (+2$) — 7$
+      - Burrata Mia — 6$
+    *Extra dip:*
+      - Garlic — 1$
+      - Ranch
+    *Included:*
+      - 3 dips
+    > _Cut in 8_
+
+2. *Pestolina*
+    Pizza
+    1x 20$ = *20$*
+    *Size:*
+      - Large
+    *Add ons:*
+      - Chicken (+4$)
+    *Remove:*
+      - Basil
+
+━━━━━━━━━━━━━━━━━━
+💰 *Total: 58$*
+
+*Customer:*
+👤 Test Customer
+📞 +961 70 000 000
+
+*Delivery Address:*
+Test Street 1
+
+*Note:* _Ring twice_
+"
+`;
+
+exports[`every template and item format (en) template compact 1`] = `
+"*Delivery*
+
+1. *The Triple Box*
+    2x 19$ = *38$*
+    *Pizzas or Panuzzo:*
+      - Pestolina — 5$
+      - Pestolina + Chicken (+2$) — 7$
+      - Burrata Mia — 6$
+    *Extra dip:*
+      - Garlic — 1$
+      - Ranch
+    *Included:*
+      - 3 dips
+    > _Cut in 8_
+
+2. *Pestolina*
+    Pizza
+    1x 20$ = *20$*
+    *Size:*
+      - Large
+    *Add ons:*
+      - Chicken (+4$)
+    *Remove:*
+      - Basil
+
+▬▬▬▬▬▬▬▬▬▬▬▬
+*Total: 58$*
+
+Test Customer · +961 70 000 000
+
+*Delivery Address:*
+Test Street 1
+*Note:* _Ring twice_
+"
+`;
+
+exports[`every template and item format (en) template detailed 1`] = `
+"🔔 *New Order Received*
+📍 *Napotelli*
+
+┌───────────────────┐
+  📌 *Delivery*
+  🕐 28/12/2026, 08:30 pm
+└───────────────────┘
+
+🧾 *Order Items:*
+1. *The Triple Box*
+    2x 19$ = *38$*
+    *Pizzas or Panuzzo:*
+      - Pestolina — 5$
+      - Pestolina + Chicken (+2$) — 7$
+      - Burrata Mia — 6$
+    *Extra dip:*
+      - Garlic — 1$
+      - Ranch
+    *Included:*
+      - 3 dips
+    > _Cut in 8_
+
+2. *Pestolina*
+    Pizza
+    1x 20$ = *20$*
+    *Size:*
+      - Large
+    *Add ons:*
+      - Chicken (+4$)
+    *Remove:*
+      - Basil
+
+━━━━━━━━━━━━━━━━━━
+💰 *Total: 58$*
+━━━━━━━━━━━━━━━━━━
+
+👤 *Customer Details:*
+   Name: Test Customer
+   Phone: +961 70 000 000
+   
+*Delivery Address:*
+Test Street 1
+
+*Note:* _Ring twice_
+"
+`;
+
+exports[`every template and item format (en) template friendly 1`] = `
+"Hey! 👋 New order just in!
+
+🍽️ *Delivery*
+
+1. *The Triple Box*
+    2x 19$ = *38$*
+    *Pizzas or Panuzzo:*
+      - Pestolina — 5$
+      - Pestolina + Chicken (+2$) — 7$
+      - Burrata Mia — 6$
+    *Extra dip:*
+      - Garlic — 1$
+      - Ranch
+    *Included:*
+      - 3 dips
+    > _Cut in 8_
+
+2. *Pestolina*
+    Pizza
+    1x 20$ = *20$*
+    *Size:*
+      - Large
+    *Add ons:*
+      - Chicken (+4$)
+    *Remove:*
+      - Basil
+
+───────────
+*Total: 58$* ✨
+───────────
+
+👤 Test Customer
+📱 +961 70 000 000
+
+*Delivery Address:*
+Test Street 1
+
+*Note:* _Ring twice_
+"
+`;

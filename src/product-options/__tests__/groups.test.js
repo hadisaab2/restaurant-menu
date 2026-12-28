@@ -59,10 +59,10 @@ describe("backward compatibility (nothing changes for existing products)", () =>
     expect(computeUnitPrice("10", LEGACY_V2, { sizeId: "s1", addonIds: ["a1"], removalIds: [] })).toBe("14");
   });
 
-  test("old cart lines produce the same WhatsApp text", () => {
+  test("old cart lines produce the same WhatsApp text (one colon after each heading)", () => {
     const item = { formData: { sizeId: "s1", addonIds: ["a1"], removalIds: ["r1"] }, form_json: JSON.stringify(LEGACY_V2) };
     expect(formatCartItemOptionsForOrderMessage(item, "en")).toBe(
-      "    *Size::*\n      - Large\n    *Add ons::*\n      - Cheese\n    *Remove::*\n      - Onion\n"
+      "    *Size:*\n      - Large\n    *Add ons:*\n      - Cheese\n    *Remove:*\n      - Onion\n"
     );
   });
 });
