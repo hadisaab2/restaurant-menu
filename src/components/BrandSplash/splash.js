@@ -54,10 +54,12 @@ export const markSplash = (name) => {
 const now = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now());
 const nextFrame = (fn) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(fn) : setTimeout(fn, 16));
 
-/** Removes the splash node right away (pages that never show it). */
+/** Removes the splash node, and the server's brand style (it also paints <html>), right away. */
 export const removeSplash = () => {
   const el = splashEl();
   if (el && el.parentNode) el.parentNode.removeChild(el);
+  const style = doc()?.getElementById("mg-brand");
+  if (style && style.parentNode) style.parentNode.removeChild(style);
 };
 
 let hiding = null;

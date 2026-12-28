@@ -119,8 +119,10 @@ describe("state helpers", () => {
     expect(isSplashActive()).toBe(true);
     mount({ active: false });
     expect(isSplashActive()).toBe(false);
+    mount({ server: { slug: "x", tpl: 2, lang: "en" } });
     removeSplash();
     expect(document.getElementById("mg-splash")).toBeNull();
+    expect(document.getElementById("mg-brand")).toBeNull();
   });
 
   test("showSplashError adds mg-err and ends aria-busy", () => {
