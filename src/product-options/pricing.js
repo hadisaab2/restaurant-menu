@@ -1,4 +1,5 @@
 import { emptySelection } from "./schema";
+import { itemAddonsPrice } from "./itemAddons";
 
 /**
  * List price for a size row: base price + priceModifier (additive).
@@ -56,6 +57,9 @@ export function computeUnitPrice(basePrice, options, selection) {
       });
     });
   }
+
+  // Add-ons on items inside a box (only items that offer them inside boxes).
+  groupsPrice += itemAddonsPrice(options, sel);
 
   const total = unitPrice + addOnsPrice + groupsPrice;
   const formatted = total % 1 !== 0 ? total.toFixed(2) : total.toFixed(0);

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Box, { I } from "./Box";
-import { boxSelection, stripHtml } from "./model";
+import { boxSelection, spotAddonChoices, stripHtml } from "./model";
 import { validateSelection } from "../../product-options/validation";
 import { setGroupItemQty, emptySelection } from "../../product-options/schema";
 
@@ -36,7 +36,15 @@ export default function Builder({
   const [swap, setSwap] = useState(null);
   const [extras, setExtras] = useState(() => draft?.extras || emptySelection());
   const [qty, setQty] = useState(() => draft?.qty || 1);
-  useEffect(() => { onDraft?.({ slots, extras, qty }); }, [slots, extras, qty]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Add-on ids chosen per spot (a pizza's own add-ons offered inside boxes); reset when the spot changes.
+  const [spotAddons, setSpotAddons] = useState(() => (draft?.spotAddons?.length === kinds.length ? draft.spotAddons : Array(kinds.length).fill([])));
+  useEffect(() => { onDraft?.({ slots, extras, qty, spotAddons }); }, [slots, extras, qty, spotAddons]); // eslint-disable-line react-hooks/exhaustive-deps
+  const clearSpotAddons = (i) => setSpotAddons((prev) => (prev[i]?.length ? prev.map((a, j) => (j === i ? [] : a)) : prev));
+  const toggleSpotAddon = (i, aid) => setSpotAddons((prev) => prev.map((a, j) => {
+    if (j !== i) return a;
+    const cur = a || [];
+    return cur.includes(aid) ? cur.filter((x) => x !== aid) : [...cur, aid];
+  }));
   const [err, setErr] = useState(false);
   const [stuck, setStuck] = useState(false);
   const [flight, setFlight] = useState(null); // { slot, from: HTMLImageElement }
@@ -100,11 +108,17 @@ export default function Builder({
     return i < 0 ? null : i;
   };
   const kindFull = (gid) => kinds.every((k, j) => k !== gid || slots[j] != null);
-  const selection = boxSelection(info, slots, extras);
+  const selection = boxSelection(info, slots, extras, spotAddons);
   const errors = validateSelection(info.options, selection);
   const complete = filled === kinds.length && Object.keys(errors).length === 0;
   const unit = priceOf(selection);
   const kindLabel = (gid) => LL(groupOf[gid]);
+
+  // Filled spots whose item offers add-ons inside this box.
+  const addonSpots = slots
+    .map((id, i) => (id ? { i, gid: kinds[i], id, it: itemOf(kinds[i], id), choices: spotAddonChoices(info, kinds[i], id) } : null))
+    .filter((sp) => sp && sp.it && sp.choices.length);
+  const chosenAddons = (sp) => sp.choices.filter((a) => (spotAddons[sp.i] || []).includes(a.id));
 
   const pieces = slots.map((id, i) => {
     const it = id && itemOf(kinds[i], id);
@@ -155,6 +169,7 @@ export default function Builder({
 
   const place = (i, id, fromImg) => {
     const next = [...slots];
+    if (next[i] !== id) clearSpotAddons(i);
     next[i] = id;
     setSlots(next);
     setSwap(null);
@@ -187,6 +202,7 @@ export default function Builder({
     if (i < 0) return;
     const next = [...slots];
     next[i] = null;
+    clearSpotAddons(i);
     setSlots(next);
     setSwap(null);
     setTarget(firstEmpty(next));
@@ -196,6 +212,7 @@ export default function Builder({
     if (slots[i] == null) return;
     const next = [...slots];
     next[i] = null;
+    clearSpotAddons(i);
     setSlots(next);
     setSwap(null);
     setTarget(i);
@@ -227,10 +244,12 @@ export default function Builder({
   const contents = [];
   if (filled === kinds.length) {
     slots.forEach((id, i) => {
-      const row = contents.find((c) => c.id === id && c.gid === kinds[i]);
-      if (row) { row.count += 1; return; }
       const it = itemOf(kinds[i], id);
-      if (it) contents.push({ id, gid: kinds[i], it, count: 1, slot: i });
+      const adds = it ? chosenAddons({ i, choices: spotAddonChoices(info, kinds[i], id) }) : [];
+      const combo = adds.map((a) => a.id).sort().join("|");
+      const row = contents.find((c) => c.id === id && c.gid === kinds[i] && c.combo === combo);
+      if (row) { row.count += 1; return; }
+      if (it) contents.push({ id, gid: kinds[i], it, count: 1, slot: i, combo, adds });
     });
   }
 
@@ -264,12 +283,16 @@ export default function Builder({
     );
   } else if (filled === kinds.length) {
     const firstExtra = info.extraGroups[0];
+    // Jump to the pieces' add-ons first (when a piece has some), else to the first extra choice.
+    const jump = addonSpots.length
+      ? { id: "bdSec-spotx", text: t("addSpotAddons") }
+      : firstExtra ? { id: `bdSec-x-${firstExtra.id}`, text: t("addExtra", { kind: isAr ? LL(firstExtra) : LL(firstExtra).toLowerCase() }) } : null;
     hint = (
       <>
         <span className="ready"><I.check />{t("ready")}</span>
-        {firstExtra && (
-          <button type="button" onClick={() => document.getElementById(`bdSec-x-${firstExtra.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-            {t("addExtra", { kind: isAr ? LL(firstExtra) : LL(firstExtra).toLowerCase() })}<I.down />
+        {jump && (
+          <button type="button" onClick={() => document.getElementById(jump.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            {jump.text}<I.down />
           </button>
         )}
       </>
@@ -316,15 +339,16 @@ export default function Builder({
                   <ul>
                     {contents.map((c) => {
                       const full = ingredientsOf(c.it);
+                      const each = (Number(c.it.priceModifier) || 0) + c.adds.reduce((n, a) => n + (Number(a.priceModifier) || 0), 0);
                       return (
-                        <li key={`${c.gid}-${c.id}`}>
+                        <li key={`${c.gid}-${c.id}-${c.combo}`}>
                           <button type="button" className="bdc" onClick={() => onSlot(c.slot)} aria-label={`${LL(c.it)}, ${t("swapThis")}`}>
                             {c.it.imageUrl ? <img className={c.it.shape === "rect" ? "is-rect" : ""} src={c.it.imageUrl} alt="" /> : <span className="bdc__ph" />}
                             <span className="bdc__text">
-                              <b>{c.count > 1 && <span className="bdc__n">{c.count}×</span>}{LL(c.it)}</b>
+                              <b>{c.count > 1 && <span className="bdc__n">{c.count}×</span>}{LL(c.it)}{c.adds.map((a) => <span className="bdc__add" key={a.id}> + {LL(a)}</span>)}</b>
                               {full && <span>{full}</span>}
                             </span>
-                            {info.byItems && Number(c.it.priceModifier) > 0 && <span className="price">{money(Number(c.it.priceModifier) * c.count)}</span>}
+                            {info.byItems && each > 0 && <span className="price">{money(each * c.count)}</span>}
                           </button>
                         </li>
                       );
@@ -396,6 +420,37 @@ export default function Builder({
                   </section>
                 );
               })}
+
+              {addonSpots.length > 0 && (
+                <section className="bd-section opt-group bd-spotx" id="bdSec-spotx" aria-labelledby="bdSpotx">
+                  <h3 id="bdSpotx">{t("spotAddons")}<span className="label">{t("optional")}</span></h3>
+                  <ul>
+                    {addonSpots.map((sp) => {
+                      const twins = addonSpots.filter((o) => o.gid === sp.gid && o.id === sp.id);
+                      const name = `${LL(sp.it)}${twins.length > 1 ? ` · ${t("pieceN", { n: twins.findIndex((o) => o.i === sp.i) + 1 })}` : ""}`;
+                      return (
+                        <li key={sp.i} data-spot={sp.i}>
+                          <span className="bd-spotx__name">
+                            {sp.it.imageUrl ? <img className={sp.it.shape === "rect" ? "is-rect" : ""} src={sp.it.imageUrl} alt="" /> : <span className="bdc__ph" />}
+                            <b>{name}</b>
+                          </span>
+                          <div className="bd-spotx__choices" role="group" aria-label={name}>
+                            {sp.choices.map((a) => {
+                              const on = (spotAddons[sp.i] || []).includes(a.id);
+                              return (
+                                <button key={a.id} className="choice" type="button" role="checkbox" aria-checked={on}
+                                  onClick={() => toggleSpotAddon(sp.i, a.id)}>
+                                  {on && <I.check />}{LL(a)}<small>+{money(Number(a.priceModifier) || 0)}</small>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
 
               {info.extraGroups.map((g) => {
                 const picks = extras.groups?.[g.id] || {};

@@ -12,6 +12,7 @@ import { FaPlus, FaTrash, FaArrowUp, FaArrowDown } from "react-icons/fa6";
 import { emptyOptions, ensureOptionIds, parseFormJsonString } from "./schema";
 import { migrateLegacyFormioToV2 } from "./migrateLegacyFormio";
 import BoxOptionsEditor from "./BoxOptionsEditor";
+import { isBoxProduct } from "./boxEditing";
 
 function moveItem(arr, index, delta) {
   const next = [...arr];
@@ -75,6 +76,11 @@ export default function ProductOptionsEditor({ value, onChange, languageHint = "
   ];
 
   const isAr = languageHint === "ar";
+  // "Price inside a box" per add-on: on the Pizza Box theme (10) for products that
+  // can go in a box, or whenever an add-on already has one.
+  const showAddonBoxPrice =
+    (Boolean(box) && Number(box.templateId) === 10 && !isBoxProduct(options)) ||
+    (options.addons || []).some((a) => a.boxPriceModifier != null);
 
   return (
     <>
@@ -193,6 +199,29 @@ export default function ProductOptionsEditor({ value, onChange, languageHint = "
                           }}
                           fullWidth
                           inputProps={{ step: "0.01" }}
+                        />
+                      )}
+                      {sec.key === "addons" && showAddonBoxPrice && (
+                        <TextField
+                          size="small"
+                          type="number"
+                          label={isAr ? "السعر داخل العلبة" : "Price inside a box"}
+                          placeholder={isAr ? "فارغ = غير متوفر في العلب" : "Empty = not offered in boxes"}
+                          InputLabelProps={{ shrink: true }}
+                          helperText={
+                            row.boxPriceModifier == null
+                              ? isAr ? "فارغ: لا تُعرض داخل العلب." : "Empty: not offered inside boxes."
+                              : isAr ? "تُعرض لهذا المنتج داخل علبة سعرها حسب محتواها." : "Offered on this item inside boxes priced by what's inside."
+                          }
+                          value={row.boxPriceModifier ?? ""}
+                          onChange={(e) => {
+                            const rawValue = e.target.value;
+                            const next = [...list];
+                            next[rowIndex] = { ...row, boxPriceModifier: rawValue === "" ? null : rawValue };
+                            updateList(sec.key, next);
+                          }}
+                          fullWidth
+                          inputProps={{ min: 0, step: "0.01" }}
                         />
                       )}
                       <Stack direction="row" spacing={0.5} flexWrap="wrap">

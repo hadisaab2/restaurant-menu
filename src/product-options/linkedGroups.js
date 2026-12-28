@@ -1,6 +1,7 @@
 import { getImageUrl } from "../utilities/imageUrl";
 import { isComingSoonFlag, findCategoryById } from "../utilities/comingSoon";
 import { normalizeBoxPrice } from "./schema";
+import { boxAddonsOfOptions } from "./itemAddons";
 
 /**
  * Box groups linked to a category (`group.source.categoryId`, template 10
@@ -57,6 +58,11 @@ export function boxPriceOf(product) {
   return raw ? normalizeBoxPrice(raw.boxPrice) : null;
 }
 
+/** A product's add-ons offered inside boxes (those with a `boxPriceModifier`), priced at that. */
+export function boxAddonsOf(product) {
+  return boxAddonsOfOptions(rawOptions(product));
+}
+
 /** True when the product is offered only inside boxes (its options' `boxOnly`), not on its own. */
 export function isBoxOnly(product) {
   return rawOptions(product)?.boxOnly === true;
@@ -81,6 +87,8 @@ export function sourceCategories(group) {
  * `shape` ("rect" for a panuozzo) is set when it differs from a round spot.
  */
 export function productToGroupItem(product, group, byItems = false, shape) {
+  // Its add-ons with a "price inside a box" (only boxes priced by their contents).
+  const addons = byItems ? boxAddonsOf(product) : [];
   return {
     id: String(product.id),
     productId: product.id,
@@ -90,6 +98,7 @@ export function productToGroupItem(product, group, byItems = false, shape) {
     maxQty: Math.max(1, Number(group.count) || Number(group.max) || 1),
     imageUrl: coverImage(product),
     ...(shape === "rect" ? { shape: "rect" } : {}),
+    ...(addons.length ? { addons } : {}),
   };
 }
 

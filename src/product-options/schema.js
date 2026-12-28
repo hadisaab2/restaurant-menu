@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
+import { normalizeBoxAddonPrice, normalizeItemAddons } from "./itemAddons";
 
 export const PRODUCT_OPTIONS_VERSION = 2;
 
@@ -91,13 +92,20 @@ export function ensureOptionIds(options) {
       priceModifier: normalizePriceModifier(s.priceModifier),
       priceMode: s.priceMode || "absolute",
     })),
-    addons: (options.addons || []).map((a) => ({
-      ...a,
-      id: a.id || uuidv4(),
-      labelEn: String(a.labelEn ?? ""),
-      labelAr: String(a.labelAr ?? ""),
-      priceModifier: normalizePriceModifier(a.priceModifier),
-    })),
+    addons: (options.addons || []).map((a) => {
+      const addon = {
+        ...a,
+        id: a.id || uuidv4(),
+        labelEn: String(a.labelEn ?? ""),
+        labelAr: String(a.labelAr ?? ""),
+        priceModifier: normalizePriceModifier(a.priceModifier),
+      };
+      // Price when the product is picked inside a box (template 10); only kept when valid.
+      delete addon.boxPriceModifier;
+      const boxPrice = normalizeBoxAddonPrice(a.boxPriceModifier);
+      if (boxPrice != null) addon.boxPriceModifier = boxPrice;
+      return addon;
+    }),
     removals: (options.removals || []).map((r) => ({
       ...r,
       id: r.id || uuidv4(),
@@ -254,7 +262,14 @@ export function normalizeV2Selection(selection) {
     if (Object.keys(groups).length) out.groups = sortedObject(groups);
   }
   if (selection.extra && typeof selection.extra === "object" && Object.keys(selection.extra).length) {
-    out.extra = JSON.parse(JSON.stringify(selection.extra));
+    const extra = JSON.parse(JSON.stringify(selection.extra));
+    // Add-ons on box items: stable order, empty → left out.
+    if ("itemAddons" in extra) {
+      const itemAddons = normalizeItemAddons(extra.itemAddons);
+      if (itemAddons) extra.itemAddons = itemAddons;
+      else delete extra.itemAddons;
+    }
+    if (Object.keys(extra).length) out.extra = extra;
   }
   return out;
 }

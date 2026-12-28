@@ -1,4 +1,5 @@
 import { isV2Selection, parseFormJsonString } from "./schema";
+import { itemPieceAddons } from "./itemAddons";
 import {
   migrateLegacyFormioToV2,
   legacyHasRenderableFields,
@@ -93,7 +94,26 @@ export function v2SelectionToCartBlocks(options, selection, lang) {
         half === "left" ? (L === "ar" ? " (النصف الأيسر)" : " (left half)")
         : half === "right" ? (L === "ar" ? " (النصف الأيمن)" : " (right half)")
         : "";
-      lines.push({ type: "line", key: `group_${group.id}_${it.id}`, text: `${qty > 1 ? `${qty}× ` : ""}${label}${halfText}` });
+      // Pieces with add-ons inside a box: "Pestolina + Chicken" (one line per combination).
+      const pieces = itemPieceAddons(it, selection.extra?.itemAddons?.[group.id]?.[it.id], Math.min(qty, Math.max(1, Number(it.maxQty) || 1)));
+      const combos = [];
+      pieces.forEach((piece) => {
+        const key = piece.map((a) => a.id).sort().join("|");
+        const row = combos.find((c) => c.key === key);
+        if (row) row.n += 1;
+        else combos.push({ key, n: 1, names: piece.map((a) => (L === "ar" ? a.labelAr || a.labelEn : a.labelEn || a.labelAr)) });
+      });
+      const plain = qty - pieces.length;
+      if (plain > 0) {
+        lines.push({ type: "line", key: `group_${group.id}_${it.id}`, text: `${plain > 1 ? `${plain}× ` : ""}${label}${halfText}` });
+      }
+      combos.forEach((c) => {
+        lines.push({
+          type: "line",
+          key: `group_${group.id}_${it.id}_${c.key}`,
+          text: `${c.n > 1 ? `${c.n}× ` : ""}${label}${halfText} + ${c.names.join(" + ")}`,
+        });
+      });
     });
     if (lines.length) {
       const title = L === "ar" ? group.labelAr || group.labelEn : group.labelEn || group.labelAr;

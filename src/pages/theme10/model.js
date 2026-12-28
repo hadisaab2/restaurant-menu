@@ -9,6 +9,7 @@
 import { resolveCustomerForm } from "../../product-options/resolveOptions";
 import { isPricedByItems, materializeLinkedGroups } from "../../product-options/linkedGroups";
 import { computeUnitPrice, sizeListPrice } from "../../product-options/pricing";
+import { normalizeItemAddons } from "../../product-options/itemAddons";
 import { getImageUrl } from "../../utilities/imageUrl";
 import { isComingSoonFlag } from "../../utilities/comingSoon";
 
@@ -100,16 +101,35 @@ export function boxListPrice(p, cat, info) {
   return { before: cheapest, price: applyDiscount(cheapest, pct), from: true, pct };
 }
 
-/** Cart selection for a box: spot picks are counted per group, plus extras. */
-export function boxSelection(info, slots, extras = {}) {
+/** Add-ons a picked item offers inside this box (empty for fixed-price boxes). */
+export function spotAddonChoices(info, gid, itemId) {
+  if (!info?.byItems || !itemId) return [];
+  return info.itemOf(gid, itemId)?.addons || [];
+}
+
+/**
+ * Cart selection for a box: spot picks are counted per group, plus extras.
+ * `spotAddons[i]` = add-on ids chosen for spot i (template 10 item add-ons);
+ * they go to `extra.itemAddons` (one list per piece), only when any is set.
+ */
+export function boxSelection(info, slots, extras = {}, spotAddons = []) {
   const groups = JSON.parse(JSON.stringify(extras.groups || {}));
+  const itemAddons = {};
   info.kinds.forEach((gid, i) => {
     const id = slots[i];
     if (!id) return;
     groups[gid] = groups[gid] || {};
     groups[gid][id] = (groups[gid][id] || 0) + 1;
+    const offered = new Set(spotAddonChoices(info, gid, id).map((a) => a.id));
+    const chosen = [...new Set((spotAddons[i] || []).map(String))].filter((a) => offered.has(a)).sort();
+    if (!chosen.length) return;
+    itemAddons[gid] = itemAddons[gid] || {};
+    (itemAddons[gid][id] = itemAddons[gid][id] || []).push(chosen);
   });
-  return { sizeId: null, addonIds: [...(extras.addonIds || [])], removalIds: [], groups };
+  const sel = { sizeId: null, addonIds: [...(extras.addonIds || [])], removalIds: [], groups };
+  const normalized = normalizeItemAddons(itemAddons);
+  if (normalized) sel.extra = { itemAddons: normalized };
+  return sel;
 }
 
 /** Today's opening hours ("12:00–23:00") from workingHours rows, or "". */

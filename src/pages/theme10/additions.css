@@ -259,3 +259,17 @@
   /* the lid makes the box taller: the tile grows with it instead of cutting the dips off */
   .t10 .boxes > .boxcard:only-child .boxcard__stage:has(.box--card) { aspect-ratio: auto; }
 }
+
+/* ---------------------------------------------------------------- add-ons on the pieces in a box (2026-12-28)
+   A pizza's own add-on offered inside a box priced by its contents ("Chicken +$2"), chosen per spot. */
+.t10 .bd-spotx ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.t10 .bd-spotx li { display: grid; gap: 6px; }
+.t10 .bd-spotx li + li { padding-top: 10px; border-top: 1px solid var(--line); }
+.t10 .bd-spotx__name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.t10 .bd-spotx__name b { font-weight: 700; font-size: 13.5px; line-height: 1.25; }
+.t10 .bd-spotx__name img, .t10 .bd-spotx__name .bdc__ph { flex: none; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--cream-2); }
+.t10 .bd-spotx__name img.is-rect { border-radius: 5px; }
+.t10 .bd-spotx__choices { display: flex; flex-wrap: wrap; gap: 6px; padding-inline-start: 34px; }
+.t10 .bd-spotx .choice { min-height: 40px; padding: 0 12px; gap: 6px; font-size: 13px; }
+.t10 .bd-spotx .choice svg { width: 14px; height: 14px; stroke-width: 2.6; }
+.t10 .bdc__add { font-weight: 600; color: var(--brand); }
