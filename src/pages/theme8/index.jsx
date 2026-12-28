@@ -358,6 +358,8 @@ export default function Theme8() {
         searchText={searchText}
         onMobileSearchOpen={() => setShowSearch(true)}
         onLogoClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        showAccount={features?.user_registration !== false}
+        popupHandler={popupHandler}
       />
 
       {/* Restaurant Info */}

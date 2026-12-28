@@ -97,7 +97,7 @@ export default function CartItems({ setblock }) {
     if (!blocks.length) return null;
 
     const { sizeLabel, addonLabels, removalLabels, legacyLines } = groupCartBlocks(blocks);
-    const hasVisual = sizeLabel || addonLabels.length || removalLabels.length;
+    const hasVisual = Boolean(sizeLabel || addonLabels.length || removalLabels.length);
 
     return (
       <>

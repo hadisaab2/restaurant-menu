@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getImageUrl } from "../../../utilities/imageUrl";
+import CustomerAccountNav from "../../../components/CustomerAccountNav";
 import {
   HeaderWrap, HeaderInner, HeaderStart, HeaderBrand, HeaderLogo, HeaderName,
   HeaderSearch, HeaderSearchIcon, HeaderSearchInput, HeaderSearchClear,
@@ -9,7 +10,7 @@ import {
 export default function Header({
   restaurant, restaurantName, activeLanguage, cartCount,
   onCartClick, onLanguageToggle, onSearchChange, searchText,
-  onMobileSearchOpen, onLogoClick,
+  onMobileSearchOpen, onLogoClick, showAccount = false, popupHandler,
 }) {
   const displayName = restaurant?.name || restaurantName || "";
   const [scrolled, setScrolled] = useState(false);
@@ -55,6 +56,15 @@ export default function Header({
           <MobileSearchBtn onClick={onMobileSearchOpen} aria-label="Search">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </MobileSearchBtn>
+          {/* Customer account: the shared panel used by themes 3 and 4 (its own icon, sign-in modal and menu). */}
+          {showAccount && (
+            <CustomerAccountNav
+              restaurant={restaurant}
+              restaurantName={restaurantName}
+              activeLanguage={activeLanguage}
+              popupHandler={popupHandler}
+            />
+          )}
           <HeaderIconBtn onClick={onLanguageToggle} aria-label="Switch language">
             {activeLanguage === "ar" ? "EN" : "ع"}
           </HeaderIconBtn>
