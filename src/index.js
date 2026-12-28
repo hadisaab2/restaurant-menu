@@ -4,6 +4,10 @@ import './index.css';
 import App from './App';
 import { installPreviewGuards } from './utilities/preview/previewMode';
 import { installViewportVars } from './utilities/viewportVars';
+import { isSplashActive, removeSplash } from './components/BrandSplash/splash';
+
+// The branded splash (public/index.html) only stays on a store's home page; drop it everywhere else.
+if (!isSplashActive()) removeSplash();
 
 // Studio / preview links only (?studio or ?preview in the URL): block orders, tracking and saves
 installPreviewGuards();

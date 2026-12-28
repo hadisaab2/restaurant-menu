@@ -83,6 +83,9 @@ export default function ApplicationRoutes() {
               <Route path="/c/:token" element={<CardPage />} />
               <Route path="/rewards" element={<MyRewardsPage slug={subdomain} />} />
               <Route path="/staff" element={<StaffApp slug={subdomain} />} />
+              {/* Unknown store (the menu request returns 404) and unknown paths: a real page, not a blank one */}
+              <Route path={NOTFOUND} element={<NotFound />} />
+              <Route path="*" element={<NotFound />} />
             </>
           ) : (
             <>

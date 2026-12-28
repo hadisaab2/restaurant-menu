@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { NOTFOUND } from "../../routes/URLs";
 import { useGetRestaurant } from "../../apis/restaurants/getRestaurant";
 import {
   addmenu,
@@ -12,19 +13,59 @@ import { initRestaurantPixel, shouldLoadRestaurantPixel } from "../../utilities/
 import usePreviewData from "../../utilities/preview/usePreviewData";
 import { isPreview } from "../../utilities/preview/previewMode";
 import { configureOrderTracking } from "../../utilities/orderTracking";
+import { brandFromRestaurant } from "../../components/BrandSplash/brand";
+import {
+  currentBrand,
+  hideSplash,
+  isSplashActive,
+  markSplash,
+  saveBrand,
+  showSplashError,
+  stylesReady,
+} from "../../components/BrandSplash/splash";
 
 // Lazy load themes — only the one needed for this restaurant will be downloaded
-const Theme1 = lazy(() => import("../../pages/theme1"));
-const Theme2 = lazy(() => import("../../pages/theme2"));
-const Theme3 = lazy(() => import("../../pages/theme3"));
-const Theme4 = lazy(() => import("../../pages/theme4"));
-const Theme5 = lazy(() => import("../../pages/theme5"));
-const Theme6 = lazy(() => import("../../pages/theme6"));
-const Theme7 = lazy(() => import("../../pages/theme7"));
-const Theme8 = lazy(() => import("../../pages/theme8"));
-const Theme9 = lazy(() => import("../../pages/theme9"));
-const Theme10 = lazy(() => import("../../pages/theme10"));
+const themeLoaders = {
+  1: () => import("../../pages/theme1"),
+  2: () => import("../../pages/theme2"),
+  3: () => import("../../pages/theme3"),
+  4: () => import("../../pages/theme4"),
+  5: () => import("../../pages/theme5"),
+  6: () => import("../../pages/theme6"),
+  7: () => import("../../pages/theme7"),
+  8: () => import("../../pages/theme8"),
+  9: () => import("../../pages/theme9"),
+  10: () => import("../../pages/theme10"),
+};
+const Theme1 = lazy(themeLoaders[1]);
+const Theme2 = lazy(themeLoaders[2]);
+const Theme3 = lazy(themeLoaders[3]);
+const Theme4 = lazy(themeLoaders[4]);
+const Theme5 = lazy(themeLoaders[5]);
+const Theme6 = lazy(themeLoaders[6]);
+const Theme7 = lazy(themeLoaders[7]);
+const Theme8 = lazy(themeLoaders[8]);
+const Theme9 = lazy(themeLoaders[9]);
+const Theme10 = lazy(themeLoaders[10]);
 const Theme3NotSubscribed = lazy(() => import("../../pages/theme3/NotSubscribed"));
+
+// Start downloading a theme as soon as its number is known (the server's splash
+// says it before the restaurant request returns). The chunk is fetched once.
+const prefetched = new Set();
+const prefetchTheme = (id) => {
+  const load = themeLoaders[Number(id)];
+  if (!load || prefetched.has(Number(id))) return;
+  prefetched.add(Number(id));
+  load().catch(() => prefetched.delete(Number(id)));
+};
+
+const parseTheme = (theme) => {
+  try {
+    return typeof theme === "string" ? JSON.parse(theme || "{}") || {} : theme || {};
+  } catch (e) {
+    return {};
+  }
+};
 
 // Tiny component inside Suspense — only renders after lazy chunk loads
 function ThemeLoaded({ onReady }) {
@@ -35,6 +76,12 @@ function ThemeLoaded({ onReady }) {
 export default function SubDomainTemplate({ restaurantName }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  // The branded splash from index.html is on screen (store home page); otherwise the old loader.
+  const [splashOn] = useState(() => {
+    const on = isSplashActive();
+    if (on) prefetchTheme(currentBrand()?.tpl);
+    return on;
+  });
   const { isLoading, response, error } = useGetRestaurant({
     restaurantName: restaurantName,
   });
@@ -42,14 +89,26 @@ export default function SubDomainTemplate({ restaurantName }) {
   const data = usePreviewData(response?.data);
 
   useEffect(() => {
-    if (error) {
-      navigate("/error/notfound");
-    }
-  }, [error, navigate]);
+    if (!error) return;
+    // An unknown store is "not found"; a network error or a server error keeps the
+    // splash with "Try again" (the old loader has no such state, so it goes to not found).
+    const status = error?.response?.status;
+    if (splashOn && status !== 404 && showSplashError()) return;
+    if (splashOn) hideSplash();
+    navigate(NOTFOUND);
+  }, [error, navigate, splashOn]);
 
   const restaurant = useSelector((state) => state.restaurant?.[restaurantName]);
-  const [isTrue, setIsTrue] = useState(true);
   const [themeReady, setThemeReady] = useState(false);
+  // The app's stylesheet may still be arriving (the server sends it without blocking the splash).
+  const [cssReady, setCssReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    stylesReady().then(() => live && setCssReady(true));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Check if restaurant is valid (subscribed/activated)
   useEffect(() => {
@@ -75,6 +134,9 @@ export default function SubDomainTemplate({ restaurantName }) {
   
   useEffect(() => {
     if (!isLoading && response?.data) {
+      prefetchTheme(data?.template_id ?? response.data.template_id);
+      // Next visit: this browser can paint the brand even before the server's splash arrives.
+      if (!isPreview()) saveBrand(brandFromRestaurant(response.data));
       dispatch(addmenu(data));
       configureOrderTracking(response.data, restaurantName);
       document.title = response.data.name;
@@ -113,14 +175,11 @@ export default function SubDomainTemplate({ restaurantName }) {
     dispatch(changelanuage({ name: restaurantName, activeLanguage: keepLang || defaultLang }));
   }, [data, isLoading]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsTrue(false);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
-
-
+  const onThemeReady = () => {
+    markSplash("theme-ready");
+    setThemeReady(true);
+    if (splashOn) hideSplash();
+  };
 
   // Don't render if restaurant is not valid
   // Only check response data to avoid stale Redux data
@@ -147,6 +206,7 @@ export default function SubDomainTemplate({ restaurantName }) {
         >
           <Suspense fallback={null}>
             <Theme3NotSubscribed restaurant={data} />
+            <ThemeLoaded onReady={hideSplash} />
           </Suspense>
         </ThemeProvider>
       );
@@ -154,7 +214,8 @@ export default function SubDomainTemplate({ restaurantName }) {
     return null;
   }
 
-  const dataReady = restaurant?.categories && !isLoading && !isTrue;
+  // No fixed minimum any more: the menu shows as soon as its data, its stylesheet and its theme are in.
+  const dataReady = restaurant?.categories && !isLoading && cssReady;
 
   return (
     <>
@@ -165,7 +226,7 @@ export default function SubDomainTemplate({ restaurantName }) {
         }}
       >
         <Suspense fallback={null}>
-          <ThemeLoaded onReady={() => setThemeReady(true)} />
+          <ThemeLoaded onReady={onThemeReady} />
           {restaurant?.template_id == 1 && <Theme1 />}
           {restaurant?.template_id == 2 && <Theme2 />}
           {restaurant?.template_id == 3 && <Theme3 />}
@@ -179,7 +240,13 @@ export default function SubDomainTemplate({ restaurantName }) {
         </Suspense>
       </ThemeProvider>
       }
-      <Loading restaurantName={restaurantName} viewLoading={dataReady && themeReady} />
+      {!splashOn && (
+        <Loading
+          restaurantName={restaurantName}
+          theme={data ? parseTheme(data.theme) : undefined}
+          viewLoading={dataReady && themeReady}
+        />
+      )}
     </>
   );
 
