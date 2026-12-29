@@ -294,10 +294,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
             </Table>
           </Box>
         ) : (
-          <Typography variant="body2" color="text.secondary">
-            No payments recorded yet.
-            {p.legacy && p.legacy.paymentDate ? ` The old grid said the next payment was due ${fmtDate(p.legacy.paymentDate)}${p.legacy.amount != null ? ` (${usd(p.legacy.amount)})` : ""}.` : ""}
-          </Typography>
+          <Typography variant="body2" color="text.secondary">No payments recorded yet. They appear here when you press Mark paid.</Typography>
         )}
       </Section>
 
