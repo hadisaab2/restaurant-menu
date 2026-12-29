@@ -70,6 +70,15 @@ export const contrast = (a, b) => {
   const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 };
+export const TRACK_DARK = "rgba(20,20,20,.12)";
+export const TRACK_LIGHT = "rgba(255,255,255,.24)";
+// Loading-screen settings in the theme (Superadmin → Restaurants → edit → "Loading screen").
+export const SPLASH_COLOR_KEYS = ["splashBackground", "splashBar", "splashInk"];
+export const SPLASH_NAME_MAX = 40;
+/** A custom brand name for the splash: no control characters, at most 40 characters. */
+export const cleanSplashName = (v) =>
+  // eslint-disable-next-line no-control-regex
+  typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, SPLASH_NAME_MAX).trim() : "";
 export const inkFor = (bg) => (contrast(bg, INK_DARK) >= contrast(bg, INK_LIGHT) ? INK_DARK : INK_LIGHT);
 
 const parseJson = (v) => {
@@ -111,7 +120,9 @@ export const titleCase = (slug) =>
 
 /**
  * Restaurant (API object) → splash brand:
- * { slug, name, bg, ink, accent, bar, logo, image, lang, dir, tpl }.
+ * { slug, name, bg, ink, accent, bar, track, logo, image, lang, dir, tpl }.
+ * theme.splashInk / splashBar override the computed colours, splashLogo "off" shows the
+ * name instead of the logo, splashName replaces the name.
  */
 export const brandFromRestaurant = (r, { bucket = DEFAULT_BUCKET } = {}) => {
   if (!r || typeof r !== "object") return null;
@@ -125,12 +136,14 @@ export const brandFromRestaurant = (r, { bucket = DEFAULT_BUCKET } = {}) => {
     safeHex(toHex(theme.backgroundColor)) ||
     (tpl ? TEMPLATE_BG[tpl] : null) ||
     "#ffffff";
-  const ink = inkFor(bg);
+  const ink = safeHex(toHex(theme.splashInk)) || inkFor(bg);
   const accent = safeHex(toHex(theme.mainColor));
-  const bar = accent && contrast(accent, bg) >= 3 ? accent : ink;
-  const image = imageUrl(theme.splashImage, bucket) || (legacy ? imageUrl(slug, bucket) : null);
-  const logo = imageUrl(r.logoURL, bucket);
+  const bar = safeHex(toHex(theme.splashBar)) || (accent && contrast(accent, bg) >= 3 ? accent : ink);
+  const track = luminance(ink) > 0.5 ? TRACK_LIGHT : TRACK_DARK;
+  const showLogo = theme.splashLogo !== "off";
+  const image = showLogo ? imageUrl(theme.splashImage, bucket) || (legacy ? imageUrl(slug, bucket) : null) : null;
+  const logo = showLogo ? imageUrl(r.logoURL, bucket) : null;
   const lang = r.default_language === "ar" ? "ar" : "en";
-  const name = String(r.display_name || titleCase(r.name)).trim().slice(0, 60);
-  return { slug, name, bg, ink, accent, bar, logo, image, lang, dir: lang === "ar" ? "rtl" : "ltr", tpl };
+  const name = cleanSplashName(theme.splashName) || String(r.display_name || titleCase(r.name)).trim().slice(0, 60);
+  return { slug, name, bg, ink, accent, bar, track, logo, image, lang, dir: lang === "ar" ? "rtl" : "ltr", tpl };
 };

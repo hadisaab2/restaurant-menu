@@ -81,6 +81,7 @@ import { useAddStatItem } from "../../../apis/statsSection/addStatItem";
 import { useEditStatItem } from "../../../apis/statsSection/editStatItem";
 import { useDeleteStatItem } from "../../../apis/statsSection/deleteStatItem";
 import BillingPanel from "./BillingPanel";
+import SplashEditor from "./SplashEditor";
 import { applyOverrides } from "../../../utilities/preview/previewMode";
 import { useGetAboutUs } from "../../../apis/aboutUs/getAboutUs";
 import { useUpdateAboutUsSectionQuery } from "../../../apis/aboutUs/updateAboutUsSection";
@@ -2523,6 +2524,19 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 </Box>
               ))}
             </ColorsBlock>
+            {/* Loading screen: theme.splashBackground / splashBar / splashInk / splashLogo / splashName, saved with the theme */}
+            {Number(template) > 0 && selectedProduct?.restaurant_id && (
+              <Box sx={{ width: "100%", mt: 3, mb: 2 }} id="loading-screen">
+                <FormSectionHeader>Loading screen</FormSectionHeader>
+                <SplashEditor
+                  restaurantId={selectedProduct.restaurant_id}
+                  defaultLanguage={watch("default_language") || selectedProduct.default_language}
+                  watch={watch}
+                  setValue={setValue}
+                  disabled={isViewOnly}
+                />
+              </Box>
+            )}
             {isTemplate4 && (
               <>
                 <FormSectionHeader>Category / Shop layout (theme4)</FormSectionHeader>
