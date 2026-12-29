@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Container } from "./styles";
 import "./styles.css";
+import { imageUrl, safeHex, toHex } from "../../../components/BrandSplash/brand";
 
 const STORAGE_URL = "https://storage.googleapis.com/menugic-images/";
 
+// Hard-coded splash screens. A theme's splashBackground / splashImage (bucket object
+// name) now does the same per restaurant; this list stays until those are set.
 const backgroundColors = [
   { name: "kacodoner", color: "rgb(255 233 226)" },
   { name: "aldaouksweets", color: "#E1DBCA" },
@@ -49,13 +52,15 @@ function isLightColor(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 155;
 }
 
-export default function Loading({ restaurantName, viewLoading }) {
+export default function Loading({ restaurantName, viewLoading, theme }) {
   const [hidden, setHidden] = useState(false);
 
   const restaurant = backgroundColors.find(
     (bg) => bg.name.toLowerCase() === restaurantName?.toLowerCase()
   );
-  const bgColor = restaurant ? restaurant.color : "#0a0a0a";
+  const themeBg = safeHex(toHex(theme?.splashBackground));
+  const themeImage = imageUrl(theme?.splashImage);
+  const bgColor = themeBg || (restaurant ? restaurant.color : "#0a0a0a");
   const light = isLightColor(bgColor);
 
   const ringStyle = light
@@ -83,8 +88,8 @@ export default function Loading({ restaurantName, viewLoading }) {
 
   if (hidden) return null;
 
-  const isHardcoded = restaurant != null;
-  const splashSrc = isHardcoded ? `${STORAGE_URL}${restaurantName}` : null;
+  const splashSrc = themeImage || (restaurant != null ? `${STORAGE_URL}${restaurantName}` : null);
+  const isHardcoded = splashSrc != null;
 
   return (
     <Container viewLoading={viewLoading} bg={bgColor}>

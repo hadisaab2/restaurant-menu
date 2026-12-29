@@ -27,6 +27,14 @@ const Theme3NotSubscribed = lazy(() => import("../../pages/theme3/NotSubscribed"
 
 
 
+const parseTheme = (theme) => {
+  try {
+    return typeof theme === "string" ? JSON.parse(theme || "{}") || {} : theme || {};
+  } catch (e) {
+    return {};
+  }
+};
+
 // Tiny component inside Suspense — only renders after lazy chunk loads
 function ThemeLoaded({ onReady }) {
   useEffect(() => { onReady(); }, []);
@@ -50,7 +58,6 @@ export default function Template() {
   }, [error, navigate]);
 
   const restaurant = useSelector((state) => state.restaurant?.[restaurantName]);
-  const [isTrue, setIsTrue] = useState(true);
   const [themeReady, setThemeReady] = useState(false);
 
   // Check if restaurant is valid (subscribed/activated)
@@ -117,12 +124,6 @@ export default function Template() {
     dispatch(changelanuage({ name: restaurantName, activeLanguage: keepLang || defaultLang }));
   }, [data, isLoading]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsTrue(false);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
   // Don't render if restaurant is not valid
   // Only check response data to avoid stale Redux data
   const getIsValid = () => {
@@ -155,7 +156,8 @@ export default function Template() {
     return null;
   }
 
- const dataReady = restaurant?.categories && !isLoading && !isTrue;
+ // No fixed minimum any more: the menu shows as soon as its data and its theme are in.
+ const dataReady = restaurant?.categories && !isLoading;
 
  return (
      <>
@@ -180,7 +182,7 @@ export default function Template() {
         </Suspense>
        </ThemeProvider>
        }
-       <Loading restaurantName={restaurantName} viewLoading={dataReady && themeReady} />
+       <Loading restaurantName={restaurantName} theme={data ? parseTheme(data.theme) : undefined} viewLoading={dataReady && themeReady} />
      </>
    );
    
