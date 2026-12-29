@@ -530,5 +530,105 @@
       "dir": "ltr",
       "tpl": 4
     }
+  },
+  {
+    "title": "small logo copy is preferred over the original",
+    "input": {
+      "name": "qa-splash-t4",
+      "template_id": 4,
+      "logoURL": "demos/primal-bbq/logo.png",
+      "default_language": "en",
+      "theme": "{\"backgroundColor\":\"#FAF8F4\",\"mainColor\":\"#C8201A\"}",
+      "logoSmallURL": "demos/primal-bbq/logo.sm.webp"
+    },
+    "expected": {
+      "slug": "qa-splash-t4",
+      "name": "Qa Splash T4",
+      "bg": "#faf8f4",
+      "ink": "#141414",
+      "accent": "#c8201a",
+      "bar": "#c8201a",
+      "track": "rgba(20,20,20,.12)",
+      "logo": "https://storage.googleapis.com/menugic-images/demos/primal-bbq/logo.sm.webp",
+      "image": null,
+      "lang": "en",
+      "dir": "ltr",
+      "tpl": 4
+    }
+  },
+  {
+    "title": "unsafe small logo copy falls back to the original",
+    "input": {
+      "name": "qa-splash-t4",
+      "template_id": 4,
+      "logoURL": "1700-logo.png",
+      "default_language": "en",
+      "theme": "{\"backgroundColor\":\"#FAF8F4\",\"mainColor\":\"#C8201A\"}",
+      "logoSmallURL": "../x.sm.webp"
+    },
+    "expected": {
+      "slug": "qa-splash-t4",
+      "name": "Qa Splash T4",
+      "bg": "#faf8f4",
+      "ink": "#141414",
+      "accent": "#c8201a",
+      "bar": "#c8201a",
+      "track": "rgba(20,20,20,.12)",
+      "logo": "https://storage.googleapis.com/menugic-images/1700-logo.png",
+      "image": null,
+      "lang": "en",
+      "dir": "ltr",
+      "tpl": 4
+    }
+  },
+  {
+    "title": "no small copy (null) uses the original",
+    "input": {
+      "name": "qa-splash-t4",
+      "template_id": 4,
+      "logoURL": "1700-logo.png",
+      "default_language": "en",
+      "theme": "{\"backgroundColor\":\"#FAF8F4\",\"mainColor\":\"#C8201A\"}",
+      "logoSmallURL": null
+    },
+    "expected": {
+      "slug": "qa-splash-t4",
+      "name": "Qa Splash T4",
+      "bg": "#faf8f4",
+      "ink": "#141414",
+      "accent": "#c8201a",
+      "bar": "#c8201a",
+      "track": "rgba(20,20,20,.12)",
+      "logo": "https://storage.googleapis.com/menugic-images/1700-logo.png",
+      "image": null,
+      "lang": "en",
+      "dir": "ltr",
+      "tpl": 4
+    }
+  },
+  {
+    "title": "splashLogo off ignores the small copy too",
+    "input": {
+      "name": "qa-splash-t4",
+      "template_id": 4,
+      "logoURL": "1700-logo.png",
+      "default_language": "en",
+      "theme": "{\"backgroundColor\":\"#FAF8F4\",\"mainColor\":\"#C8201A\",\"splashLogo\":\"off\"}",
+      "logoSmallURL": "1700-logo.sm.webp"
+    },
+    "expected": {
+      "slug": "qa-splash-t4",
+      "name": "Qa Splash T4",
+      "bg": "#faf8f4",
+      "ink": "#141414",
+      "accent": "#c8201a",
+      "bar": "#c8201a",
+      "track": "rgba(20,20,20,.12)",
+      "logo": null,
+      "image": null,
+      "lang": "en",
+      "dir": "ltr",
+      "tpl": 4
+    }
   }
 ]

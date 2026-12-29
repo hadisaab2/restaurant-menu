@@ -148,7 +148,8 @@ export default function SubDomainTemplate({ restaurantName }) {
         link.rel = 'icon';
         document.getElementsByTagName('head')[0].appendChild(link);
       }
-      link.href = `https://storage.googleapis.com/menugic-images/${response.data.logoURL}`;
+      // The logo's small copy (≤ 512 px) when the API sent one: a favicon needs no more.
+      link.href = `https://storage.googleapis.com/menugic-images/${response.data.logoSmallURL || response.data.logoURL}`;
 
 
       dispatch(

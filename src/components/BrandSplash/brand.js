@@ -142,7 +142,8 @@ export const brandFromRestaurant = (r, { bucket = DEFAULT_BUCKET } = {}) => {
   const track = luminance(ink) > 0.5 ? TRACK_LIGHT : TRACK_DARK;
   const showLogo = theme.splashLogo !== "off";
   const image = showLogo ? imageUrl(theme.splashImage, bucket) || (legacy ? imageUrl(slug, bucket) : null) : null;
-  const logo = showLogo ? imageUrl(r.logoURL, bucket) : null;
+  // logoSmallURL: the small splash copy of the logo (≤ 512 px), when the server knows one exists.
+  const logo = showLogo ? imageUrl(r.logoSmallURL, bucket) || imageUrl(r.logoURL, bucket) : null;
   const lang = r.default_language === "ar" ? "ar" : "en";
   const name = cleanSplashName(theme.splashName) || String(r.display_name || titleCase(r.name)).trim().slice(0, 60);
   return { slug, name, bg, ink, accent, bar, track, logo, image, lang, dir: lang === "ar" ? "rtl" : "ltr", tpl };
