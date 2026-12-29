@@ -108,7 +108,7 @@ export default function SplashEditor({ restaurantId, defaultLanguage, watch, set
           const own = HEX6.test(values[key]);
           const shown = own ? values[key] : defaults?.[brandKey] || "#ffffff";
           return (
-            <Box key={key} sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 1.25 }}>
+            <div key={key} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
               <input
                 type="color"
                 aria-label={`${label} colour`}
@@ -117,35 +117,40 @@ export default function SplashEditor({ restaurantId, defaultLanguage, watch, set
                 onChange={(e) => set(key, e.target.value.toLowerCase())}
                 style={{ width: 40, height: 36, border: "1px solid #e2e8f0", borderRadius: 8, padding: 2, cursor: disabled ? "default" : "pointer", background: "#fff" }}
               />
-              <TextField
-                size="small"
+              {/* Plain inputs: the admin page stretches MUI fields to 100 % on phones */}
+              <input
+                type="text"
                 value={values[key]}
                 placeholder={defaults?.[brandKey] || "#rrggbb"}
                 disabled={disabled}
+                aria-label={`${label} hex`}
+                aria-invalid={values[key] !== "" && !own}
                 onChange={(e) => set(key, e.target.value.trim().slice(0, 7))}
-                error={values[key] !== "" && !own}
-                inputProps={{ "aria-label": `${label} hex`, style: { fontFamily: "ui-monospace, monospace", fontSize: 13 } }}
-                sx={{ width: 118 }}
+                style={{
+                  width: 96, flex: "none", height: 36, padding: "0 10px", borderRadius: 8, fontSize: 13,
+                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", color: "#0f172a", background: "#fff",
+                  border: `1px solid ${values[key] !== "" && !own ? "#dc2626" : "#cbd5e1"}`,
+                }}
               />
-              <Box sx={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0 }}>
                 <Typography sx={{ fontSize: 13, fontWeight: 600, color: "#0f172a", lineHeight: 1.2 }}>{label}</Typography>
                 <Typography sx={{ fontSize: 11.5, color: "#64748b" }}>{own ? hint : `From the theme · ${hint}`}</Typography>
-              </Box>
-            </Box>
+              </div>
+            </div>
           );
         })}
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 1.5 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
           <Switch
             checked={values.splashLogo !== "off"}
             disabled={disabled}
             onChange={(e) => set("splashLogo", e.target.checked ? "on" : "off")}
             inputProps={{ "aria-label": "Show the logo" }}
           />
-          <Box>
+          <div style={{ minWidth: 0 }}>
             <Typography sx={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>Show the logo</Typography>
             <Typography sx={{ fontSize: 11.5, color: "#64748b" }}>Off, or when there is no logo: the brand name below.</Typography>
-          </Box>
-        </Box>
+          </div>
+        </div>
         <TextField
           size="small"
           label="Brand name (optional)"
@@ -188,14 +193,14 @@ export default function SplashEditor({ restaurantId, defaultLanguage, watch, set
             Replay
           </Button>
         </Box>
-        {/* Phone frame: a 390 × 844 screen shown at 70 % */}
-        <Box
-          sx={{
-            width: 273 + 20, height: 591 + 20, p: "10px", borderRadius: "38px", bgcolor: "#0f172a",
+        {/* Phone frame: a 390 × 844 screen shown at 70 %. Plain divs: the admin page forces MUI Boxes to 100 % on phones. */}
+        <div
+          style={{
+            width: 273, height: 591, padding: 10, boxSizing: "content-box", flex: "none", borderRadius: 38, background: "#0f172a",
             boxShadow: "0 18px 40px -18px rgba(15,23,42,.55), 0 2px 6px rgba(15,23,42,.2)", position: "relative",
           }}
         >
-          <Box sx={{ width: 273, height: 591, borderRadius: "30px", overflow: "hidden", bgcolor: brand?.bg || "#fff", position: "relative" }}>
+          <div style={{ width: 273, height: 591, borderRadius: 30, overflow: "hidden", background: brand?.bg || "#fff", position: "relative" }}>
             {preview?.html ? (
               <iframe
                 key={replay}
@@ -207,8 +212,8 @@ export default function SplashEditor({ restaurantId, defaultLanguage, watch, set
             ) : (
               <Typography sx={{ p: 3, fontSize: 13, color: "#64748b" }}>{error || "Loading the preview…"}</Typography>
             )}
-          </Box>
-        </Box>
+          </div>
+        </div>
         <Typography sx={{ fontSize: 11.5, color: "#64748b", maxWidth: 290, textAlign: "center" }}>
           {error ? error : "The real loading screen, rendered by the server with these settings. Replay restarts it."}
         </Typography>
