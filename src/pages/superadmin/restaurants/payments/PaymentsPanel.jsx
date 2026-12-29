@@ -8,6 +8,9 @@ import MarkPaidDialog from "./MarkPaidDialog";
 import InvoicesSection from "./InvoicesSection";
 import { ROW_STATUS, STATUS, errText, fmtDate, relativeDue, usd, waLink } from "./paymentUi";
 
+// The "Covers" column is dropped on phones so amount, status and the action stay in view.
+const HIDE_XS = { display: { xs: "none", sm: "table-cell" } };
+
 const Section = ({ title, hint, action, children }) => (
   <Box sx={{ mt: 2.5 }}>
     <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, flexWrap: "wrap", mb: 1 }}>
@@ -86,7 +89,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
   const otherCyclePrice = yearly ? s.monthlyAmount : s.yearlyAmount;
   const rows = data.schedule || [];
   const payments = data.payments || [];
-  const phone = form.phone || p.phone || "";
+  const phone = form.phone || p.phone || p.phoneFallback || "";
 
   const switchCycle = (cycle) => {
     if (!cycle || cycle === form.cycle) return;
@@ -183,7 +186,8 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
           <TextField id="pay-billed-to" label="Client name (on messages)" size="small" sx={{ flex: "1 1 200px" }} placeholder={p.billedTo}
             InputLabelProps={{ shrink: true }} value={form.billedTo} onChange={(e) => setForm({ ...form, billedTo: e.target.value })} />
           <TextField id="pay-phone" label="Client WhatsApp" size="small" sx={{ flex: "1 1 180px" }} placeholder="03 123 456 or +961…"
-            InputLabelProps={{ shrink: true }} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            InputLabelProps={{ shrink: true }} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            helperText={!form.phone && p.phoneFallback ? "Empty: WhatsApp uses the branch number" : " "} />
           <TextField id="pay-plan-name" label="Package name" size="small" sx={{ flex: "1 1 160px" }} placeholder={p.plan}
             InputLabelProps={{ shrink: true }} value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })} />
         </Box>
@@ -211,7 +215,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
                 <TableRow>
                   <TableCell>#</TableCell>
                   <TableCell>Due date</TableCell>
-                  <TableCell>Covers</TableCell>
+                  <TableCell sx={HIDE_XS}>Covers</TableCell>
                   <TableCell align="right">Amount</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell align="right" />
@@ -224,7 +228,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
                     <TableRow key={r.dueDate} hover>
                       <TableCell>{r.n}</TableCell>
                       <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>{fmtDate(r.dueDate)}</TableCell>
-                      <TableCell sx={{ whiteSpace: "nowrap", color: "text.secondary" }}>{fmtDate(r.periodStart)} – {fmtDate(r.periodEnd)}</TableCell>
+                      <TableCell sx={{ ...HIDE_XS, whiteSpace: "nowrap", color: "text.secondary" }}>{fmtDate(r.periodStart)} – {fmtDate(r.periodEnd)}</TableCell>
                       <TableCell align="right">{usd(r.amount)}</TableCell>
                       <TableCell><Chip size="small" label={rs.label} color={rs.color} variant={r.status === "upcoming" ? "outlined" : "filled"} /></TableCell>
                       <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
@@ -251,7 +255,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
               <TableHead>
                 <TableRow>
                   <TableCell>Paid on</TableCell>
-                  <TableCell>Covers</TableCell>
+                  <TableCell sx={HIDE_XS}>Covers</TableCell>
                   <TableCell align="right">Amount</TableCell>
                   <TableCell>Note</TableCell>
                   <TableCell align="right" />
@@ -264,7 +268,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
                       <TextField size="small" type="date" value={editing.paidAt} onChange={(e) => setEditing({ ...editing, paidAt: e.target.value })}
                         inputProps={{ "aria-label": "Paid on" }} />
                     </TableCell>
-                    <TableCell sx={{ whiteSpace: "nowrap", color: "text.secondary" }}>{fmtDate(row.period_start)} – {fmtDate(row.period_end)}</TableCell>
+                    <TableCell sx={{ ...HIDE_XS, whiteSpace: "nowrap", color: "text.secondary" }}>{fmtDate(row.period_start)} – {fmtDate(row.period_end)}</TableCell>
                     <TableCell align="right">
                       <TextField size="small" type="number" value={editing.amount} onChange={(e) => setEditing({ ...editing, amount: e.target.value })}
                         inputProps={{ step: 0.01, min: 0, "aria-label": "Amount" }} sx={{ width: 100 }} />
@@ -278,7 +282,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
                 ) : (
                   <TableRow key={row.id} hover>
                     <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>{fmtDate(row.paid_on)}</TableCell>
-                    <TableCell sx={{ whiteSpace: "nowrap", color: "text.secondary" }}>{fmtDate(row.period_start)} – {fmtDate(row.period_end)}</TableCell>
+                    <TableCell sx={{ ...HIDE_XS, whiteSpace: "nowrap", color: "text.secondary" }}>{fmtDate(row.period_start)} – {fmtDate(row.period_end)}</TableCell>
                     <TableCell align="right">{usd(row.amount)}</TableCell>
                     <TableCell>{row.note || ""}</TableCell>
                     <TableCell align="right">
