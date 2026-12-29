@@ -206,7 +206,9 @@ export default function SplashEditor({ restaurantId, defaultLanguage, watch, set
                 key={replay}
                 title="Loading screen preview"
                 srcDoc={preview.html}
-                sandbox=""
+                // No allow-scripts: nothing in the preview can run. allow-same-origin keeps the frame
+                // in-process, so it lays out at its own 390 px on every screen.
+                sandbox="allow-same-origin"
                 style={{ width: 390, height: 844, border: 0, transform: "scale(0.7)", transformOrigin: "0 0", display: "block" }}
               />
             ) : (

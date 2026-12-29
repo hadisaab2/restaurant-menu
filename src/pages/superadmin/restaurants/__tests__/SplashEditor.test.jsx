@@ -42,7 +42,7 @@ test("asks the server for the preview with hex-only values and the store's langu
   expect(url).toMatch(/\/superadmin\/restaurants\/296\/splash-preview$/);
   expect(opts.params).toMatchObject({ bg: "#1a1a2e", bar: "", ink: "", themeBg: "#FAF8F4", logo: "on", lang: "ar" });
   expect(opts.headers.Authorization).toMatch(/^Bearer /);
-  expect(screen.getByTitle("Loading screen preview").getAttribute("sandbox")).toBe("");
+  expect(screen.getByTitle("Loading screen preview").getAttribute("sandbox")).toBe("allow-same-origin"); // never allow-scripts
 });
 
 test("editing writes the theme keys; the slow state and the language reach the preview", async () => {
