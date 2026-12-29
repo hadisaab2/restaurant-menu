@@ -1,36 +1,19 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
-  Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Switch,
+  Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem,
   Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from "@mui/material";
 import {
-  downloadInvoicePdf, fetchInvoicePdf, getInvoiceShare, useCreateInvoice, useInvoiceAction, useRecordPayment,
-  useRestaurantBilling, useRestaurantInvoices, useUpdateBillingSettings, useUpdateInvoicePlan,
-} from "../../../apis/billing/billing";
+  downloadInvoicePdf, fetchInvoicePdf, getInvoiceShare, useCreateInvoice, useInvoiceAction, useRestaurantInvoices, useUpdateInvoicePlan,
+} from "../../../../apis/billing/billing";
+import { waDigits } from "./paymentUi";
 
 const fmtDate = (d) =>
   d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
 const usd = (n) => (n == null || n === "" || isNaN(Number(n)) ? "—" : `$${Number(n).toFixed(2)}`);
 const errText = (e) => (e && e.response && e.response.data && e.response.data.message) || "Something went wrong — try again";
 
-const STATE = {
-  off: { label: "Auto-suspend off", color: "default" },
-  not_set: { label: "Set a paid-through date", color: "warning" },
-  paid: { label: "Paid", color: "success" },
-  due: { label: "Payment due now", color: "warning" },
-  overdue: { label: "Overdue — suspends on next visit", color: "error" },
-  suspended: { label: "Suspended for non-payment", color: "error" },
-};
 const STATUS = { unpaid: { label: "Unpaid", color: "warning" }, paid: { label: "Paid", color: "success" }, void: { label: "Cancelled", color: "default" } };
-
-/** Lebanese numbers → international digits for wa.me (03 123456 / 76 973 501 / +961…). */
-const waDigits = (phone) => {
-  let d = String(phone || "").replace(/\D/g, "");
-  if (d.startsWith("00")) d = d.slice(2);
-  if (d.startsWith("961")) return d.replace(/^9610/, "961");
-  if (d.startsWith("0")) d = d.slice(1);
-  return d.length >= 7 && d.length <= 8 ? `961${d}` : d;
-};
 
 const Block = ({ title, children, action }) => (
   <Box sx={{ mt: 2, pt: 2, borderTop: "1px solid", borderColor: "divider" }}>
@@ -43,61 +26,31 @@ const Block = ({ title, children, action }) => (
 );
 
 /**
- * Everything about what one client pays Menugic: the plan and price, who the
- * invoices go to (and their WhatsApp), auto-suspension, invoices and payment
- * schedules, and the payment history.
+ * PDF invoices for one client (issue, download, send on WhatsApp, mark paid,
+ * cancel). The plan, price and schedule live in PaymentsPanel above it; this
+ * reads them from the same restaurant row.
  */
-export default function BillingPanel({ restaurantId }) {
-  const billing = useRestaurantBilling(restaurantId);
+export default function InvoicesSection({ restaurantId }) {
   const invoices = useRestaurantInvoices(restaurantId);
   const savePlan = useUpdateInvoicePlan(restaurantId);
-  const saveSettings = useUpdateBillingSettings(restaurantId);
-  const pay = useRecordPayment(restaurantId);
   const create = useCreateInvoice(restaurantId);
   const act = useInvoiceAction(restaurantId);
 
-  const [form, setForm] = useState(null);
   const [draft, setDraft] = useState(null);
   const [send, setSend] = useState(null);
-  const [payForm, setPayForm] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(null);
 
-  const s = billing.data?.status;
   const p = invoices.data?.profile;
-  useEffect(() => {
-    if (!s || !p) return;
-    setForm({
-      cycle: p.cycle, monthlyAmount: p.monthlyAmount ?? "", yearlyAmount: p.yearlyAmount ?? "",
-      plan: p.plan || "", billedTo: p.billedTo || "", phone: p.phone || "",
-      autoSuspend: !!s.enabled, dueDayEnd: s.dueDayEnd || 5, paidThrough: s.paidThrough || "",
-    });
-  }, [p?.cycle, p?.monthlyAmount, p?.yearlyAmount, p?.plan, p?.billedTo, p?.phone, s?.enabled, s?.dueDayEnd, s?.paidThrough]); // eslint-disable-line react-hooks/exhaustive-deps
-
   if (!restaurantId) return null;
-  if (billing.isLoading || invoices.isLoading || (!form && s && p)) return <Box sx={{ mt: 2 }}><CircularProgress size={20} /></Box>;
-  if (billing.isError || invoices.isError || !s || !p) {
-    return <Typography color="error" sx={{ mt: 2 }} variant="body2">Couldn't load billing. Check that the billing database updates have been run on the server.</Typography>;
-  }
+  if (invoices.isLoading) return <Box sx={{ mt: 2 }}><CircularProgress size={20} /></Box>;
+  if (invoices.isError || !p) return <Typography color="error" sx={{ mt: 2 }} variant="body2">Couldn't load invoices.</Typography>;
 
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const st = STATE[s.state] || STATE.off;
+  const form = {
+    cycle: p.cycle, monthlyAmount: p.monthlyAmount ?? "", yearlyAmount: p.yearlyAmount ?? "", phone: p.phone || "",
+  };
   const yearlyFallback = form.monthlyAmount !== "" ? (Number(form.monthlyAmount) * 12).toFixed(2) : "";
   const list = invoices.data.invoices;
-  const payments = billing.data.payments || [];
-
-  const onSave = async () => {
-    try {
-      await savePlan.mutateAsync({
-        cycle: form.cycle, monthlyAmount: form.monthlyAmount, yearlyAmount: form.yearlyAmount,
-        plan: form.plan, billedTo: form.billedTo, phone: form.phone,
-      });
-      await saveSettings.mutateAsync({ autoSuspend: form.autoSuspend, dueDayEnd: form.dueDayEnd, paidThrough: form.paidThrough || null });
-      setMessage("Billing saved");
-    } catch (e) {
-      setMessage(errText(e));
-    }
-  };
 
   // ── invoices ──
   const amountFor = (cycle, months) =>
@@ -152,7 +105,6 @@ export default function BillingPanel({ restaurantId }) {
   const rememberPhone = () => {
     if (send.phone && send.phone !== p.phone) {
       savePlan.mutate({ phone: send.phone });
-      setForm((f) => ({ ...f, phone: send.phone }));
     }
   };
   const canShareFiles = typeof navigator !== "undefined" && !!navigator.canShare;
@@ -192,76 +144,14 @@ export default function BillingPanel({ restaurantId }) {
     }
   };
 
-  // ── payment without an invoice ──
-  const onPay = () =>
-    pay.mutate(
-      { months: payForm.months, amount: payForm.amount === "" ? undefined : payForm.amount, note: payForm.note },
-      {
-        onSuccess: (res) => {
-          setPayForm(null);
-          setMessage(`Payment recorded — paid through ${fmtDate(res.status.paidThrough)}${res.reactivated ? ". Website is back online." : ""}`);
-          invoices.refetch();
-        },
-        onError: () => setMessage("Recording the payment failed — try again"),
-      }
-    );
-
   const draftTotal = draft ? Math.max(0, (Number(draft.amount) || 0) - (Number(draft.discount) || 0)) : 0;
   const draftSchedule = draft && draft.cycle === "monthly" && Number(draft.months) > 1;
 
   return (
-    <Box sx={{ mt: 3, p: 2, border: "1px solid", borderColor: "divider", borderRadius: 2, width: "100%" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Billing</Typography>
-        <Chip size="small" label={form.cycle === "yearly" ? "Yearly plan" : "Monthly plan"} color="primary" variant="outlined" />
-        <Chip size="small" label={st.label} color={st.color} />
-        <Typography variant="body2" color="text.secondary">
-          {s.paidThrough ? `Paid through ${fmtDate(s.paidThrough)}` : "Nothing paid yet"}
-          {s.deadline && s.enabled ? ` · next month due by ${fmtDate(s.deadline)}` : ""}
-          {" · "}clients pay by Whish or OMT to 70 886 986
-        </Typography>
-      </Box>
-
-      <Block title="Plan">
-        <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <ToggleButtonGroup size="small" exclusive value={form.cycle} onChange={(e, v) => v && setForm({ ...form, cycle: v })}>
-            <ToggleButton value="monthly">Monthly</ToggleButton>
-            <ToggleButton value="yearly">Yearly</ToggleButton>
-          </ToggleButtonGroup>
-          <TextField id="bill-monthly" label="Monthly price ($)" type="number" size="small" sx={{ width: 150 }} inputProps={{ step: 0.01, min: 0 }}
-            value={form.monthlyAmount} onChange={set("monthlyAmount")} />
-          <TextField id="bill-yearly" label="Yearly price ($)" type="number" size="small" sx={{ width: 150 }} inputProps={{ step: 0.01, min: 0 }}
-            placeholder={yearlyFallback} InputLabelProps={{ shrink: true }} helperText={yearlyFallback && form.yearlyAmount === "" ? "Empty = 12 × monthly" : ""}
-            value={form.yearlyAmount} onChange={set("yearlyAmount")} />
-          <TextField id="bill-plan" label="Plan name" size="small" sx={{ width: 170 }} value={form.plan} onChange={set("plan")} />
-          <TextField id="bill-to" label="Billed to" size="small" sx={{ flex: "1 1 180px" }} value={form.billedTo} onChange={set("billedTo")} />
-        </Box>
-      </Block>
-
-      <Block title="Client & payments">
-        <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <TextField id="bill-phone" label="Client WhatsApp (invoices go here)" size="small" sx={{ width: 250 }}
-            value={form.phone} onChange={set("phone")} helperText="03 123 456, 76 973 501 or +961…" />
-          <TextField id="bill-due-day" label="Pay by day" type="number" size="small" sx={{ width: 110 }}
-            inputProps={{ min: 1, max: 28 }} helperText={`1st–${form.dueDayEnd || 5}th of the month`} value={form.dueDayEnd} onChange={set("dueDayEnd")} />
-          <TextField id="bill-paid-through" label="Paid through" type="date" size="small" sx={{ width: 170 }}
-            InputLabelProps={{ shrink: true }} helperText="Moves by itself when a month is paid" value={form.paidThrough || ""} onChange={set("paidThrough")} />
-          <FormControlLabel
-            control={<Switch checked={!!form.autoSuspend} onChange={(e) => setForm({ ...form, autoSuspend: e.target.checked })} />}
-            label="Suspend the website automatically if unpaid"
-          />
-        </Box>
-        <Box sx={{ display: "flex", gap: 1, mt: 1.5, alignItems: "center", flexWrap: "wrap" }}>
-          <Button variant="contained" size="small" onClick={onSave} disabled={savePlan.isPending || saveSettings.isPending}>
-            {savePlan.isPending || saveSettings.isPending ? "Saving…" : "Save billing"}
-          </Button>
-          <Typography variant="caption" color="text.secondary">Billing saves here, separately from “Save changes” at the top.</Typography>
-        </Box>
-      </Block>
-
+    <Box sx={{ width: "100%" }}>
       {message && <Typography variant="body2" sx={{ mt: 2, fontWeight: 600 }} color="primary">{message}</Typography>}
 
-      <Block title="Invoices" action={<Button variant="contained" size="small" onClick={openDraft}>New invoice</Button>}>
+      <Block title="PDF invoices (optional)" action={<Button variant="outlined" size="small" onClick={openDraft}>New invoice</Button>}>
         {list.length > 0 ? (
           <Box sx={{ overflowX: "auto" }}>
             <Table size="small">
@@ -304,53 +194,7 @@ export default function BillingPanel({ restaurantId }) {
             </Table>
           </Box>
         ) : (
-          <Typography variant="body2" color="text.secondary">No invoices yet. Set the price, then “New invoice”.</Typography>
-        )}
-      </Block>
-
-      <Block
-        title="Payment history"
-        action={!payForm && <Button size="small" onClick={() => setPayForm({ months: 1, amount: "", note: "" })}>Record a payment without an invoice</Button>}
-      >
-        {payForm && (
-          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "center", mb: 2, p: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
-            <TextField id="pay-months" select label="Months" size="small" sx={{ width: 110 }} value={payForm.months}
-              onChange={(e) => setPayForm({ ...payForm, months: e.target.value })}>
-              {[1, 2, 3, 6, 12].map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}
-            </TextField>
-            <TextField id="pay-amount" label="Amount ($)" type="number" size="small" sx={{ width: 130 }} InputLabelProps={{ shrink: true }}
-              placeholder={form.monthlyAmount !== "" ? (Number(form.monthlyAmount) * payForm.months).toFixed(2) : ""}
-              value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} />
-            <TextField id="pay-note" label="Note" size="small" sx={{ flex: "1 1 180px" }} value={payForm.note} onChange={(e) => setPayForm({ ...payForm, note: e.target.value })} />
-            <Button variant="contained" size="small" onClick={onPay} disabled={pay.isPending}>Record payment</Button>
-            <Button size="small" onClick={() => setPayForm(null)}>Close</Button>
-          </Box>
-        )}
-        {payments.length > 0 ? (
-          <Box sx={{ overflowX: "auto" }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Paid on</TableCell>
-                  <TableCell>Covers</TableCell>
-                  <TableCell align="right">Amount</TableCell>
-                  <TableCell>Note</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {payments.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell>{fmtDate(row.paid_at)}</TableCell>
-                    <TableCell>{fmtDate(row.period_start)} – {fmtDate(row.period_end)}</TableCell>
-                    <TableCell align="right">{usd(row.amount)}</TableCell>
-                    <TableCell>{row.note || ""}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Box>
-        ) : (
-          <Typography variant="body2" color="text.secondary">No payments yet.</Typography>
+          <Typography variant="body2" color="text.secondary">No invoices. Only needed when a client asks for a formal invoice (PDF).</Typography>
         )}
       </Block>
 

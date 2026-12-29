@@ -30,6 +30,7 @@ import {
   Box,
   Button,
   Checkbox,
+  Chip,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -80,7 +81,8 @@ import { useUpdateStatsSection } from "../../../apis/statsSection/updateStatsSec
 import { useAddStatItem } from "../../../apis/statsSection/addStatItem";
 import { useEditStatItem } from "../../../apis/statsSection/editStatItem";
 import { useDeleteStatItem } from "../../../apis/statsSection/deleteStatItem";
-import BillingPanel from "./BillingPanel";
+import PaymentsPanel from "./payments/PaymentsPanel";
+import { FILTERS, countByFilter, matchesFilter } from "./payments/paymentUi";
 import SplashEditor from "./SplashEditor";
 import { applyOverrides } from "../../../utilities/preview/previewMode";
 import { useGetAboutUs } from "../../../apis/aboutUs/getAboutUs";
@@ -98,7 +100,7 @@ const SETTINGS_TABS = [
   { id: "design", label: "Design" },
   { id: "content", label: "Home page" },
   { id: "orders", label: "Orders & WhatsApp" },
-  { id: "payment", label: "Payment & billing" },
+  { id: "payment", label: "Payments" },
   { id: "features", label: "Features" },
 ];
 /** Required fields outside General → their tab (used when Save finds a missing field). */
@@ -167,9 +169,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
   const [excelMessage, setExcelMessage] = useState(null);
   const [gridSearch, setGridSearch] = useState("");
   const [liveTab, setLiveTab] = useState(1);
-  const [paymentDateFrom, setPaymentDateFrom] = useState("");
-  const [paymentDateTo, setPaymentDateTo] = useState("");
-  const [paymentDatePassedOnly, setPaymentDatePassedOnly] = useState(false);
+  // Grid payment filter (all | overdue | due_soon | paid | not_set), on restaurant.billing.status.
+  const [payFilter, setPayFilter] = useState("all");
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -192,9 +193,6 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
     filterParams: {
       is_live: liveTab === 0 ? "1" : "0",
       ...(gridSearch.trim() && { search: gridSearch.trim() }),
-      ...(paymentDateFrom && { paymentDateFrom }),
-      ...(paymentDateTo && { paymentDateTo }),
-      ...(paymentDatePassedOnly && { paymentDatePassed: "1" }),
     },
   });
 
@@ -636,6 +634,9 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
     }
   }, [isLoading, response]);
 
+  const payCounts = countByFilter(restaurants);
+  const shownRestaurants = isSalesMode ? restaurants : restaurants.filter((r) => matchesFilter(r, payFilter));
+
   const handleEdit = ({
     username,
     phone_number,
@@ -758,16 +759,8 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
     setValue("business_type", business_type || "restaurant");
     setValue("all_items_style", all_items_style || "grid");
     setValue("product_details_carousel_style", product_details_carousel_style || "normal");
-    // Convert yyyy-mm-dd to dd/mm/yyyy for display
-    const pdRaw = payment_date ? (payment_date.split?.("T")?.[0] ?? payment_date) : "";
-    if (pdRaw && pdRaw.includes("-")) {
-      const [y, m, d] = pdRaw.split("-");
-      setValue("payment_date", `${parseInt(d)}/${parseInt(m)}/${y}`);
-    } else {
-      setValue("payment_date", pdRaw);
-    }
-    setValue("amount", amount != null && amount !== "" ? amount : "");
-    setValue("is_paid", !!is_paid);
+    // payment_date / amount / is_paid are no longer form fields: the Payments panel
+    // owns them (it keeps payment_date in step with the next due date).
     setValue("is_vip", !!is_vip);
     setValue("google_maps_api_key", google_maps_api_key || "");
     setValue("country_code", country_code || "961");
@@ -863,9 +856,6 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
           business_type: data.business_type || "restaurant",
           all_items_style: data.all_items_style || "grid",
           product_details_carousel_style: data.product_details_carousel_style || "normal",
-          payment_date: data.payment_date || null,
-          amount: data.amount != null && data.amount !== "" ? data.amount : null,
-          is_paid: data.is_paid === true || data.is_paid === "true" || data.is_paid === 1,
           is_vip: data.is_vip === true || data.is_vip === "true" || data.is_vip === 1,
           parent_id: data.parent_id || null,
         };
@@ -1039,35 +1029,28 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
               onChange={(e) => setGridSearch(e.target.value)}
               sx={{ minWidth: 200, flex: 1 }}
             />
-            <TextField
-              size="small"
-              label="Payment date from"
-              type="date"
-              value={paymentDateFrom}
-              onChange={(e) => setPaymentDateFrom(e.target.value)}
-              InputLabelProps={{ shrink: true }}
-              sx={{ width: 160 }}
-            />
-            <TextField
-              size="small"
-              label="Payment date to"
-              type="date"
-              value={paymentDateTo}
-              onChange={(e) => setPaymentDateTo(e.target.value)}
-              InputLabelProps={{ shrink: true }}
-              sx={{ width: 160 }}
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={paymentDatePassedOnly}
-                  onChange={(e) => setPaymentDatePassedOnly(e.target.checked)}
-                  sx={{ "&.Mui-checked": { color: "#5eabb1" } }}
-                />
-              }
-              label="Need renewal"
-              sx={{ "& .MuiFormControlLabel-label": { fontSize: "13px", color: "#64748b" } }}
-            />
+            {!isSalesMode && (
+              <Box role="group" aria-label="Filter by payment status" sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", alignItems: "center" }}>
+                <Typography component="span" sx={{ fontSize: 13, color: "#64748b", mr: 0.5 }}>Payments:</Typography>
+                {FILTERS.map((f) => {
+                  const n = payCounts[f.id] || 0;
+                  const active = payFilter === f.id;
+                  return (
+                    <Chip
+                      key={f.id}
+                      label={`${f.label} ${n}`}
+                      size="small"
+                      clickable
+                      aria-pressed={active}
+                      onClick={() => setPayFilter(f.id)}
+                      color={active ? (f.id === "overdue" ? "error" : f.id === "due_soon" ? "warning" : f.id === "paid" ? "success" : "primary") : "default"}
+                      variant={active ? "filled" : "outlined"}
+                      sx={{ fontWeight: 600 }}
+                    />
+                  );
+                })}
+              </Box>
+            )}
           </Box>
           {/* <Table>
             <thead>
@@ -1101,7 +1084,7 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
             </tbody>
           </Table> */}
           <TableRestaurants
-            restaurants={restaurants}
+            restaurants={shownRestaurants}
             setSelectedIdForAction={setSelectedIdForAction}
             setIsPopupOpen={setIsPopupOpen}
             handleEdit={handleEdit}
@@ -2056,44 +2039,6 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
             </SettingsPane>
             <SettingsPane hidden={settingsTab !== "payment"}>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center", mt: 1 }}>
-              <TextField
-                label="Payment Date (dd/mm/yyyy)"
-                type="text"
-                placeholder="17/3/2025"
-                {...register("payment_date", {
-                  setValueAs: (v) => {
-                    if (!v) return null;
-                    // Accept dd/mm/yyyy and convert to yyyy-mm-dd for API
-                    const parts = v.split("/");
-                    if (parts.length === 3) {
-                      const [d, m, y] = parts;
-                      return `${y.padStart(4, "20")}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
-                    }
-                    return v; // already yyyy-mm-dd
-                  },
-                })}
-                InputLabelProps={{ shrink: true }}
-                style={{ width: "180px" }}
-              />
-              <TextField
-                label="Amount"
-                type="number"
-                inputProps={{ step: 0.01, min: 0 }}
-                {...register("amount")}
-                style={{ width: "120px" }}
-              />
-              <FormControl component="fieldset" style={{ display: "inline-flex" }}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      {...register("is_paid")}
-                      defaultChecked={!!selectedProduct?.is_paid}
-                      onChange={(e) => setValue("is_paid", e.target.checked)}
-                    />
-                  }
-                  label="Is Paid"
-                />
-              </FormControl>
               <FormControl component="fieldset" style={{ display: "inline-flex" }}>
                 <FormControlLabel
                   control={
@@ -2107,7 +2052,12 @@ export default function Restaurants({ readOnly = false, salesUserId = null, base
                 />
               </FormControl>
             </Box>
-            {!readOnly && !isSalesMode && selectedProduct?.restaurant_id && <BillingPanel restaurantId={selectedProduct.restaurant_id} />}
+            {!readOnly && !isSalesMode && selectedProduct?.restaurant_id && (
+              <PaymentsPanel restaurantId={selectedProduct.restaurant_id} onChanged={refetch} />
+            )}
+            {!readOnly && !isSalesMode && !selectedProduct?.restaurant_id && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>Save the restaurant first, then set its payment plan here.</Typography>
+            )}
             </SettingsPane>
             <SettingsPane hidden={settingsTab !== "content"}>
             <FormSectionHeader>Slogan & Slogan Subtext</FormSectionHeader>
