@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React from "react";
 import {
   Container,
   Brand,
@@ -14,11 +14,9 @@ import { useDispatch, useSelector } from "react-redux";
 import { changelanuage } from "../../../../redux/restaurant/restaurantActions";
 import { useParams } from "react-router-dom";
 import CustomerAccountNav from "../../../../components/CustomerAccountNav";
-import { IoPersonOutline } from "react-icons/io5";
 
 export default function HeaderTop({ setshowSidebar, showSidebar }) {
   const { restaurantName: paramRestaurantName } = useParams();
-  const customerAccountRef = useRef(null);
 
   const hostname = window.location.hostname;
   const subdomain = hostname.split(".")[0];
@@ -53,25 +51,13 @@ export default function HeaderTop({ setshowSidebar, showSidebar }) {
         </ButtonsContainer>
 
         <ButtonsContainer style={{ gap: 8 }}>
-          {/* User Account Icon */}
+          {/* User account: the shared panel renders its own icon, sign-in modal and menu. */}
           {features?.user_registration !== false && (
-            <div
-              onClick={() => customerAccountRef.current?.toggle?.()}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: "50%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                background: restaurant?.theme ? JSON.parse(restaurant.theme)?.languagebackground || "#f0f0f0" : "#f0f0f0",
-                color: restaurant?.theme ? JSON.parse(restaurant.theme)?.languageTextColor || "#666" : "#666",
-                fontSize: 16,
-              }}
-            >
-              <IoPersonOutline />
-            </div>
+            <CustomerAccountNav
+              restaurant={restaurant}
+              restaurantName={restaurantName}
+              activeLanguage={activeLanguage}
+            />
           )}
 
           {/* Language Toggle */}
@@ -97,17 +83,6 @@ export default function HeaderTop({ setshowSidebar, showSidebar }) {
           )}
         </ButtonsContainer>
       </HeaderWrapper>
-
-      {/* Customer Account Nav */}
-      {features?.user_registration !== false && (
-        <CustomerAccountNav
-          ref={customerAccountRef}
-          restaurantName={restaurantName}
-          restaurantId={restaurant?.id}
-          activeLanguage={activeLanguage}
-          accentColor={restaurant?.theme ? JSON.parse(restaurant.theme)?.mainColor || "#5eabb1" : "#5eabb1"}
-        />
-      )}
     </Container>
   );
 }

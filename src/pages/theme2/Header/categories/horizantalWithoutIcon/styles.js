@@ -109,8 +109,10 @@ width: auto;
 export const CategoryName = styled.span`
 
     text-align: center;
-    white-space: normal;
-    word-wrap: break-word;
+    /* One line, and never split a word: the chip grows to fit its name. */
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
     font-size: 12px;
   user-select: none !important;
   -webkit-user-select: none !important;  /* For Safari (iOS) */
