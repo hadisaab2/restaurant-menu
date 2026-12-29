@@ -6,6 +6,10 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import { Delete, Edit, View, EditDeleteIcons, Table, TableWrapper, Td, Th, Tr } from "./styles";
 import { getCookie } from "../../../../utilities/manageCookies";
+import Chip from "@mui/material/Chip";
+import MarkPaidDialog from "../payments/MarkPaidDialog";
+import PaymentsDialog from "../payments/PaymentsDialog";
+import { STATUS, fmtDate, planLabel, relativeDue, statusOf } from "../payments/paymentUi";
 
 
 const API = process.env.REACT_APP_BASE_URL;
@@ -38,12 +42,12 @@ const REMINDER_TEMPLATES = [
   },
 ];
 
-function isPaymentDatePassed(paymentDate) {
-  if (!paymentDate) return false;
-  const d = typeof paymentDate === "string" ? paymentDate.split("T")[0] : paymentDate;
-  if (!d) return false;
-  return d < new Date().toISOString().slice(0, 10);
-}
+const isUnpaid = (restaurant) => ["overdue", "suspended"].includes(statusOf(restaurant));
+
+const linkButton = {
+  background: "none", border: "none", padding: 0, cursor: "pointer", font: "inherit", color: "#0f766e",
+  fontSize: 12, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2,
+};
 
 const toggleStyle = (active) => ({
   display: "inline-block",
@@ -74,6 +78,11 @@ export default function TableRestaurants({
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [paymentsOf, setPaymentsOf] = useState(null); // restaurant whose payments dialog is open
+  const [markPaidOf, setMarkPaidOf] = useState(null); // restaurant being marked paid from the grid
+  const [flash, setFlash] = useState("");
+  // Superadmin only: GET /sales/restaurants never carries billing.
+  const showBilling = !salesUserId && restaurants.some((r) => r.billing !== undefined);
 
   const allIds = restaurants.map((r) => r.restaurant_id);
   const allSelected = allIds.length > 0 && allIds.every((id) => selectedIds.has(id));
@@ -151,8 +160,10 @@ export default function TableRestaurants({
     const tpl = REMINDER_TEMPLATES[templateIdx];
     const name = restaurant.restaurantName || restaurant.username || "";
     const url = `${restaurant.username || restaurant.restaurantName || ""}.menugic.com`;
-    const amount = restaurant.amount != null ? restaurant.amount : "—";
-    const date = formatPaymentDate(restaurant.payment_date);
+    const b = restaurant.billing || {};
+    const price = b.price != null ? b.price : restaurant.amount;
+    const amount = price != null ? price : "—";
+    const date = formatPaymentDate(b.nextDue || restaurant.payment_date);
 
     const fill = (text) => text
       .replace(/\{restaurant_name\}/g, name)
@@ -175,6 +186,11 @@ export default function TableRestaurants({
 
   return (
     <>
+      {flash && (
+        <div role="status" style={{ padding: "8px 14px", borderRadius: 8, marginBottom: 8, background: "rgba(16,185,129,0.1)", color: "#047857", fontSize: 13, fontWeight: 600 }}>
+          {flash}
+        </div>
+      )}
       {!readOnly && !salesUserId && selectedIds.size > 0 && (
         <div style={{
           display: "flex", alignItems: "center", gap: 12, padding: "8px 16px",
@@ -223,16 +239,19 @@ export default function TableRestaurants({
               <Th>Restaurant name</Th>
               <Th>Link</Th>
               <Th>Phone</Th>
-              <Th>Payment date</Th>
-              <Th>Amount</Th>
-              <Th>Is paid</Th>
+              {showBilling && <Th>Plan</Th>}
+              {showBilling && <Th>Next due</Th>}
+              {showBilling && <Th>Last paid</Th>}
+              {showBilling && <Th>Status</Th>}
               <Th>Landing</Th>
               <Th>Actions</Th>
             </tr>
           </thead>
           <tbody>
             {restaurants.map((restaurant) => {
-              const needRenewal = isPaymentDatePassed(restaurant.payment_date);
+              const needRenewal = showBilling && isUnpaid(restaurant);
+              const b = restaurant.billing || null;
+              const st = STATUS[statusOf(restaurant)] || STATUS.not_set;
               const onLanding = restaurant.showInMainWebsite === true || restaurant.showInMainWebsite === 1;
               return (
                 <Tr key={restaurant.restaurant_id} $needRenewal={needRenewal}>
@@ -259,21 +278,40 @@ export default function TableRestaurants({
                     </a>
                   </Td>
                   <Td>{restaurant.phone_number}</Td>
-                  <Td>{formatPaymentDate(restaurant.payment_date)}</Td>
-                  <Td>{restaurant.amount != null ? restaurant.amount : "\u2014"}</Td>
-                  <Td>
-                    <span style={{
-                      display: "inline-block",
-                      padding: "3px 10px",
-                      borderRadius: "6px",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      background: restaurant.is_paid ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.08)",
-                      color: restaurant.is_paid ? "#059669" : "#dc2626",
-                    }}>
-                      {restaurant.is_paid ? "Yes" : "No"}
-                    </span>
-                  </Td>
+                  {showBilling && (
+                    <Td style={{ whiteSpace: "nowrap" }} title={b && b.price == null && b.legacyAmount != null ? "From the old Amount field: set the price in Payments" : undefined}>
+                      {planLabel(b)}
+                    </Td>
+                  )}
+                  {showBilling && (
+                    <Td style={{ whiteSpace: "nowrap" }}>
+                      <div style={{ fontWeight: 600 }}>{fmtDate(b && b.nextDue)}</div>
+                      {b && b.nextDue && (
+                        <div style={{ fontSize: 11, color: b.daysUntilDue < 0 ? "#dc2626" : "#64748b" }}>{relativeDue(b.daysUntilDue)}</div>
+                      )}
+                    </Td>
+                  )}
+                  {showBilling && (
+                    <Td style={{ whiteSpace: "nowrap" }}>
+                      <div>{fmtDate(b && b.lastPaidAt)}</div>
+                      {!readOnly && b && b.nextDue && (
+                        <button type="button" style={linkButton} onClick={() => setMarkPaidOf(restaurant)}>Mark paid</button>
+                      )}
+                    </Td>
+                  )}
+                  {showBilling && (
+                    <Td>
+                      <Chip
+                        size="small"
+                        label={st.label}
+                        color={st.color}
+                        variant={st.color === "default" ? "outlined" : "filled"}
+                        onClick={readOnly ? undefined : () => setPaymentsOf(restaurant)}
+                        title="Open payments"
+                        sx={{ fontWeight: 700 }}
+                      />
+                    </Td>
+                  )}
                   <Td>
                     <button
                       style={toggleStyle(onLanding)}
@@ -334,8 +372,8 @@ export default function TableRestaurants({
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12, background: "#f8fafc", borderRadius: 8, padding: 12 }}>
                 <div><strong>Restaurant:</strong> {reminderOpen.restaurantName}</div>
                 <div><strong>URL:</strong> menugic.com/{reminderOpen.restaurantName || reminderOpen.username}</div>
-                <div><strong>Payment date:</strong> {formatPaymentDate(reminderOpen.payment_date)}</div>
-                <div><strong>Amount:</strong> ${reminderOpen.amount || "—"}</div>
+                <div><strong>Next payment due:</strong> {formatPaymentDate((reminderOpen.billing && reminderOpen.billing.nextDue) || reminderOpen.payment_date)}</div>
+                <div><strong>Amount:</strong> ${(reminderOpen.billing && reminderOpen.billing.price) || reminderOpen.amount || "—"}</div>
                 <div><strong>Phone:</strong> {reminderOpen.phone_number || "N/A"}</div>
               </div>
 
@@ -377,6 +415,18 @@ export default function TableRestaurants({
           <button onClick={sendReminder} disabled={!reminderOpen?.phone_number} style={{ padding: "8px 18px", borderRadius: 8, border: "none", background: "#5eabb1", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: reminderOpen?.phone_number ? 1 : 0.5 }}>Open WhatsApp</button>
         </DialogActions>
       </Dialog>
+
+      <PaymentsDialog restaurant={paymentsOf} onClose={() => setPaymentsOf(null)} onChanged={onRefresh} />
+      <MarkPaidDialog
+        open={!!markPaidOf}
+        onClose={() => setMarkPaidOf(null)}
+        restaurantId={markPaidOf && markPaidOf.restaurant_id}
+        name={markPaidOf ? markPaidOf.restaurantName || markPaidOf.username : ""}
+        onDone={(text) => {
+          setFlash(`${markPaidOf ? markPaidOf.restaurantName || markPaidOf.username : ""}: ${text}`);
+          if (onRefresh) onRefresh();
+        }}
+      />
 
       {/* Bulk Delete Confirmation Dialog */}
       <Dialog open={bulkDeleteOpen} onClose={() => setBulkDeleteOpen(false)}>

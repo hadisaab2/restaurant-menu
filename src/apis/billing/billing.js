@@ -88,3 +88,29 @@ export const downloadInvoicePdf = async (invoice) => {
 // GET /restaurants/billing/invoices/:invoiceId/share → { link, text, phone }
 export const getInvoiceShare = async (invoiceId) =>
   (await axios.get(`${BASE_URL}/restaurants/billing/invoices/${invoiceId}/share`, { headers: headers() })).data;
+
+// ───────────── payments (plan, schedule, payment received) ─────────────
+// Each returns the full GET /restaurants/billing/:id answer
+// { summary, profile, schedule, shareText, payments, status }.
+const usePaymentsMutation = (restaurantId, fn) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => {
+      qc.setQueryData(key(restaurantId), data);
+      qc.invalidateQueries({ queryKey: invKey(restaurantId) });
+    },
+  });
+};
+
+// PUT /restaurants/billing/:id/setup { cycle, price, nextDue, plan, billedTo, phone, autoSuspend, dueDays }
+export const useBillingSetup = (restaurantId) =>
+  usePaymentsMutation(restaurantId, async (payload) => (await axios.put(`${BASE_URL}/restaurants/billing/${restaurantId}/setup`, payload, { headers: headers() })).data);
+
+// POST /restaurants/billing/:id/mark-paid { count, paidAt, amount, note }
+export const useMarkPaid = (restaurantId) =>
+  usePaymentsMutation(restaurantId, async (payload) => (await axios.post(`${BASE_URL}/restaurants/billing/${restaurantId}/mark-paid`, payload, { headers: headers() })).data);
+
+// PATCH /restaurants/billing/payments/:paymentId { paidAt, amount, note }
+export const useEditPayment = (restaurantId) =>
+  usePaymentsMutation(restaurantId, async ({ id, ...payload }) => (await axios.patch(`${BASE_URL}/restaurants/billing/payments/${id}`, payload, { headers: headers() })).data);
