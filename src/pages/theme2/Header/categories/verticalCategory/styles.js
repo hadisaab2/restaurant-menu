@@ -1,5 +1,12 @@
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 import { MdOutlineChevronRight } from "react-icons/md";
+import { BASE_FONT_PX, VISIBLE_PILLS } from "./pillText";
+
+// Pill geometry: the same in every pill, whatever the name.
+// padding 10 + icon 42 + gap 6 + text box 36 (two lines) + padding 10 = 104.
+const PILL_HEIGHT = 104;
+const ICON = 42;
+const TEXT_BOX = 36;
 
 export const Container = styled.div`
 display: flex;
@@ -10,15 +17,16 @@ margin-top: 20px;
 position: relative;
 `;
 export const CarouselContainer = styled.div`
-  overflow: scroll;
+  overflow-x: scroll;
+  overflow-y: hidden;
   width: 90%;
   display: flex;
   align-items: center;
   position:relative;
   justify-content: center;
   flex-direction: column;
-  gap: 4px;
-  height: 100px;
+  /* Room for the pill shadow and the focus ring, which the scroll box would clip. */
+  padding: 4px 0 6px;
   /* Hide scrollbar in WebKit browsers */
   &::-webkit-scrollbar {
     display: none;
@@ -29,84 +37,109 @@ export const CarouselContainer = styled.div`
   -ms-overflow-style: none; /* Hide scrollbar in IE and Edge */
 `;
 export const Carousel = styled.div`
-  flex: 1;
   display: flex;
   flex-direction: row;
-  height: 100%;
-  transition: transform 0.3s ease-in-out;
+  height: ${PILL_HEIGHT}px;
   width: 100%;
-  /* transform: ${(props) =>
-    `translateX(-${(props.carouselPosition) * 100 / 4}%)`}; */
 `;
 
 export const CarouselItem = styled.div`
-  min-width: calc(100% / 4);
+  /* 3.5 pills across the row: the half pill shows that the row scrolls. */
+  min-width: calc(100% / ${VISIBLE_PILLS});
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 500;
   transition:all 0.2s ease-in-out;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
   color:${props => props.categoryId == props.activeCategory ? props.theme.categoryactive : props.theme.categoryunactive};
-  line-height: ${props => props.activeLanuguage == "ar" ? "1.5" : "null"};
   font-size: 14px;
+  &:focus-visible > div {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
 `;
 
 export const CategoryWrapper = styled.div`
-  width:75%;
-  height:100%;
-  border-radius: 50px;
+  width: 86%;
+  /* Wide screens: no wider than the old desktop pill. */
+  max-width: 232px;
+  height: ${PILL_HEIGHT}px;
+  box-sizing: border-box;
+  padding: 10px 5px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-direction: column;
+  gap: 6px;
   background-color:${props => props.categoryId == props.activeCategory ? props.theme.categoryActive : props.theme.categoryUnActive};
-  box-shadow: 0px 0px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
   transition: 0.2s all ease-in-out;
-  color:${props => props.categoryId == props.activeCategory ? "white" : "black"};//edit thiss
+  color:${props => props.categoryId == props.activeCategory ? "white" : "black"};
 `;
 
-
-export const IconContainer = styled.div`
-display: flex;
-align-items: center;
-justify-content: center;
-flex:1;
-
-`;
 export const IconWrapper = styled.div`
-width:42px;
-height:42px;
+flex: none;
+width:${ICON}px;
+height:${ICON}px;
 border-radius: 50%;
-background-color: black;
 display: flex;
 align-items: center;
 justify-content: center;
+overflow: hidden;
 background-color:${props => props.categoryId == props.activeCategory ? props.theme.categoryActiveIcon : props.theme.categoryUnactiveIcon};
 transition: 0.2s all ease-in-out;
-
 `;
 export const Icon = styled.img`
 width:20px;
 height:20px;
-
+object-fit: contain;
 `;
 
+// No image: the first letter of the name, cut out of the circle in the pill's own colour.
+export const Initial = styled.span`
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+  color: ${(props) =>
+    props.categoryId == props.activeCategory
+      ? props.theme.categoryActive || props.theme.categoryActiveText || props.theme.categoryactivetext || "#fff"
+      : props.theme.categoryUnActive || props.theme.categoryUnactiveText || props.theme.categoryunactivetext || "#333"};
+`;
+
+// Fixed two-line box: every name sits in the same place, centred in the box.
 export const TextContainer = styled.div`
- display: flex;
-justify-content: center; 
-flex:0.8;
-width: 100%;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: ${TEXT_BOX}px;
+  overflow: hidden;
 `;
 export const CategoryName = styled.span`
-    width: 92%;
-    /* overflow: hidden;
-    text-overflow: ellipsis; */
-    text-align: center;
-    white-space: normal;
-    word-wrap: break-word;
-    font-size: 12px;
-    color: ${(props) => (props.categoryId == props.activeCategory ? (props.theme.categoryActiveText || props.theme.categoryactivetext) : (props.theme.categoryUnactiveText || props.theme.categoryunactivetext || props.theme.textColor || "#333"))};
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  width: 100%;
+  text-align: center;
+  white-space: normal;
+  /* Never split a word: it stays whole or moves whole to the next line. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  font-size: ${BASE_FONT_PX}px;
+  line-height: ${(props) => (props.$lang === "ar" ? 1.45 : 1.25)};
+  color: ${(props) => (props.categoryId == props.activeCategory ? (props.theme.categoryActiveText || props.theme.categoryactivetext) : (props.theme.categoryUnactiveText || props.theme.categoryunactivetext || props.theme.textColor || "#333"))};
   user-select: none !important;
   -webkit-user-select: none !important;  /* For Safari (iOS) */
   -moz-user-select: none !important;     /* For Firefox */
@@ -118,19 +151,23 @@ export const ArrowIcon = styled(MdOutlineChevronRight)`
 position: absolute;
 font-size: 22px;
 inset-inline-end: 0px;
+cursor: pointer;
 [dir="rtl"] & { transform: scaleX(-1); }
 color:${props => props.theme.textColor};
 @media (min-width: 1024px) {
-        right: 20px;
+        inset-inline-end: 20px;
     }
 `;
+// Back arrow at the start edge: left in English, right in Arabic (pointing outwards).
 export const LeftArrowIcon = styled(MdOutlineChevronRight)`
 position: absolute;
 font-size: 22px;
-left: 0px;
+inset-inline-start: 0px;
+cursor: pointer;
 color:${props => props.theme.textColor};
-rotate: calc(180deg);
+transform: scaleX(-1);
+[dir="rtl"] & { transform: none; }
 @media (min-width: 1024px) {
-        left: 20px;
+        inset-inline-start: 20px;
     }
 `;
