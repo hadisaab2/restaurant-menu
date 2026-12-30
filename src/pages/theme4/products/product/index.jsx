@@ -18,6 +18,7 @@ import {
   QuickAddButton,
   WishlistHeartBtn,
   OutOfStockBadge,
+  FromLabel,
 } from "./styles";
 import { useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -33,6 +34,7 @@ import { FaCartPlus } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { trackItemView, trackAddToCart } from "../../../../utilities/analyticsTracking";
 import { getCurrencySymbol } from "../../../../utilities/getCurrencySymbol";
+import { startingPrice, fromLabel } from "../../priceDisplay";
 const _ = require('lodash');
 
 const WishlistHeartIcon = IoHeartOutline;
@@ -153,6 +155,8 @@ const Product = React.forwardRef(
       !_.isEmpty(activeCategory?.form_json) &&
       !_.isEmpty(JSON.parse(activeCategory?.form_json || "{}"));
     const hasForm = hasProductForm || hasCategoryForm;
+    // Price before any choice: list price, "from" the lowest real option, or none (never "0$").
+    const shown = startingPrice(plate, activeCategory, categories || restaurant?.categories);
 
     const flyToCart = useCallback((evt) => {
       const cartEl = document.getElementById("cart-tab-icon");
@@ -237,7 +241,8 @@ const Product = React.forwardRef(
       }
       if (features && features.cart === false) return;
       if (isOutOfStock || isComingSoon) return;
-      if (features?.quick_add_requires_options === true && hasForm) {
+      // Priced by its choices (a box, a builder, priced sizes) or no price: open it to choose.
+      if ((features?.quick_add_requires_options === true && hasForm) || (hasForm && (shown.price == null || shown.from))) {
         plateHandle();
         return;
       }
@@ -375,13 +380,14 @@ const Product = React.forwardRef(
               
               {restaurant?.activeLanguage === 'en' ? plate.en_name : plate.ar_name}
             </PlateName>
-            {!_.isEmpty(plate.en_price) && (
-              <PriceContainer $isRtl={restaurant?.activeLanguage === "ar"}>
+            {shown.price != null && (
+              <PriceContainer $isRtl={restaurant?.activeLanguage === "ar"} data-testid="t4-tile-price">
+                {shown.from && <FromLabel>{fromLabel(restaurant?.activeLanguage)}</FromLabel>}
                 <PlatePrice discounted={finalDiscount != 0.00}>
-                  {convertPrice(parseFloat(plate.en_price),currencySymbol)}
+                  {convertPrice(shown.price,currencySymbol)}
                 </PlatePrice>
                 <DiscountPrice>
-                  {finalDiscount != 0.00 && convertPrice(parseFloat(plate.en_price) * (1 - parseFloat(finalDiscount) / 100),currencySymbol)}
+                  {finalDiscount != 0.00 && convertPrice(shown.price * (1 - parseFloat(finalDiscount) / 100),currencySymbol)}
                 </DiscountPrice>
               </PriceContainer>
             )}

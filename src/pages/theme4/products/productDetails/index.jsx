@@ -68,6 +68,7 @@ import { TiTick } from "react-icons/ti";
 import { translateForm } from "../../../../utilities/translate";
 import { useLogProduct } from "../../../../apis/products/logProduct";
 import { convertPrice } from "../../../../utilities/convertPrice";
+import { popupPrice, fromLabel } from "../../priceDisplay";
 import { getImageUrl } from "../../../../utilities/imageUrl";
 import { toast } from "react-toastify";
 import { getCurrencySymbol } from "../../../../utilities/getCurrencySymbol";
@@ -233,6 +234,8 @@ export default function ProductDetails({
   const handlePriceChange = (newPrice) => {
     setTotalPrice(newPrice);
   };
+  // Header price: the live total, else "from" the lowest real option, else none (never "0$").
+  const headerPrice = popupPrice(totalPrice, plates[activePlate], activeCategory, categories);
 
   const [CloseAnimation, setCloseAnimation] = useState(true);
   const [carouselIndex, setcarouselIndex] = useState(0);
@@ -785,14 +788,15 @@ export default function ProductDetails({
                     ? plates[activePlate]?.en_name
                     : plates[activePlate]?.ar_name}
                 </ItemName>
-                {!_.isEmpty(plates[activePlate]?.en_price) && (
+                {headerPrice.price != null && (
                   <PriceContainer>
+                    {headerPrice.from && <span style={{ opacity: 0.8, fontSize: "0.8em", whiteSpace: "nowrap" }}>{fromLabel(restaurant.activeLanguage)}</span>}
                     <ItemPrice activeLanguage={restaurant.activeLanguage} discounted={finalDiscount != 0.00}>
-                      {convertPrice(totalPrice, currencySymbol)}
+                      {convertPrice(headerPrice.price, currencySymbol)}
                     </ItemPrice>
                     {finalDiscount != 0.00 &&
                       <DiscountPrice activeLanguage={restaurant.activeLanguage}>
-                        {convertPrice(totalPrice * (1 - parseFloat(finalDiscount) / 100), currencySymbol)}
+                        {convertPrice(headerPrice.price * (1 - parseFloat(finalDiscount) / 100), currencySymbol)}
                       </DiscountPrice>
                     }
                   </PriceContainer>
@@ -850,9 +854,11 @@ export default function ProductDetails({
             <AddToCart onClick={handleAddToCart}>{restaurant.activeLanguage == "en"
               ? "Add To Cart"
               : "أضف إلى السلة"}
+              {parseFloat(totalPrice) > 0 && (
               <QuantityPrice>
                 {convertPrice(quantity * (totalPrice * (1 - parseFloat(finalDiscount) / 100)), currencySymbol)}
               </QuantityPrice>
+              )}
             </AddToCart>
           </ButtonWrapper>
         }

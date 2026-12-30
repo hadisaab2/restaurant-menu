@@ -96,6 +96,14 @@ text-decoration:${props=>props.discounted?"line-through":"none"};
 
 `;
 
+export const FromLabel = styled.span`
+color:${props=>props.theme.BoxPriceColor};
+font-size: 12px;
+opacity: 0.8;
+white-space: nowrap;
+align-self: center;
+`;
+
 export const DiscountPrice = styled.span`
 color:${props=>props.theme.BoxPriceColor};
 font-size: 14px;
