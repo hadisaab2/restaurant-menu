@@ -273,7 +273,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
                   <TableCell>Paid on</TableCell>
                   <TableCell sx={HIDE_XS}>Covers</TableCell>
                   <TableCell align="right">Amount</TableCell>
-                  <TableCell>Note</TableCell>
+                  <TableCell sx={HIDE_XS}>Note</TableCell>
                   <TableCell align="right" />
                 </TableRow>
               </TableHead>
@@ -307,8 +307,8 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
                     <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>{fmtDate(row.paid_on)}</TableCell>
                     <TableCell sx={{ ...HIDE_XS, whiteSpace: "nowrap", color: "text.secondary" }}>{fmtDate(row.period_start)} – {fmtDate(row.period_end)}</TableCell>
                     <TableCell align="right">{usd(row.amount)}</TableCell>
-                    <TableCell>{row.note || ""}</TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                    <TableCell sx={HIDE_XS}>{row.note || ""}</TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: "nowrap", "& .MuiButton-root": { display: { xs: "flex", sm: "inline-flex" }, ml: "auto" } }}>
                       <Button size="small" onClick={() => setReceiptOf(row)} aria-label={`Receipt (PDF) for the payment of ${fmtDate(row.paid_on)}`}>Receipt (PDF)</Button>
                       <Button size="small" onClick={() => setEditing({
                         id: row.id, paidAt: row.paid_on, amount: String(row.amount),
