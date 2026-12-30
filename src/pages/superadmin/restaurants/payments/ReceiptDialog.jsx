@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from "@mui/material";
 import { createReceipt, downloadInvoicePdf, getInvoiceShare } from "../../../../apis/billing/billing";
 import { errText, fmtDate, usd, waLink } from "./paymentUi";
@@ -12,6 +12,10 @@ import { errText, fmtDate, usd, waLink } from "./paymentUi";
 export default function ReceiptDialog({ payment, phone, onClose }) {
   const [state, setState] = useState({ loading: false, error: "", invoice: null, link: "", text: "", phone: "" });
   const [note, setNote] = useState("");
+  // The dialog keeps showing the last payment while it fades out after Close (payment is null by then).
+  const last = useRef(null);
+  if (payment) last.current = payment;
+  const shown = payment || last.current;
 
   useEffect(() => {
     if (!payment) return undefined;
@@ -61,7 +65,7 @@ export default function ReceiptDialog({ payment, phone, onClose }) {
             <Box sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "action.hover", display: "grid", gap: 0.5 }}>
               <Typography variant="body2"><b>{inv.billed_to}</b> · {inv.plan}</Typography>
               <Typography variant="body2">Covers {fmtDate(inv.period_start)} – {fmtDate(inv.period_end)}</Typography>
-              <Typography variant="body2">{usd(inv.total)} paid on {fmtDate(payment.paid_on)} · <b>PAID</b></Typography>
+              <Typography variant="body2">{usd(inv.total)} paid on {fmtDate(shown && shown.paid_on)} · <b>PAID</b></Typography>
             </Box>
             <TextField id="receipt-text" label="Message for the client" multiline minRows={5} value={state.text}
               onChange={(e) => setState({ ...state, text: e.target.value })} />

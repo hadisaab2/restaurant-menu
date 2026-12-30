@@ -121,3 +121,16 @@ test("Receipt (PDF): made from the payment, with download and a WhatsApp link", 
   const wa = screen.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href");
   expect(wa).toBe(`https://wa.me/96170123456?text=${encodeURIComponent("Thank you! Your receipt RCT-231-2026-001")}`);
 });
+
+test("closing the receipt never crashes (the dialog fades out after the payment is cleared)", async () => {
+  const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+  wrap(<PaymentsPanel restaurantId={231} />);
+  await screen.findByRole("table", { name: "Payments received" });
+  fireEvent.click(screen.getByRole("button", { name: /Receipt \(PDF\) for the payment/ }));
+  await screen.findByText("Receipt RCT-231-2026-001");
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByText("Receipt RCT-231-2026-001")).toBeNull());
+  expect(screen.getByRole("table", { name: "Payments received" })).toBeTruthy();
+  expect(errors.mock.calls.filter((c) => /paid_on/.test(String(c[0])))).toHaveLength(0);
+  errors.mockRestore();
+});
