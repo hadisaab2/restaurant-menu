@@ -6,7 +6,8 @@ import {
 import { useBillingSetup, useEditPayment, useRestaurantBilling } from "../../../../apis/billing/billing";
 import MarkPaidDialog from "./MarkPaidDialog";
 import InvoicesSection from "./InvoicesSection";
-import { ROW_STATUS, STATUS, errText, fmtDate, relativeDue, usd, waLink } from "./paymentUi";
+import ReceiptDialog from "./ReceiptDialog";
+import { ROW_STATUS, STATUS, addDays, errText, fmtDate, relativeDue, usd, waLink } from "./paymentUi";
 
 // The "Covers" column is dropped on phones so amount, status and the action stay in view.
 const HIDE_XS = { display: { xs: "none", sm: "table-cell" } };
@@ -54,7 +55,8 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
   const [form, setForm] = useState(null);
   const [message, setMessage] = useState({ text: "", error: false });
   const [paying, setPaying] = useState(null); // count of installments to mark paid
-  const [editing, setEditing] = useState(null); // { id, paidAt, amount }
+  const [editing, setEditing] = useState(null); // { id, paidAt, amount, periodStart, periodEnd }
+  const [receiptOf, setReceiptOf] = useState(null); // payment whose receipt dialog is open
 
   const data = billing.data;
   const s = data && data.summary;
@@ -135,7 +137,14 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
 
   const saveEdit = () =>
     editPayment.mutate(
-      { id: editing.id, paidAt: editing.paidAt, amount: editing.amount },
+      {
+        id: editing.id,
+        paidAt: editing.paidAt,
+        amount: editing.amount,
+        ...(editing.periodStart !== editing.origStart || editing.periodEnd !== editing.origEnd
+          ? { periodStart: editing.periodStart, periodEnd: editing.periodEnd }
+          : {}),
+      },
       {
         onSuccess: () => {
           setEditing(null);
@@ -159,6 +168,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
       </Box>
       <Box sx={{ display: "flex", gap: { xs: 2, sm: 4 }, flexWrap: "wrap", mt: 1.5, p: 1.5, bgcolor: "action.hover", borderRadius: 1.5 }}>
         <Fact label="Next payment" value={fmtDate(s.nextDue)} sub={s.nextDue ? `${usd(s.price)} · ${relativeDue(s.daysUntilDue)}` : "Set it in the plan below"} />
+        <Fact label="Paid until" value={fmtDate(s.paidThrough)} sub={s.paidThrough ? "" : "Nothing counted as paid yet"} />
         <Fact label="Last paid" value={fmtDate(s.lastPaidAt)} sub={s.lastPaidAt ? "" : p.legacy && p.legacy.isPaid ? "Older payments weren't recorded with a date" : ""} />
         <Fact label="Plan" value={s.price != null ? `${s.cycle === "yearly" ? "Yearly" : "Monthly"} ${usd(s.price)}` : s.cycle === "yearly" ? "Yearly" : "Monthly"} sub={s.price == null ? "No price yet" : ""} />
         {s.autoSuspend && <Fact label="Auto-suspend" value={s.deadline ? `from ${fmtDate(s.deadline)}` : "On"} sub="if still unpaid" />}
@@ -178,10 +188,16 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
           <TextField id="pay-price" label={yearly ? "Price per year ($)" : "Price per month ($)"} type="number" size="small" sx={{ width: 170 }}
             inputProps={{ step: 0.01, min: 0 }} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value, priceFromLegacy: false })}
             helperText={form.priceFromLegacy ? "From the old Amount field — check it" : otherCyclePrice != null ? `${yearly ? "Monthly" : "Yearly"} price on file: ${usd(otherCyclePrice)}` : " "} />
-          <TextField id="pay-next-due" label="Next payment due" type="date" size="small" sx={{ width: 180 }} InputLabelProps={{ shrink: true }}
+          <TextField id="pay-next-due" label="Next unpaid payment due" type="date" size="small" sx={{ width: 200 }} InputLabelProps={{ shrink: true }}
             value={form.nextDue} onChange={(e) => setForm({ ...form, nextDue: e.target.value })}
             helperText={describeDate(form.cycle, form.nextDue) || "The schedule starts here"} />
         </Box>
+        <Typography variant="body2" color="text.secondary" data-testid="plan-meaning" sx={{ mt: 1, maxWidth: 640 }}>
+          {form.nextDue
+            ? <>The first payment the client has <b>not</b> paid yet. Saving counts everything before it as paid (paid until <b>{fmtDate(addDays(form.nextDue, -1))}</b>).</>
+            : "The first payment the client has not paid yet. Everything before it counts as paid."}
+          {" "}A client who just paid? Keep this date on the period they paid for and use <b>Mark paid</b>: it moves the date on by itself.
+        </Typography>
         <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "flex-start", mt: 1 }}>
           <TextField id="pay-billed-to" label="Client name (on messages)" size="small" sx={{ flex: "1 1 200px" }} placeholder={p.billedTo}
             InputLabelProps={{ shrink: true }} value={form.billedTo} onChange={(e) => setForm({ ...form, billedTo: e.target.value })} />
@@ -248,7 +264,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
       </Section>
 
       {/* 4. History */}
-      <Section title="Payments received" hint={payments.length ? "Newest first. Fix a wrong date with Edit." : ""}>
+      <Section title="Payments received" hint={payments.length ? "Newest first. Receipt (PDF) for the client; Edit fixes a date, amount or the period it covers." : ""}>
         {payments.length ? (
           <Box sx={{ overflowX: "auto" }}>
             <Table size="small" aria-label="Payments received">
@@ -264,19 +280,26 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
               <TableBody>
                 {payments.map((row) => (editing && editing.id === row.id ? (
                   <TableRow key={row.id}>
-                    <TableCell>
-                      <TextField size="small" type="date" value={editing.paidAt} onChange={(e) => setEditing({ ...editing, paidAt: e.target.value })}
-                        inputProps={{ "aria-label": "Paid on" }} />
-                    </TableCell>
-                    <TableCell sx={{ ...HIDE_XS, whiteSpace: "nowrap", color: "text.secondary" }}>{fmtDate(row.period_start)} – {fmtDate(row.period_end)}</TableCell>
-                    <TableCell align="right">
-                      <TextField size="small" type="number" value={editing.amount} onChange={(e) => setEditing({ ...editing, amount: e.target.value })}
-                        inputProps={{ step: 0.01, min: 0, "aria-label": "Amount" }} sx={{ width: 100 }} />
-                    </TableCell>
-                    <TableCell>{row.note || ""}</TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                      <Button size="small" variant="contained" onClick={saveEdit} disabled={editPayment.isPending}>Save</Button>
-                      <Button size="small" onClick={() => setEditing(null)}>Cancel</Button>
+                    <TableCell colSpan={5} sx={{ bgcolor: "action.hover" }}>
+                      <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "flex-start" }}>
+                        <TextField size="small" type="date" label="Paid on" InputLabelProps={{ shrink: true }} value={editing.paidAt}
+                          onChange={(e) => setEditing({ ...editing, paidAt: e.target.value })} inputProps={{ "aria-label": "Paid on" }} />
+                        <TextField size="small" type="date" label="Covers from" InputLabelProps={{ shrink: true }} value={editing.periodStart}
+                          onChange={(e) => setEditing({ ...editing, periodStart: e.target.value })} inputProps={{ "aria-label": "Covers from" }} />
+                        <TextField size="small" type="date" label="Covers to" InputLabelProps={{ shrink: true }} value={editing.periodEnd}
+                          onChange={(e) => setEditing({ ...editing, periodEnd: e.target.value })} inputProps={{ "aria-label": "Covers to" }} />
+                        <TextField size="small" type="number" label="Amount ($)" InputLabelProps={{ shrink: true }} value={editing.amount}
+                          onChange={(e) => setEditing({ ...editing, amount: e.target.value })} inputProps={{ step: 0.01, min: 0, "aria-label": "Amount" }} sx={{ width: 110 }} />
+                        <Box sx={{ display: "flex", gap: 1 }}>
+                          <Button size="small" variant="contained" onClick={saveEdit} disabled={editPayment.isPending}>Save</Button>
+                          <Button size="small" onClick={() => setEditing(null)}>Cancel</Button>
+                        </Box>
+                      </Box>
+                      {(editing.periodStart !== editing.origStart || editing.periodEnd !== editing.origEnd) && editing.origEnd === s.paidThrough && (
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+                          This is the latest payment, so the next payment will be due {fmtDate(editing.periodEnd ? addDays(editing.periodEnd, 1) : null)}.
+                        </Typography>
+                      )}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -285,8 +308,13 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
                     <TableCell sx={{ ...HIDE_XS, whiteSpace: "nowrap", color: "text.secondary" }}>{fmtDate(row.period_start)} – {fmtDate(row.period_end)}</TableCell>
                     <TableCell align="right">{usd(row.amount)}</TableCell>
                     <TableCell>{row.note || ""}</TableCell>
-                    <TableCell align="right">
-                      <Button size="small" onClick={() => setEditing({ id: row.id, paidAt: row.paid_on, amount: String(row.amount) })}>Edit</Button>
+                    <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                      <Button size="small" onClick={() => setReceiptOf(row)} aria-label={`Receipt (PDF) for the payment of ${fmtDate(row.paid_on)}`}>Receipt (PDF)</Button>
+                      <Button size="small" onClick={() => setEditing({
+                        id: row.id, paidAt: row.paid_on, amount: String(row.amount),
+                        periodStart: String(row.period_start).slice(0, 10), periodEnd: String(row.period_end).slice(0, 10),
+                        origStart: String(row.period_start).slice(0, 10), origEnd: String(row.period_end).slice(0, 10),
+                      })}>Edit</Button>
                     </TableCell>
                   </TableRow>
                 )))}
@@ -301,7 +329,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
       {/* 5. Less used */}
       <Accordion disableGutters elevation={0} sx={{ mt: 2.5, border: "1px solid", borderColor: "divider", borderRadius: "8px !important", "&:before": { display: "none" } }}>
         <AccordionSummary expandIcon={<span aria-hidden="true" style={{ fontSize: 14 }}>▼</span>}>
-          <Typography variant="body2" sx={{ fontWeight: 700 }}>More: auto-suspend and PDF invoices</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 700 }}>More: auto-suspend and invoices (bill in advance)</Typography>
         </AccordionSummary>
         <AccordionDetails>
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "center" }}>
@@ -318,6 +346,7 @@ export default function PaymentsPanel({ restaurantId, onChanged }) {
         </AccordionDetails>
       </Accordion>
 
+      <ReceiptDialog payment={receiptOf} phone={phone} onClose={() => setReceiptOf(null)} />
       <MarkPaidDialog
         open={!!paying}
         initialCount={paying || 1}

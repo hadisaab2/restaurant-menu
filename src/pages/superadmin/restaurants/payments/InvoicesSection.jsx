@@ -194,7 +194,7 @@ export default function InvoicesSection({ restaurantId }) {
             </Table>
           </Box>
         ) : (
-          <Typography variant="body2" color="text.secondary">No invoices. Only needed when a client asks for a formal invoice (PDF).</Typography>
+          <Typography variant="body2" color="text.secondary">No invoices. An invoice bills a period in advance. For a payment you already received, use “Receipt (PDF)” under Payments received.</Typography>
         )}
       </Block>
 
