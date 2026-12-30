@@ -2,9 +2,10 @@
 // Pure helpers (tested in __tests__/pillText.test.js) plus one cheap canvas measure.
 
 export const BASE_FONT_PX = 12;
-export const MIN_FONT_PX = 10.5;
-// Pills visible across the row on any width: the half pill hints that the row scrolls.
-export const VISIBLE_PILLS = 3.5;
+export const MIN_FONT_PX = 10;
+// Cards visible across the row on any width: about 4, and the peek of the next one
+// hints that the row scrolls.
+export const VISIBLE_PILLS = 4.2;
 
 // Words of a name, split on whitespace ("Italian Specialty" -> ["Italian", "Specialty"]).
 export function splitWords(text) {
