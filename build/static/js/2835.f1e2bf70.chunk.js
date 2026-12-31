@@ -177,7 +177,7 @@ color:${e=>e.theme.searchTextColor};
 font-size: 14px;
 
 
-`;var y=o(90414),b=o(23373),w=o(31894);const j=12,C=10.5,$=3.5;function A(e,t){return function(e){return String(e||"").trim().split(/\s+/).filter(Boolean)}(e).reduce(((e,o)=>Math.max(e,t(o)||0)),0)}function k(e){const t=Array.from(String(e||"").trim()).find((e=>/[\p{L}\p{N}]/u.test(e)));return t?t.toLocaleUpperCase():""}let z;const S=r.Ay.div`
+`;var y=o(90414),b=o(23373),w=o(31894);const j=12,C=10,$=4.2;function A(e,t){return function(e){return String(e||"").trim().split(/\s+/).filter(Boolean)}(e).reduce(((e,o)=>Math.max(e,t(o)||0)),0)}function k(e){const t=Array.from(String(e||"").trim()).find((e=>/[\p{L}\p{N}]/u.test(e)));return t?t.toLocaleUpperCase():""}let z;const S=r.Ay.div`
 display: flex;
 align-items: center;
 justify-content: center;
@@ -209,7 +209,7 @@ position: relative;
   height: ${104}px;
   width: 100%;
 `,L=r.Ay.div`
-  /* 3.5 pills across the row: the half pill shows that the row scrolls. */
+  /* About 4 cards across the row; the peek of the next one shows that the row scrolls. */
   min-width: calc(100% / ${$});
   box-sizing: border-box;
   display: flex;
@@ -227,13 +227,14 @@ position: relative;
     outline-offset: 2px;
   }
 `,I=r.Ay.div`
-  width: 86%;
-  /* Wide screens: no wider than the old desktop pill. */
-  max-width: 232px;
+  /* Same width for every card, with an even 6px gap between cards. */
+  width: calc(100% - 6px);
+  /* Wide screens: a card, not a banner. */
+  max-width: 200px;
   height: ${104}px;
   box-sizing: border-box;
-  padding: 10px 5px;
-  border-radius: 999px;
+  padding: 10px 3px;
+  border-radius: ${16}px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -247,7 +248,7 @@ position: relative;
 flex: none;
 width:${42}px;
 height:${42}px;
-border-radius: 50%;
+border-radius: ${12}px;
 display: flex;
 align-items: center;
 justify-content: center;
