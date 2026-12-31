@@ -2,11 +2,13 @@ import styled from "styled-components";
 import { MdOutlineChevronRight } from "react-icons/md";
 import { BASE_FONT_PX, VISIBLE_PILLS } from "./pillText";
 
-// Pill geometry: the same in every pill, whatever the name.
-// padding 10 + icon 42 + gap 6 + text box 36 (two lines) + padding 10 = 104.
+// Card geometry: the same in every card, whatever the name.
+// padding 10 + icon tile 42 + gap 6 + text box 36 (two lines) + padding 10 = 104.
 const PILL_HEIGHT = 104;
 const ICON = 42;
 const TEXT_BOX = 36;
+const CARD_RADIUS = 16; // product cards use 20px; 16 reads better at this size
+const TILE_RADIUS = 12;
 
 export const Container = styled.div`
 display: flex;
@@ -44,7 +46,7 @@ export const Carousel = styled.div`
 `;
 
 export const CarouselItem = styled.div`
-  /* 3.5 pills across the row: the half pill shows that the row scrolls. */
+  /* About 4 cards across the row; the peek of the next one shows that the row scrolls. */
   min-width: calc(100% / ${VISIBLE_PILLS});
   box-sizing: border-box;
   display: flex;
@@ -64,13 +66,14 @@ export const CarouselItem = styled.div`
 `;
 
 export const CategoryWrapper = styled.div`
-  width: 86%;
-  /* Wide screens: no wider than the old desktop pill. */
-  max-width: 232px;
+  /* Same width for every card, with an even 6px gap between cards. */
+  width: calc(100% - 6px);
+  /* Wide screens: a card, not a banner. */
+  max-width: 200px;
   height: ${PILL_HEIGHT}px;
   box-sizing: border-box;
-  padding: 10px 5px;
-  border-radius: 999px;
+  padding: 10px 3px;
+  border-radius: ${CARD_RADIUS}px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -86,7 +89,7 @@ export const IconWrapper = styled.div`
 flex: none;
 width:${ICON}px;
 height:${ICON}px;
-border-radius: 50%;
+border-radius: ${TILE_RADIUS}px;
 display: flex;
 align-items: center;
 justify-content: center;
@@ -100,7 +103,7 @@ height:20px;
 object-fit: contain;
 `;
 
-// No image: the first letter of the name, cut out of the circle in the pill's own colour.
+// No image: the first letter of the name, cut out of the tile in the card's own colour.
 export const Initial = styled.span`
   font-size: 18px;
   font-weight: 600;

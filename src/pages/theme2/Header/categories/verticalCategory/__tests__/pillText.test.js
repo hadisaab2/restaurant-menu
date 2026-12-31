@@ -42,9 +42,9 @@ describe("fitFontSize", () => {
     expect(s * (73.3 / BASE_FONT_PX)).toBeLessThanOrEqual(70);
   });
 
-  test("never below the minimum (10.5px)", () => {
+  test("never below the minimum (10px)", () => {
     expect(fitFontSize(200, 70)).toBe(MIN_FONT_PX);
-    expect(MIN_FONT_PX).toBe(10.5);
+    expect(MIN_FONT_PX).toBe(10);
   });
 
   test("no measurement (0, NaN, no width) keeps the base size", () => {
@@ -69,6 +69,6 @@ describe("categoryInitial", () => {
   ])("%p -> %p", (name, letter) => expect(categoryInitial(name)).toBe(letter));
 });
 
-test("3.5 pills are visible across the row", () => {
-  expect(VISIBLE_PILLS).toBe(3.5);
+test("about 4 cards (4.2) are visible across the row", () => {
+  expect(VISIBLE_PILLS).toBe(4.2);
 });

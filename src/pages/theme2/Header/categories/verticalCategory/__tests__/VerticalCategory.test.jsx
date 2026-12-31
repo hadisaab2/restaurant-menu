@@ -1,7 +1,7 @@
 /**
  * Theme 2 category pills: full name in title / aria-label, the first letter when a
  * category has no image, a tap or Enter switches the category, and the arrows stop at
- * length - 3 now that 3.5 pills are visible. EN and AR.
+ * length - 4 now that about 4 cards (4.2) are visible. EN and AR.
  */
 import React from "react";
 import "@testing-library/jest-dom";
@@ -100,32 +100,32 @@ test("a tap and Enter switch the category and move the row to it", () => {
   expect(setcarouselPosition).toHaveBeenLastCalledWith(4);
 });
 
-test("arrows: forward stops at length - 3; back only after the first step", () => {
-  // 6 categories -> last start position is 3.
-  const atTwo = renderPills({ position: 2 });
-  const svgs = () => atTwo.container.querySelectorAll("svg");
+test("arrows: forward stops at length - 4; back only after the first step", () => {
+  // 6 categories, 4.2 visible -> last start position is 2.
+  const atOne = renderPills({ position: 1 });
+  const svgs = () => atOne.container.querySelectorAll("svg");
   expect(svgs()).toHaveLength(2); // back + forward
   fireEvent.click(svgs()[1]);
-  expect(atTwo.setcarouselPosition).toHaveBeenLastCalledWith(3);
-  atTwo.unmount();
+  expect(atOne.setcarouselPosition).toHaveBeenLastCalledWith(2);
+  atOne.unmount();
 
-  const atEnd = renderPills({ position: 3 });
+  const atEnd = renderPills({ position: 2 });
   fireEvent.click(atEnd.container.querySelectorAll("svg")[1]);
   expect(atEnd.setcarouselPosition).not.toHaveBeenCalled();
   fireEvent.click(atEnd.container.querySelectorAll("svg")[0]);
-  expect(atEnd.setcarouselPosition).toHaveBeenLastCalledWith(2);
+  expect(atEnd.setcarouselPosition).toHaveBeenLastCalledWith(1);
   atEnd.unmount();
 
   const atStart = renderPills({ position: 0 });
   expect(atStart.container.querySelectorAll("svg")).toHaveLength(1); // forward only
 });
 
-test("3 categories fit (3.5 visible): no arrows", () => {
-  const { container } = renderPills({ categories: cats.slice(0, 3) });
+test("4 categories fit (4.2 visible): no arrows", () => {
+  const { container } = renderPills({ categories: cats.slice(0, 4) });
   expect(container.querySelectorAll("svg")).toHaveLength(0);
 });
 
-test("4 categories overflow 3.5 pills: the forward arrow shows", () => {
-  const { container } = renderPills({ categories: cats.slice(0, 4) });
+test("5 categories overflow 4.2 cards: the forward arrow shows", () => {
+  const { container } = renderPills({ categories: cats.slice(0, 5) });
   expect(container.querySelectorAll("svg")).toHaveLength(1);
 });

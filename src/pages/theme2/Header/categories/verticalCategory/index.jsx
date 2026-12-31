@@ -29,7 +29,7 @@ import {
 } from "./pillText";
 
 // One pill name. Words never break: when the longest word is wider than the text box,
-// the font steps down (12px to 10.5px). Past two lines the text ends in an ellipsis.
+// the font steps down (12px to 10px). Past two lines the text ends in an ellipsis.
 // Measured once per name and on resize / font load: one width read, no layout writes.
 function PillName({ name, activeLanguage, activeCategory, categoryId, children }) {
   const ref = useRef(null);
@@ -100,8 +100,8 @@ export default function VerticalCategory({
     (state) => state.restaurant?.[restaurantName]
   );
 
-  // 3.5 pills are visible, so the row scrolls once there are more than 3, and the last
-  // useful start position is length - 3 (the browser stops at the end of the row).
+  // 4.2 cards are visible, so the row scrolls once there are more than 4, and the last
+  // useful start position is length - 4 (the browser stops at the end of the row).
   const hasMore = categories?.length > Math.floor(VISIBLE_PILLS);
   const lastPosition = Math.max(0, (categories?.length || 0) - Math.floor(VISIBLE_PILLS));
 
