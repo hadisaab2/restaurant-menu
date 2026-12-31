@@ -90,3 +90,27 @@ export const waLink = (phone, text) => {
 };
 
 export const errText = (e) => (e && e.response && e.response.data && e.response.data.message) || "Something went wrong — try again";
+
+// ── Calendar maths (same rules as template-back/utilities/billingSchedule.js) ──
+const pad = (n) => String(n).padStart(2, "0");
+const parts = (d) => String(d).slice(0, 10).split("-").map(Number);
+const dim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+export const addDays = (d, n) => {
+  const [y, m, day] = parts(d);
+  const t = new Date(Date.UTC(y, m - 1, day + n));
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+};
+/** n months after d, keeping its day, clamped to the month's length (31 Jan + 1 → 28/29 Feb). */
+export const addMonthsClamped = (d, n) => {
+  const [y, m, day] = parts(d);
+  const idx = y * 12 + (m - 1) + n;
+  const ny = Math.floor(idx / 12);
+  const nm = (idx % 12) + 1;
+  return `${ny}-${pad(nm)}-${pad(Math.min(day, dim(ny, nm)))}`;
+};
+/** A payment of `count` months (or years) starting on `start`: what it covers and when the next one is due. */
+export const periodFrom = (start, cycle, count = 1) => {
+  const months = Math.max(1, Number(count) || 1) * (cycle === "yearly" ? 12 : 1);
+  const next = addMonthsClamped(start, months);
+  return { periodStart: start, periodEnd: addDays(next, -1), nextDue: next };
+};

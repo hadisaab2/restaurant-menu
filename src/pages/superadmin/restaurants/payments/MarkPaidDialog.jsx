@@ -1,53 +1,91 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography,
+  Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography,
 } from "@mui/material";
 import { useMarkPaid, useRestaurantBilling } from "../../../../apis/billing/billing";
-import { beirutToday, errText, fmtDate, usd } from "./paymentUi";
+import { addDays, addMonthsClamped, beirutToday, errText, fmtDate, periodFrom, usd } from "./paymentUi";
+
+const OTHER = "other";
 
 /**
- * "A payment came in": the date the client paid (today by default), how many
- * months (or years) it covers, and the amount. Used from the grid and from the
- * schedule. Payments always pay the oldest unpaid month first.
+ * "A payment came in". The superadmin enters the date the client paid, which
+ * period it covers (the earliest unpaid one by default, or one picked), how
+ * many months or years, and the amount. Before saving, the dialog spells out
+ * in plain words what the payment covers and when the next one will be due.
  */
 export default function MarkPaidDialog({ open, onClose, restaurantId, name, initialCount = 1, onDone }) {
   const billing = useRestaurantBilling(open ? restaurantId : null);
   const markPaid = useMarkPaid(restaurantId);
-  const [form, setForm] = useState({ count: initialCount, paidAt: beirutToday(), amount: "", note: "" });
+  const [form, setForm] = useState({ start: "", other: "", count: initialCount, paidAt: beirutToday(), amount: "", note: "" });
   const [error, setError] = useState("");
 
   const data = billing.data;
-  const rows = (data && data.schedule) || [];
-  const yearly = data && data.summary && data.summary.cycle === "yearly";
-  const price = data && data.summary ? data.summary.price : null;
+  const rows = useMemo(() => (data && data.schedule) || [], [data]);
+  const s = (data && data.summary) || {};
+  const cycle = s.cycle === "yearly" ? "yearly" : "monthly";
+  const step = cycle === "yearly" ? 12 : 1;
+  const unit = cycle === "yearly" ? "year" : "month";
+  const first = rows[0];
+  // The period just before the earliest unpaid one: what the owner means when the
+  // client paid for the current period but the plan already counts it as settled.
+  const before = first ? addMonthsClamped(first.dueDate, -step) : null;
 
   useEffect(() => {
     if (open) {
-      setForm({ count: initialCount, paidAt: beirutToday(), amount: "", note: "" });
+      setForm({ start: "", other: "", count: initialCount, paidAt: beirutToday(), amount: "", note: "" });
       setError("");
     }
   }, [open, initialCount]);
 
-  const count = Math.min(Number(form.count) || 1, Math.max(rows.length, 1));
-  const first = rows[0];
-  const last = rows[count - 1];
+  const start = form.start === OTHER ? form.other : form.start || (first && first.dueDate) || "";
+  const isDefault = !!first && (form.start === "" || form.start === first.dueDate);
+  const maxCount = isDefault ? Math.max(rows.length, 1) : cycle === "yearly" ? 3 : 12;
+  const count = Math.min(Number(form.count) || 1, maxCount);
+
+  // From the schedule when the default start is kept (the same days the server uses), else from the chosen start.
+  let preview = null;
+  if (first && isDefault) {
+    const last = rows[count - 1];
+    preview = { periodStart: first.periodStart, periodEnd: last.periodEnd, nextDue: addDays(last.periodEnd, 1) };
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(start)) {
+    preview = periodFrom(start, cycle, count);
+  }
+  const paidThrough = s.paidThrough;
+  const alreadyCounted = !!(preview && paidThrough && preview.periodEnd <= paidThrough);
+  const nextDueShown = preview ? (alreadyCounted ? s.nextDue : preview.nextDue) : null;
+  const startsLater = !!(preview && preview.periodStart > addDays(beirutToday(), 31));
+  const price = s.price;
   const suggested = price != null ? (price * count).toFixed(2) : "";
-  const unit = yearly ? "year" : "month";
 
   const onSave = () => {
     setError("");
     markPaid.mutate(
-      { count, paidAt: form.paidAt, amount: form.amount === "" ? undefined : form.amount, note: form.note || undefined },
+      {
+        count,
+        paidAt: form.paidAt,
+        ...(isDefault ? {} : { periodStart: start }),
+        amount: form.amount === "" ? undefined : form.amount,
+        note: form.note || undefined,
+      },
       {
         onSuccess: (res) => {
           const back = res.reactivated ? " Website is back online." : "";
-          onDone && onDone(`Payment saved (${fmtDate(form.paidAt)}). Next payment due ${fmtDate(res.summary && res.summary.nextDue)}.${back}`);
+          onDone && onDone(`Payment saved: covers ${fmtDate(preview.periodStart)} – ${fmtDate(preview.periodEnd)}. Next payment due ${fmtDate(res.summary && res.summary.nextDue)}.${back}`);
           onClose();
         },
         onError: (e) => setError(errText(e)),
       }
     );
   };
+
+  const startOptions = first
+    ? [
+        { value: first.dueDate, label: `${fmtDate(first.dueDate)}: earliest unpaid ${unit}${first.status === "overdue" ? " (overdue)" : ""}` },
+        ...rows.slice(1, 3).map((r) => ({ value: r.dueDate, label: fmtDate(r.dueDate) })),
+        { value: before, label: `${fmtDate(before)}: the ${unit} before (the plan counts it as paid)` },
+        { value: OTHER, label: "Another date…" },
+      ]
+    : [];
 
   return (
     <Dialog open={!!open} onClose={onClose} maxWidth="xs" fullWidth>
@@ -57,34 +95,53 @@ export default function MarkPaidDialog({ open, onClose, restaurantId, name, init
         {billing.isLoading && <CircularProgress size={20} />}
         {billing.isError && <Typography color="error" variant="body2">Couldn't load this client's payments.</Typography>}
         {data && !first && (
-          <Typography variant="body2" color="error">
-            Set up the plan first (monthly or yearly, and when the next payment is due).
-          </Typography>
+          <Typography variant="body2" color="error">Set up the plan first (monthly or yearly, and when the next unpaid payment is due).</Typography>
         )}
         {first && (
           <>
-            <TextField
-              id="markpaid-date" label="Date paid" type="date" size="small" InputLabelProps={{ shrink: true }}
+            <TextField id="markpaid-date" label="Date paid" type="date" size="small" InputLabelProps={{ shrink: true }}
               value={form.paidAt} onChange={(e) => setForm({ ...form, paidAt: e.target.value })}
-              inputProps={{ max: beirutToday() }} helperText="The day the client paid you"
-            />
-            <TextField
-              id="markpaid-count" select label="Covers" size="small" value={count}
-              onChange={(e) => setForm({ ...form, count: e.target.value, amount: "" })}
-              helperText={last ? `${fmtDate(first.periodStart)} – ${fmtDate(last.periodEnd)}` : ""}
-            >
-              {rows.map((r, i) => (
-                <MenuItem key={r.dueDate} value={i + 1}>{`${i + 1} ${unit}${i ? "s" : ""} (due ${fmtDate(rows[0].dueDate)}${i ? ` … ${fmtDate(r.dueDate)}` : ""})`}</MenuItem>
+              inputProps={{ max: beirutToday() }} helperText="The day the client paid you" />
+            <TextField id="markpaid-start" select label="Covers from" size="small" value={form.start || first.dueDate}
+              onChange={(e) => setForm({ ...form, start: e.target.value, amount: "" })}>
+              {startOptions.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+            </TextField>
+            {form.start === OTHER && (
+              <TextField id="markpaid-other" label="First day it covers" type="date" size="small" InputLabelProps={{ shrink: true }}
+                value={form.other} onChange={(e) => setForm({ ...form, other: e.target.value })} />
+            )}
+            <TextField id="markpaid-count" select label="How long" size="small" value={count}
+              onChange={(e) => setForm({ ...form, count: e.target.value, amount: "" })}>
+              {Array.from({ length: maxCount }, (_, i) => (
+                <MenuItem key={i + 1} value={i + 1}>{`${i + 1} ${unit}${i ? "s" : ""}`}</MenuItem>
               ))}
             </TextField>
-            <TextField
-              id="markpaid-amount" label="Amount received ($)" type="number" size="small" InputLabelProps={{ shrink: true }}
+            <TextField id="markpaid-amount" label="Amount received ($)" type="number" size="small" InputLabelProps={{ shrink: true }}
               inputProps={{ step: 0.01, min: 0 }} placeholder={suggested} value={form.amount}
               onChange={(e) => setForm({ ...form, amount: e.target.value })}
-              helperText={suggested ? `Empty = ${usd(suggested)} (plan price × ${count})` : "No price set on the plan: enter the amount"}
-            />
+              helperText={suggested ? `Empty = ${usd(suggested)} (plan price × ${count})` : "No price set on the plan: enter the amount"} />
             <TextField id="markpaid-note" label="Note (optional)" size="small" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })}
               placeholder="Whish, OMT, cash…" />
+            {preview && (
+              <Box role="status" data-testid="markpaid-summary" sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "#ecfdf5", border: "1px solid #a7f3d0" }}>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  This payment covers {fmtDate(preview.periodStart)} – {fmtDate(preview.periodEnd)}.
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  Next payment will be due {fmtDate(nextDueShown)}.
+                </Typography>
+              </Box>
+            )}
+            {startsLater && !alreadyCounted && (
+              <Alert severity="warning" sx={{ py: 0 }}>
+                This period starts in the future. If the client is paying for the current {unit}, choose an earlier "Covers from".
+              </Alert>
+            )}
+            {alreadyCounted && (
+              <Alert severity="info" sx={{ py: 0 }}>
+                The plan already counts this period as paid (paid until {fmtDate(paidThrough)}), so the next due date doesn't move.
+              </Alert>
+            )}
           </>
         )}
         {error && <Typography color="error" variant="body2" role="alert">{error}</Typography>}
@@ -93,7 +150,7 @@ export default function MarkPaidDialog({ open, onClose, restaurantId, name, init
         <Button onClick={onClose}>Cancel</Button>
         <Box sx={{ flex: 1 }} />
         <Button variant="contained" color="success" onClick={onSave}
-          disabled={!first || !form.paidAt || markPaid.isPending || (form.amount === "" && price == null)}>
+          disabled={!first || !preview || !form.paidAt || markPaid.isPending || (form.amount === "" && price == null)}>
           {markPaid.isPending ? "Saving…" : "Save payment"}
         </Button>
       </DialogActions>

@@ -85,7 +85,7 @@ describe("PaymentsPanel", () => {
     await screen.findByRole("heading", { name: "Plan" });
     fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
     fireEvent.change(screen.getByLabelText("Price per year ($)"), { target: { value: "200" } });
-    fireEvent.change(screen.getByLabelText("Next payment due"), { target: { value: "2027-03-17" } });
+    fireEvent.change(screen.getByLabelText("Next unpaid payment due"), { target: { value: "2027-03-17" } });
     fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
     await waitFor(() => expect(axios.put).toHaveBeenCalled());
     const [url, body] = axios.put.mock.calls[0];

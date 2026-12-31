@@ -114,3 +114,7 @@ export const useMarkPaid = (restaurantId) =>
 // PATCH /restaurants/billing/payments/:paymentId { paidAt, amount, note }
 export const useEditPayment = (restaurantId) =>
   usePaymentsMutation(restaurantId, async ({ id, ...payload }) => (await axios.patch(`${BASE_URL}/restaurants/billing/payments/${id}`, payload, { headers: headers() })).data);
+
+// POST /restaurants/billing/payments/:paymentId/receipt → { invoice, link } (made once per payment)
+export const createReceipt = async (paymentId) =>
+  (await axios.post(`${BASE_URL}/restaurants/billing/payments/${paymentId}/receipt`, {}, { headers: headers() })).data;
