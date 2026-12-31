@@ -22,6 +22,7 @@ import { FaRegCopy } from 'react-icons/fa6';
 import { TiTick } from 'react-icons/ti';
 import { useLogProduct } from '../../../apis/products/logProduct';
 import { convertPrice } from '../../../utilities/convertPrice';
+import { popupPrice, fromLabel } from '../priceDisplay';
 import { getImageUrl } from '../../../utilities/imageUrl';
 import { getCurrencySymbol } from "../../../utilities/getCurrencySymbol";
 import { safeHtml } from "../../../utilities/safeHtml";
@@ -359,6 +360,8 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
             : fetchedProduct?.ar_description;
 
     const currencySymbol = getCurrencySymbol(restaurant?.currency);
+    // Header price: the live total, else "from" the lowest real option, else none (never "0$").
+    const headerPrice = popupPrice(totalPrice, fetchedProduct, fetchedProduct?.category, restaurant?.categories);
 
 
 
@@ -622,14 +625,15 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                                             ? fetchedProduct?.en_name
                                             : fetchedProduct?.ar_name}
                                     </ItemName>
-                                    {!_.isEmpty(fetchedProduct?.en_price) && (
-                                        <PriceContainer>
+                                    {headerPrice.price != null && (
+                                        <PriceContainer data-testid="t4-popup-price">
+                                            {headerPrice.from && <span style={{ opacity: 0.8, fontSize: "0.8em", whiteSpace: "nowrap" }}>{fromLabel(restaurant.activeLanguage)}</span>}
                                             <ItemPrice activeLanguage={restaurant.activeLanguage} discounted={finalDiscount != 0.00}>
-                                                {convertPrice(totalPrice, currencySymbol)}
+                                                {convertPrice(headerPrice.price, currencySymbol)}
                                             </ItemPrice>
                                             {finalDiscount != 0.00 &&
                                                 <DiscountPrice activeLanguage={restaurant.activeLanguage}>
-                                                    {convertPrice(totalPrice * (1 - parseFloat(finalDiscount) / 100), currencySymbol)}
+                                                    {convertPrice(headerPrice.price * (1 - parseFloat(finalDiscount) / 100), currencySymbol)}
                                                 </DiscountPrice>
                                             }
                                         </PriceContainer>
@@ -684,9 +688,11 @@ export default function ProductParam({ productId, setSearchParams, searchParams 
                         <AddToCart onClick={handleAddToCart}>{restaurant.activeLanguage == "en"
                             ? "Add To Cart"
                             : "أضف إلى السلة"}
-                            <QuantityPrice>
+                            {parseFloat(totalPrice) > 0 && (
+                            <QuantityPrice data-testid="t4-popup-total">
                                 {convertPrice(quantity * (totalPrice * (1 - parseFloat(finalDiscount) / 100)), currencySymbol)}
                             </QuantityPrice>
+                            )}
 
                         </AddToCart>
                     </ButtonWrapper>

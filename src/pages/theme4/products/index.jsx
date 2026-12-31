@@ -12,6 +12,7 @@ import { useGetProducts } from "../../../apis/products/getProductsByCategory";
 import { useGetProductsByRestaurant } from "../../../apis/products/getProductsByRestaurant";
 import { getProduct, PRODUCT_QUERY_KEY } from "../../../apis/products/getProduct";
 import { convertPrice } from "../../../utilities/convertPrice";
+import { startingPrice, fromLabel } from "../priceDisplay";
 import { getImageUrl } from "../../../utilities/imageUrl";
 import { addToCart } from "../../../redux/cart/cartActions";
 import { CUSTOMER_WISHLIST_URL } from "../../../apis/URLs";
@@ -373,9 +374,11 @@ console.log(filteredProducts)
                     } else {
                       finalDiscount = parseFloat(plate.discount || 0);
                     }
-                    const discountedPrice = finalDiscount !== 0.00 
-                      ? parseFloat(plate.en_price) * (1 - parseFloat(finalDiscount) / 100) 
-                      : parseFloat(plate.en_price);
+                    // Price before any choice: list price, "from" the lowest real option, or none (never "0$").
+                    const shown = startingPrice(plate, productCategory, categories);
+                    const discountedPrice = shown.price == null ? null : finalDiscount !== 0.00
+                      ? shown.price * (1 - parseFloat(finalDiscount) / 100)
+                      : shown.price;
                     const currencySymbol = getCurrencySymbol(restaurant?.currency);
                     const coverIndex = plate.images?.findIndex(img => img.id == plate.new_cover_id) ?? 0;
                     const imageUrl = plate.images?.[coverIndex]?.url;
@@ -464,11 +467,12 @@ console.log(filteredProducts)
                             <AllItemsListName>
                               {activeLanguage === "en" ? plate.en_name : plate.ar_name}
                             </AllItemsListName>
-                            {plate.en_price && (
-                              <AllItemsListPrice activeLanguage={activeLanguage}>
+                            {shown.price != null && (
+                              <AllItemsListPrice activeLanguage={activeLanguage} data-testid="t4-list-price">
+                                {shown.from && <span style={{ opacity: 0.8, fontSize: "0.85em" }}>{fromLabel(activeLanguage)}</span>}
                                 {finalDiscount !== 0.00 && (
                                   <AllItemsListDiscountPrice>
-                                    {convertPrice(parseFloat(plate.en_price), currencySymbol)}
+                                    {convertPrice(shown.price, currencySymbol)}
                                   </AllItemsListDiscountPrice>
                                 )}
                                 <span>
